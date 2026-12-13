@@ -23,12 +23,34 @@ describe("where each file stands", () => {
 
 describe("what a view needs", () => {
   test("every world needs levels.json; a world, its own file whatever the section", () => {
-    expect(composeNeededFiles(VIEW_STATE_DEFAULT, ["aether"])).toEqual([...START_FILES, { file: PAGE_FILE.levels, world: null }]);
+    expect(composeNeededFiles(VIEW_STATE_DEFAULT, ["aether"], [])).toEqual([...START_FILES, { file: PAGE_FILE.levels, world: null }]);
     for (const section of Object.values(SECTION)) {
       const view = { ...VIEW_STATE_DEFAULT, tab: TAB.world, world: "aether", section };
       expect(composeBoardFile(view)).toEqual({ file: PAGE_FILE.worldLevels, world: "aether" });
     }
     // The all-worlds tab keeps the world it left, and needs none of its files.
     expect(composeBoardFile({ ...VIEW_STATE_DEFAULT, world: "aether" })).toEqual({ file: PAGE_FILE.levels, world: null });
+  });
+});
+
+describe("Historia's filter files", () => {
+  const history = { ...VIEW_STATE_DEFAULT, tab: TAB.world, world: "aether", section: SECTION.history };
+  const ids = ["2026-04-17T16-41-43", "2026-04-30T06-30-11"];
+
+  test("stand where the rebuild writes them, a path the port takes", () => {
+    const path = encodePageFilePath({ file: PAGE_FILE.filter, world: "aether", id: ids[0]! });
+    expect(path).toBe("worlds/aether/2026-04-17T16-41-43.f.json");
+    expect(isPublishedPath(path)).toBe(true);
+    expect(() => encodePageFilePath({ file: PAGE_FILE.filter, world: "aether", id: "../x" })).toThrow(AssertionFailure);
+  });
+
+  test("are needed on Historia for a dni between the presets, and nowhere else", () => {
+    const filterFiles = ids.map((id) => ({ file: PAGE_FILE.filter, world: "aether", id }));
+    expect(composeNeededFiles({ ...history, days: 14 }, [], ids)).toEqual([...START_FILES, { file: PAGE_FILE.worldLevels, world: "aether" }, ...filterFiles]);
+    for (const days of [0, 7, 30, null]) {
+      expect(composeNeededFiles({ ...history, days }, [], ids)).toHaveLength(START_FILES.length + 1);
+    }
+    expect(composeNeededFiles({ ...history, days: 14, section: SECTION.levels }, [], ids)).toHaveLength(START_FILES.length + 1);
+    expect(composeNeededFiles({ ...history, days: 14, tab: TAB.allWorlds }, [], ids)).toHaveLength(START_FILES.length + 1);
   });
 });

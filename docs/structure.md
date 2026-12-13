@@ -93,6 +93,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-world-professions.ts` | "Świat → Profesje": each profession's count, change and share against the comparison, the shares over time, and the new characters since the previous snapshot, from `levels/<world>.json` |
 | `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
 | `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
+| `src/core/fold-history-board.ts` | "Świat → Historia": the path the bar's filter takes (`trends.json`, the world file, the filter files), the points on the aggregate's axis, the threshold still worth drawing, the change table, the summary, and what the filter files still on their way cost |
 | `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
@@ -166,6 +167,7 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
+| `src/ui/history-board.ts` | "Świat → Historia" drawn: the summary, the threshold picker, the status line of the filtered path, the change table, and what each of the three charts shows |
 | `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, the level table by count or by change, and every named range in one table; the board's own focus, cells and Otchłań level |
 | `src/ui/world-professions-board.ts` | "Świat → Profesje" drawn: the table of gains and losses, the share chart and the new characters |
 

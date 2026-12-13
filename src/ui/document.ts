@@ -7,14 +7,17 @@
 
 import { attempt, Caught } from "@/libs/errors.ts";
 import { formatInteger, parseInteger } from "@/libs/number-text.ts";
-import { parseIsoDay } from "@/libs/timestamp.ts";
-import { PROFESSIONS } from "@/libs/vocabulary.ts";
+import { encodeIsoDay, parseIsoDay } from "@/libs/timestamp.ts";
+import { ACTIVITY_THRESHOLDS, PROFESSIONS } from "@/libs/vocabulary.ts";
 import { INTENT, type Intent } from "@/src/core/apply-intent.ts";
 import { ABYSS_LEVEL_MINIMUM } from "@/src/core/fold-world-levels.ts";
 import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/src/core/page-address.ts";
 import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
+import { composeChartFailedMarkup } from "@/src/ui/board-status.ts";
+import { formatShortDay } from "@/src/ui/count-text.ts";
+import type { HistoryChart } from "@/src/ui/history-board.ts";
 import { LEVEL_CELLS, LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
 import {
   composeRangeTitle,
@@ -49,6 +52,17 @@ export const ELEMENT_ID = {
   professions: "professions",
   droppedLine: "droppedLine",
 } as const;
+
+/** Chart.js, as the page hands it in: `new Chart(canvas, config)`, and the chart it answers. */
+export type ChartLibrary = { draw(canvas: HTMLCanvasElement, config: Readonly<Record<string, unknown>>): ChartHandle };
+
+export type ChartHandle = { destroy(): void };
+
+// A suspect point is drawn hollow and larger, so a walk that may be cut short does not read as a drop (U5).
+const POINT_RADIUS = 3;
+const SUSPECT_POINT_RADIUS = 6;
+const SUSPECT_BORDER_WIDTH = 2;
+const LINE_TENSION = 0.15;
 
 export const DRAG_PHASE = { start: "start", move: "move", end: "end" } as const;
 
@@ -226,6 +240,102 @@ export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: bool
 }
 
 /**
+ * Each chart of the board handed to Chart.js on its canvas. A call into Chart.js is a boundary
+ * (AGENTS.md E5): one that throws leaves its chart undrawn in place, and the rest are drawn. A
+ * callback handed to it is guarded at the handover (E10). Answers the charts drawn, for the page to
+ * destroy before the board is drawn again.
+ */
+export function renderCharts(
+  document: Document,
+  charts: readonly HistoryChart[],
+  library: Readonly<ChartLibrary>,
+  onCaught: (caught: Caught) => void,
+): readonly ChartHandle[] {
+  const window = document.defaultView;
+  if (window === null) {
+    return [];
+  }
+  const style = window.getComputedStyle(document.documentElement);
+  const readToken = (token: string) => style.getPropertyValue(`--${token}`).trim();
+  const textColour = readToken("text");
+  const quietColour = readToken("text-quiet");
+  const gridColour = readToken("border");
+  const suspectColour = readToken("suspect");
+  const formatTick = (value: unknown) => {
+    const outcome = attempt(() => (typeof value === "number" ? formatShortDay(encodeIsoDay(value)) : ""));
+    if (outcome instanceof Caught) {
+      onCaught(outcome);
+      return "";
+    }
+    return outcome;
+  };
+  return charts.flatMap((chart) => {
+    const canvas = document.querySelector(`canvas[data-chart="${chart.key}"]`);
+    if (!(canvas instanceof window.HTMLCanvasElement)) {
+      return [];
+    }
+    const datasets = chart.series.map(({ label, token, points, suspect }) => {
+      const colour = readToken(token);
+      return {
+        label,
+        data: points.map(({ x, y }) => ({ x, y })),
+        borderColor: colour,
+        backgroundColor: colour,
+        tension: LINE_TENSION,
+        pointBackgroundColor: suspect.map((isSuspect) => (isSuspect ? "transparent" : colour)),
+        pointBorderColor: suspect.map((isSuspect) => (isSuspect ? suspectColour : colour)),
+        pointBorderWidth: suspect.map((isSuspect) => (isSuspect ? SUSPECT_BORDER_WIDTH : 1)),
+        pointRadius: suspect.map((isSuspect) => (isSuspect ? SUSPECT_POINT_RADIUS : POINT_RADIUS)),
+      };
+    });
+    const config = {
+      type: "line",
+      data: { datasets },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        animation: false,
+        parsing: false,
+        interaction: { mode: "nearest", axis: "x", intersect: false },
+        plugins: {
+          title: { display: true, text: chart.title, color: textColour },
+          legend: { display: chart.isLegendShown, position: "bottom", labels: { color: quietColour, usePointStyle: true } },
+        },
+        scales: {
+          x: {
+            type: "linear",
+            min: chart.axisMinimum,
+            max: chart.axisMaximum,
+            // Every snapshot of the aggregate a tick, read or not, so a hole keeps its date (U8).
+            afterBuildTicks: (axis: { ticks: { value: number }[] }) => {
+              const outcome = attempt(() => {
+                axis.ticks = chart.ticks.map((value) => ({ value }));
+              });
+              if (outcome instanceof Caught) {
+                onCaught(outcome);
+              }
+            },
+            ticks: { callback: formatTick, color: quietColour, autoSkip: true, maxRotation: 45 },
+            grid: { color: gridColour },
+          },
+          y: { ticks: { precision: 0, color: quietColour }, grid: { color: gridColour } },
+        },
+      },
+    };
+    const drawn = attempt(() => library.draw(canvas, config));
+    if (drawn instanceof Caught) {
+      onCaught(drawn);
+      const box = canvas.parentElement;
+      if (box !== null) {
+        box.innerHTML = composeChartFailedMarkup().html;
+      }
+      return [];
+    }
+    return [drawn];
+  });
+}
+
+/**
  * A range painted straight into the document, recomputing nothing: the selection, the fields, the
  * title and the range the next gesture starts from. A drag paints on every level it crosses, and a
  * key on every press, while the board follows once a frame (AGENTS.md U15).
@@ -325,6 +435,12 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
         return;
       }
       listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.focus, level: focusText === "" ? null : parseInteger(focusText) });
+      return;
+    }
+    const thresholdText = target.closest("[data-threshold]")?.getAttribute("data-threshold");
+    const threshold = ACTIVITY_THRESHOLDS.find(({ key }) => key === thresholdText);
+    if (threshold !== undefined) {
+      listeners.onIntent({ kind: INTENT.setThreshold, threshold: threshold.key });
       return;
     }
     const cellsText = target.closest("[data-level-cells]")?.getAttribute("data-level-cells");

@@ -11,6 +11,7 @@ import { attempt, Caught } from "@/libs/errors.ts";
 import { applyIntent, INTENT, type Intent } from "@/src/core/apply-intent.ts";
 import { foldAllWorldsBoard } from "@/src/core/fold-all-worlds.ts";
 import { foldAllWorldsLevelBar, foldSnapshotDays, foldWorldLevelBar } from "@/src/core/fold-level-bar.ts";
+import { foldHistoryBoard, HISTORY_BOARD, HISTORY_PATH, pickHistoryPath, type HistorySource } from "@/src/core/fold-history-board.ts";
 import { foldWorldLevelsBoard } from "@/src/core/fold-world-levels.ts";
 import { foldWorldProfessionsBoard } from "@/src/core/fold-world-professions.ts";
 import type { WorldLevels } from "@/src/core/fold-levels.ts";
@@ -18,6 +19,7 @@ import { MargoStatError, PAGE_FAILURE_CODE } from "@/src/core/margostat-error.ts
 import { encodeAddress, parseAddress, type Dropped } from "@/src/core/page-address.ts";
 import { composeBoardFile, composeNeededFiles, encodePageFilePath, PAGE_FILE, START_FILES, type PageFileName } from "@/src/core/page-files.ts";
 import { parseLevels, parseWorldLevels, type Levels, type WorldLevelsFile } from "@/src/core/parse-level-files.ts";
+import { parseFilterFile, type FilterFile } from "@/src/core/parse-filter-file.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { parseTrends, type Trends } from "@/src/core/parse-trends.ts";
 import { SECTION, TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
@@ -39,9 +41,13 @@ import {
   readMissingElementIds,
   renderBar,
   renderBoard,
+  renderCharts,
   renderTabs,
+  type ChartHandle,
+  type ChartLibrary,
   type DragPhase,
 } from "@/src/ui/document.ts";
+import { composeHistoryCharts, composeHistoryMarkup, type HistoryChart } from "@/src/ui/history-board.ts";
 import type { Markup } from "@/src/ui/markup.ts";
 import { composeBar, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
 import {
@@ -69,6 +75,8 @@ export type PageIo = {
   /** The browser's `setTimeout`: the typing's pause and the drag's rest. */
   startTimer(milliseconds: number, onTimer: () => void): number;
   stopTimer(timer: number): void;
+  /** Chart.js, vendored, which owns its canvases (design §10). */
+  readonly chart: ChartLibrary;
 };
 
 /** A drag across the histogram: where it was pressed, the level under the hand, and the last range it asked for. */
@@ -111,6 +119,10 @@ export type Page = {
   trends: FileState<Trends> | null;
   levels: FileState<Levels> | null;
   readonly worldLevels: Map<string, FileState<WorldLevelsFile>>;
+  /** Keyed `<world>/<id>`: the filter files Historia reads for a `dni` between the presets. */
+  readonly filterFiles: Map<string, FileState<FilterFile>>;
+  /** The charts drawn on the board, destroyed before it is drawn again. */
+  charts: readonly ChartHandle[];
   isStale: boolean;
   isFrameRequested: boolean;
   /** A field holds typing that is not an intent yet; a frame leaves the focused field alone. */
@@ -134,6 +146,8 @@ export function initPage(io: PageIo): Page {
     trends: null,
     levels: null,
     worldLevels: new Map(),
+    filterFiles: new Map(),
+    charts: [],
     isStale: false,
     isFrameRequested: false,
     isTyping: false,
@@ -195,7 +209,7 @@ function onIntent(page: Page, intent: Readonly<Intent>): void {
   }
   // The view changes only once its files can be named, so a gesture that throws is dropped whole.
   const view = applyIntent(page.view, intent);
-  readFiles(page, composeNeededFiles(view, composeSplitWorlds(page)));
+  readFiles(page, composeNeededFiles(view, composeSplitWorlds(page), composeHistoryIds(page, view)));
   page.view = view;
   markStale(page);
 }
@@ -280,7 +294,7 @@ function onAddressChange(page: Page): void {
   }
   const { hash, search } = page.io.readAddress();
   const reading = parseAddress(hash, search, page.manifest.value);
-  readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page)));
+  readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page), composeHistoryIds(page, reading.state)));
   page.view = reading.state;
   page.dropped = reading.dropped;
   markStale(page);
@@ -312,6 +326,9 @@ function readFiles(page: Page, names: readonly PageFileName[]): void {
       case PAGE_FILE.worldLevels:
         page.worldLevels.set(name.world, reading);
         break;
+      case PAGE_FILE.filter:
+        page.filterFiles.set(`${name.world}/${name.id}`, reading);
+        break;
     }
     void settle(() => readPageFile(page, name, path)).then((outcome) => {
       if (outcome instanceof Caught) {
@@ -334,7 +351,7 @@ async function readPageFile(page: Page, name: Readonly<PageFileName>, path: stri
         // The address is read once the manifest can say which worlds and snapshots it names (design §3.3).
         const { hash, search } = page.io.readAddress();
         const reading = parseAddress(hash, search, manifest);
-        readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page)));
+        readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page), composeHistoryIds(page, reading.state)));
         page.view = reading.state;
         page.dropped = reading.dropped;
         page.isAddressRead = true;
@@ -343,13 +360,21 @@ async function readPageFile(page: Page, name: Readonly<PageFileName>, path: stri
     }
     case PAGE_FILE.trends: {
       page.trends = recordFileState(page, path, failure, typeof text === "string" ? parseTrends(text) : null);
+      // trends.json names the snapshots whose filter files Historia reads for a `dni` between the presets.
+      if (page.isAddressRead) {
+        readFiles(page, composeNeededFiles(page.view, composeSplitWorlds(page), composeHistoryIds(page, page.view)));
+      }
+      break;
+    }
+    case PAGE_FILE.filter: {
+      page.filterFiles.set(`${name.world}/${name.id}`, recordFileState(page, path, failure, typeof text === "string" ? parseFilterFile(text) : null));
       break;
     }
     case PAGE_FILE.levels: {
       page.levels = recordFileState(page, path, failure, typeof text === "string" ? parseLevels(text) : null);
       // levels.json names the worlds whose files a split by profession reads.
       assert(page.isAddressRead, "levels.json is asked for only by a view read from the address");
-      readFiles(page, composeNeededFiles(page.view, composeSplitWorlds(page)));
+      readFiles(page, composeNeededFiles(page.view, composeSplitWorlds(page), composeHistoryIds(page, page.view)));
       break;
     }
     case PAGE_FILE.worldLevels: {
@@ -381,6 +406,14 @@ function recordFileState<Value>(page: Page, path: string, failure: PublishedFile
   return { status: FILE_STATUS.read, value };
 }
 
+/** The snapshots of the view's world `trends.json` holds, once it is read. */
+function composeHistoryIds(page: Readonly<Page>, view: Readonly<ViewState>): readonly string[] {
+  if (view.world === null) {
+    return [];
+  }
+  return page.trends?.status === FILE_STATUS.read ? (page.trends.value.worlds.get(view.world)?.id ?? []) : [];
+}
+
 /** The worlds a split by profession reads the files of: those `levels.json` holds, once it is read. */
 function composeSplitWorlds(page: Readonly<Page>): readonly string[] {
   return page.levels?.status === FILE_STATUS.read ? [...page.levels.value.worlds.keys()] : [];
@@ -396,6 +429,8 @@ function readFileState(page: Readonly<Page>, name: Readonly<PageFileName>): File
       return page.levels;
     case PAGE_FILE.worldLevels:
       return page.worldLevels.get(name.world) ?? null;
+    case PAGE_FILE.filter:
+      return page.filterFiles.get(`${name.world}/${name.id}`) ?? null;
   }
 }
 
@@ -438,6 +473,7 @@ function onFrame(page: Page): void {
   }
 
   // The visible board, or what stands in its place; a throw undraws it and the next frame tries again
+  let charts: readonly HistoryChart[] = [];
   const board = attempt((): Markup => {
     if (manifest === null) {
       return composeLoadingMarkup();
@@ -447,6 +483,13 @@ function onFrame(page: Page): void {
     }
     if (manifest.status === FILE_STATUS.failed) {
       return composeUndrawnMarkup({ file: PAGE_FILE.manifest, code: manifest.failure.code });
+    }
+    if (page.view.tab === TAB.world) {
+      if (page.view.section === SECTION.history) {
+        const history = composeHistory(page);
+        charts = history.charts;
+        return history.markup;
+      }
     }
     const boardFile = composeBoardFile(page.view);
     const state = readFileState(page, boardFile);
@@ -488,11 +531,19 @@ function onFrame(page: Page): void {
     }
     return composeBoardHeadingMarkup(page.view);
   });
+  for (const chart of page.charts) {
+    const destroyed = attempt(() => chart.destroy());
+    if (destroyed instanceof Caught) {
+      reportCaught(page, "chart", destroyed);
+    }
+  }
+  page.charts = [];
   if (board instanceof Caught) {
     reportCaught(page, "board", board);
     renderBoard(document, composeFrameFailedMarkup());
   } else {
     renderBoard(document, board);
+    page.charts = renderCharts(document, charts, page.io.chart, (caught) => reportCaught(page, "chart", caught));
   }
 
   // The address, with every default left out, once it has been read
@@ -507,6 +558,62 @@ function onFrame(page: Page): void {
       // The address already says what the page shows
     }
   }
+}
+
+/** Historia on the path the view takes, or what stands in its place while a file it needs is on its way or failed. */
+function composeHistory(page: Readonly<Page>): { readonly markup: Markup; readonly charts: readonly HistoryChart[] } {
+  const view = page.view;
+  const world = assertDefined(view.world, "a world's section has its world");
+  const trends = page.trends;
+  const waiting = { markup: composeLoadingMarkup(), charts: [] };
+  if (trends === null) {
+    return waiting;
+  }
+  if (trends.status === FILE_STATUS.reading) {
+    return waiting;
+  }
+  if (trends.status === FILE_STATUS.failed) {
+    return { markup: composeUndrawnMarkup({ file: PAGE_FILE.trends, code: trends.failure.code }), charts: [] };
+  }
+  const trend = trends.value.worlds.get(world) ?? null;
+
+  // What the path is folded from, as far as it was read
+  let source: HistorySource;
+  const path = pickHistoryPath(view);
+  switch (path) {
+    case HISTORY_PATH.aggregate: {
+      source = { path };
+      break;
+    }
+    case HISTORY_PATH.worldFile: {
+      const file = page.worldLevels.get(world) ?? null;
+      if (file === null) {
+        return waiting;
+      }
+      if (file.status === FILE_STATUS.reading) {
+        return waiting;
+      }
+      if (file.status === FILE_STATUS.failed) {
+        return { markup: composeUndrawnMarkup({ file: PAGE_FILE.worldLevels, code: file.failure.code }), charts: [] };
+      }
+      source = { path, levels: file.value.levels };
+      break;
+    }
+    case HISTORY_PATH.filterFiles: {
+      const states = (trend?.id ?? []).map((id) => page.filterFiles.get(`${world}/${id}`) ?? null);
+      source = {
+        path,
+        files: states.map((state) => (state?.status === FILE_STATUS.read ? state.value : null)),
+        waitingCount: states.filter((state) => state === null || state.status === FILE_STATUS.reading).length,
+      };
+      break;
+    }
+  }
+  const board = foldHistoryBoard(trend, source, view);
+  return {
+    markup: composeHistoryMarkup(board, view),
+    charts: board.kind === HISTORY_BOARD.drawn ? composeHistoryCharts(board.reading, view) : [],
+  };
 }
 
 function reportCaught(page: Page, where: string, caught: Caught): void {

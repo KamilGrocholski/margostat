@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
 import { encodeLevels, encodeWorldLevels, foldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
@@ -26,6 +27,10 @@ beforeAll(async () => {
     ["levels/brutal.json", encodeWorldLevels("brutal", BUILT_AT, brutal.levels)],
     ["levels/perkun.json", encodeWorldLevels("perkun", BUILT_AT, perkun.levels)],
   ]);
+  // brutal's filter files, which Historia reads for a dni between the presets.
+  for (const name of readdirSync("public/worlds/brutal").filter((file) => file.endsWith(".f.json"))) {
+    published.set(`worlds/brutal/${name}`, await Bun.file(`public/worlds/brutal/${name}`).text());
+  }
 });
 
 type Harness = {
@@ -37,6 +42,9 @@ type Harness = {
   address: { hash: string; search: string };
   writes: string[];
   errors: string[];
+  /** Every chart handed to Chart.js, in order, and every one destroyed. */
+  charts: { key: string; config: Readonly<Record<string, unknown>> }[];
+  destroyed: string[];
   flushFrames(): void;
   /** Fires every timer started, in the order started. */
   fireTimers(): void;
@@ -49,7 +57,13 @@ afterEach(async () => {
   for (const window of windows.splice(0)) await window.happyDOM.close();
 });
 
-function openPage(hash: string, search = "", overrides: [string, string | PublishedFileFailure][] = [], html = markup): Harness {
+function openPage(
+  hash: string,
+  search = "",
+  overrides: [string, string | PublishedFileFailure][] = [],
+  html = markup,
+  failingCharts: ReadonlySet<string> = new Set(),
+): Harness {
   const window = new Window({ url: `http://localhost/${search}${hash}` });
   windows.push(window);
   window.document.write(html.replace(/<script\b[\s\S]*?<\/script>/g, ""));
@@ -60,6 +74,8 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
   const address = { hash, search };
   const writes: string[] = [];
   const errors: string[] = [];
+  const charts: { key: string; config: Readonly<Record<string, unknown>> }[] = [];
+  const destroyed: string[] = [];
   let onAddressChange = () => {};
   const page = initPage({
     document: window.document as unknown as Document,
@@ -78,6 +94,14 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
       return nextTimer++;
     },
     stopTimer: (timer) => void timers.delete(timer),
+    chart: {
+      draw: (canvas, config) => {
+        const key = canvas.getAttribute("data-chart")!;
+        if (failingCharts.has(key)) throw new Error(`Chart.js refused ${key}`);
+        charts.push({ key, config });
+        return { destroy: () => void destroyed.push(key) };
+      },
+    },
   });
   const harness: Harness = {
     window,
@@ -88,6 +112,8 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
     address,
     writes,
     errors,
+    charts,
+    destroyed,
     flushFrames: () => {
       for (const frame of frames.splice(0)) frame();
     },
@@ -220,7 +246,7 @@ describe("gestures", () => {
 
     (element(harness, '[data-section="historia"]') as unknown as HTMLElement).click();
     harness.flushFrames();
-    expect(boardText(harness)).toBe("brutal · Historia");
+    expect(boardHeading(harness)).toBe("brutal · Historia");
     expect(harness.address.hash).toBe("#swiat/brutal/historia");
 
     const select = element(harness, "#worldSelect") as unknown as HTMLSelectElement;
@@ -229,7 +255,7 @@ describe("gestures", () => {
     harness.flushFrames();
     expect(boardText(harness)).toBe("Ładowanie…");
     await harness.settle();
-    expect(boardText(harness)).toBe("perkun · Historia");
+    expect(boardHeading(harness)).toBe("perkun · Historia");
 
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
@@ -747,5 +773,109 @@ describe("a world's levels", () => {
     await harness.settle();
     expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=40&do=45");
     expect(harness.errors).toEqual([]);
+  });
+});
+
+describe("a world's history", () => {
+  const brutalTrend = () => JSON.parse(published.get("trends.json")!).worlds.brutal as { id: string[]; total: number[]; bytes: number };
+  const filterPaths = () => brutalTrend().id.map((id) => `worlds/brutal/${id}.f.json`);
+  const chartKeys = (harness: Harness) => harness.charts.map(({ key }) => key);
+  const populationData = (harness: Harness) => {
+    const config = harness.charts.findLast(({ key }) => key === "population")!.config as { data: { datasets: { data: { y: number }[] }[] } };
+    return config.data.datasets[0]!.data.map(({ y }) => y);
+  };
+
+  test("everyone unfiltered is trends.json as it stands, drawn in three charts, and no filter file is read", async () => {
+    const harness = openPage("#swiat/brutal/historia?dni=wszyscy");
+    startPage(harness.page);
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("brutal · Historia");
+    expect(chartKeys(harness)).toEqual(["population", "active", "professions"]);
+    expect(populationData(harness)).toEqual(brutalTrend().total);
+    expect(harness.window.document.querySelectorAll("#board tbody tr")).toHaveLength(brutalTrend().id.length);
+    expect([...harness.files.readsByPath.keys()].some((path) => path.endsWith(".f.json"))).toBe(false);
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("a preset is read out of the world file, and the charts drawn before are destroyed before the next frame draws", async () => {
+    const harness = openPage("#swiat/brutal/historia");
+    startPage(harness.page);
+    await harness.settle();
+    expect(chartKeys(harness)).toEqual(["population", "active", "professions"]);
+    const title = (harness.charts[0]!.config as { options: { plugins: { title: { text: string } } } }).options.plugins.title.text;
+    expect(title).toBe("Pasujących filtrowi w czasie");
+    markStale(harness.page);
+    harness.flushFrames();
+    expect(harness.destroyed).toEqual(["population", "active", "professions"]);
+    expect(harness.charts).toHaveLength(6);
+    expect([...harness.files.readsByPath.keys()].some((path) => path.endsWith(".f.json"))).toBe(false);
+  });
+
+  test("a dni between the presets reads every filter file once, its price said while they are on their way", async () => {
+    const harness = openPage("#swiat/brutal/historia?dni=14");
+    startPage(harness.page);
+    // The manifest and trends.json in: the filter files they name are asked for and still on their way.
+    await harness.files.releaseRound();
+    harness.flushFrames();
+    const paths = filterPaths();
+    expect(paths.every((path) => harness.files.readsByPath.get(path) === 1)).toBe(true);
+    const waiting = element(harness, "#board [data-history-status]").textContent!.replace(/ /g, " ");
+    expect(waiting).toContain(`wczytano 0 z ${paths.length}, w drodze ${paths.length} za ~`);
+    await harness.settle();
+    expect(element(harness, "#board [data-history-status]").textContent).toBe(`Ta liczba dni czyta każdą migawkę świata osobno: wczytano ${paths.length} z ${paths.length}.`);
+    expect(populationData(harness)).toHaveLength(paths.length);
+    // Another dni between the presets reads nothing again (U12).
+    harness.changeAddress("#swiat/brutal/historia?dni=13");
+    await harness.settle();
+    expect(paths.every((path) => harness.files.readsByPath.get(path) === 1)).toBe(true);
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("a filter file that failed is a hole in the history, said once", async () => {
+    const failed = filterPaths()[2]!;
+    const harness = openPage("#swiat/brutal/historia?dni=14", "", [[failed, new PublishedFileRefused(failed, 500)]]);
+    startPage(harness.page);
+    await harness.settle();
+    expect(populationData(harness)).toHaveLength(filterPaths().length - 1);
+    expect(boardText(harness)).toContain("1 nie udało się wczytać: w tych miejscach wykres ma dziurę.");
+    markStale(harness.page);
+    harness.flushFrames();
+    expect(harness.errors).toHaveLength(1);
+    expect(harness.errors[0]).toContain(failed);
+  });
+
+  test("a threshold pressed is the address's, and one the filter makes say nothing is not offered", async () => {
+    const harness = openPage("#swiat/brutal/historia");
+    startPage(harness.page);
+    await harness.settle();
+    (element(harness, '#board [data-threshold="24h"]') as unknown as HTMLElement).click();
+    await harness.settle();
+    expect(harness.address.hash).toBe("#swiat/brutal/historia?prog=24h");
+    expect(element(harness, '#board [data-threshold="24h"]').getAttribute("aria-pressed")).toBe("true");
+    harness.changeAddress("#swiat/brutal/historia?dni=7&prog=30d");
+    await harness.settle();
+    expect([...harness.window.document.querySelectorAll("#board [data-threshold]")].map((button) => button.getAttribute("data-threshold"))).toEqual(["24h"]);
+  });
+
+  test("a chart Chart.js refuses is undrawn in its place, and the others drawn", async () => {
+    const harness = openPage("#swiat/brutal/historia", "", [], markup, new Set(["active"]));
+    startPage(harness.page);
+    await harness.settle();
+    expect(chartKeys(harness)).toEqual(["population", "professions"]);
+    expect(harness.window.document.querySelectorAll("#board canvas")).toHaveLength(2);
+    expect(boardText(harness)).toContain("Nie udało się narysować tego wykresu. Reszta działa.");
+    expect(harness.errors).toHaveLength(1);
+    expect(harness.errors[0]).toContain("Chart.js refused active");
+  });
+
+  test("trends.json failed undraws Historia, and Profesje, which reads the world file, is drawn", async () => {
+    const harness = openPage("#swiat/brutal/historia", "", [["trends.json", new PublishedFileRefused("trends.json", 500)]]);
+    startPage(harness.page);
+    await harness.settle();
+    expect(boardText(harness)).toContain("Nie udało się wczytać historii światów");
+    expect(harness.charts).toEqual([]);
+    (element(harness, '[data-section="profesje"]') as unknown as HTMLElement).click();
+    await harness.settle();
+    expect(harness.window.document.querySelectorAll("#board table.ranking tbody tr")).toHaveLength(6);
   });
 });

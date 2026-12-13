@@ -683,3 +683,16 @@ select {
 .level-row {
   cursor: pointer;
 }
+
+/* Historia: Chart.js sizes a chart to its box, so the box holds the height. */
+.charts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(28em, 1fr));
+  gap: var(--space-l);
+}
+
+.chart-box {
+  position: relative;
+  height: 20em;
+  min-width: 0;
+}

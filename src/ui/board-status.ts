@@ -17,6 +17,7 @@ const FILE_WORDS: Readonly<Record<PageFile, string>> = {
   [PAGE_FILE.trends]: "historii światów",
   [PAGE_FILE.levels]: "poziomów wszystkich światów",
   [PAGE_FILE.worldLevels]: "poziomów tego świata",
+  [PAGE_FILE.filter]: "migawki tego świata",
 };
 
 const REASON_WORDS: Readonly<Record<PageFailureCode, string>> = {
@@ -43,6 +44,11 @@ export function composeUndrawnMarkup(failure: Readonly<FileFailureReading>): Mar
 /** A frame that failed while drawing: the board is left undrawn, and the next frame tries again. */
 export function composeFrameFailedMarkup(): Markup {
   return composeMarkup`<p class="undrawn">Nie udało się narysować tej części strony. Reszta działa.</p>`;
+}
+
+/** A chart Chart.js could not draw: undrawn in its place, the board's other charts drawn (design §5.3). */
+export function composeChartFailedMarkup(): Markup {
+  return composeMarkup`<p class="undrawn">Nie udało się narysować tego wykresu. Reszta działa.</p>`;
 }
 
 export function composeBoardHeadingMarkup(view: Readonly<ViewState>): Markup {
