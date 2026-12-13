@@ -38,18 +38,42 @@ The round-2 boards are what holds. Their README records the reasons.
 
 These are the maintainer's calls, `[ASK]`, and none is decided by default:
 
+**All four were answered on 2026-12-13.** The answers sit under each call.
+
 1. **The filters the live page has and the mockups dropped:** honor, last online, the activity threshold, the scale.
    These either come back in the bar or go. Removing one changes what a shared link means.
    - **Decided 2026-12-13: the activity threshold stays.** This is the live page's "Próg aktywności"
      (`thresholdSelect`, `ACTIVITY_THRESHOLDS` in `web/history.ts`). The mockups fix "active" at ≤ 30 days, so
      `docs/design.md` has to say how a threshold chosen in the bar reaches the boards: one shared setting, or the
      history charts only.
-   - Still open: honor, last online, the scale.
+   - **Decided 2026-12-13: last online stays as a filter** (today's "Ostatnio online", `onlineValue`/`onlinePreset`,
+     any number of days, or "all").
+   - **Decided 2026-12-13: honor goes.** An old link carrying `minHonor`/`maxHonor` opens without that filter and
+     says so on the page. It is never silently read as something else (call 3).
+   - **Decided 2026-12-13: the scale goes.** Charts show counts only. An old link carrying `udzial=1` opens with
+     counts and says so on the page (call 3).
 2. **The live page's history charts:** population, activity buckets, the change table. These either find a place
    in "Świat" or go.
+   - **Decided 2026-12-13: they stay, in "Świat".** All three come along: population, activity buckets and the
+     change table. They keep today's two paths (§9.6): `trends.json` at the default filter, and every `.f.json` of
+     the world once the filter moves. `docs/design.md` places them beside Profesje and Poziomy, either as a third
+     sub-tab or below the two. It also says how "Stan z dnia" and "Porównaj z" mark the range a history covers.
 3. **`trends.html` and its `prog`/`udzial` links** are a contract with links people already shared (§9.8). They must
    keep resolving, whatever replaces the page behind them.
+   - **Decided 2026-12-13: they keep working.** Today `trends.html` forwards its query string whole to
+     `index.html`, and `web/history.ts` reads `world`, `date`, `prog` and `udzial` there. The new page keeps its
+     state in the hash (`#route?od=&do=&na=&wobec=`), so `docs/design.md` names one function. It translates an
+     old query string, from `trends.html` or `index.html` (`minLevel`/…/`prof`), into the new state once on load,
+     and then rewrites the address. Tests are written against links in the old form.
+   - It follows from this: `prog` lands on the activity threshold, which stays (call 1). `udzial=1` and
+     `minHonor`/`maxHonor` name things that went (call 1), so the page opens without them and says so. A
+     parameter is never silently read as something else.
 4. **The data the mockups need is not published today.** This changes the data contract, so it is `[ASK]`. Below.
+   - **Decided 2026-12-13: the maintainer agrees to a new published aggregate** for the boards. This includes what
+     it adds to every round under §9.9. The shape is not chosen yet: one file or one per world, and its columns.
+     `docs/design.md` measures the candidates over `public/worlds/` and puts the choice back for review. The
+     existing contract (`SNAPSHOT_SCHEMA` 3, the `.f.json`/`.n.json` pair, `trends.json`) stays as step 4 of
+     Phase 2 says, and the new file is an addition beside it.
 
 ### The data the boards read, measured 2026-12-13 over `public/worlds/` at `e2ee79e`
 
