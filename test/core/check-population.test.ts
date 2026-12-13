@@ -6,7 +6,7 @@ import { checkPopulationDrop, DEFAULT_DROP_THRESHOLD } from "@/src/snapshot.ts";
 
 describe("against the reference", () => {
   const previousCounts = [null, 0, 1, 2, 20, 10_000, 39_287, 82_922];
-  const thresholds = [DEFAULT_DROP_THRESHOLD, 0.1, 0.5];
+  const thresholds = [0, DEFAULT_DROP_THRESHOLD, 0.1, 0.5, 1];
 
   test("every count around every previous one, at every threshold, answers the same, sentence and all", () => {
     let flagged = 0;
@@ -71,9 +71,14 @@ describe("the threshold, from both sides (W4)", () => {
     expect(checkPopulation(0, 1, 0.05)?.reason).toContain("100.0%");
   });
 
+  test("a threshold of 0 flags any drop, and one of 1 flags none", () => {
+    expect(checkPopulation(9999, 10_000, 0)?.count).toBe(9999);
+    expect(checkPopulation(0, 10_000, 1)).toBeNull();
+  });
+
   test("a threshold outside a share, or a count below nothing, is a broken invariant", () => {
-    expect(() => checkPopulation(1, 2, 0)).toThrow(AssertionFailure);
-    expect(() => checkPopulation(1, 2, 1)).toThrow(AssertionFailure);
+    expect(() => checkPopulation(1, 2, -0.01)).toThrow(AssertionFailure);
+    expect(() => checkPopulation(1, 2, 1.01)).toThrow(AssertionFailure);
     expect(() => checkPopulation(-1, 2, 0.05)).toThrow(AssertionFailure);
     expect(() => checkPopulation(1.5, 2, 0.05)).toThrow(AssertionFailure);
   });

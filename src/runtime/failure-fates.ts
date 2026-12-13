@@ -1,0 +1,36 @@
+/**
+ * What happens next after each failure the scraper can meet (AGENTS.md E7). Keyed by every code,
+ * so a new failure class with no fate here fails `bun run typecheck`. The walk and the round
+ * branch on this table rather than on the class.
+ */
+
+import type { ToolFailureCode } from "@/src/core/margostat-tool-error.ts";
+
+export const FATE = {
+  /** The same page is asked for again after a backoff, and the world is given up past the last attempt. */
+  retryPage: "retryPage",
+  /** The walk goes on with no previous count, so the population guard is off for this world, and says so. */
+  disarmGuard: "disarmGuard",
+  /** This world is over and nothing of it is written; the round goes on and exits 1. */
+  abandonWorld: "abandonWorld",
+  /** Nothing is run; the round exits 2 after saying what it did not understand. */
+  refuseCommand: "refuseCommand",
+} as const;
+
+export type Fate = (typeof FATE)[keyof typeof FATE];
+
+export const FAILURE_FATES: Readonly<Record<ToolFailureCode, Fate>> = {
+  // A maintenance page answers 200 with no table, so a page that does not parse is asked for again.
+  LadderMarkupUnreadable: FATE.retryPage,
+  LadderPageOverBound: FATE.retryPage,
+  LadderRowsRejected: FATE.retryPage,
+  LadderRefused: FATE.retryPage,
+  LadderUnreachable: FATE.retryPage,
+  LadderRedirectLostPage: FATE.retryPage,
+  StoreFailed: FATE.abandonWorld,
+  // A latest snapshot cut off mid-write must not stop the next round, and must not pass for a world with no history.
+  SnapshotUnreadable: FATE.disarmGuard,
+  SnapshotDirectoryOverBound: FATE.abandonWorld,
+  WalkAbandoned: FATE.abandonWorld,
+  CommandUnreadable: FATE.refuseCommand,
+};

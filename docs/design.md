@@ -330,7 +330,10 @@ export interface PublishedFile {
 }
 
 export interface Clock { readNowMilliseconds(): number }
-export interface Console { writeLine(stream: "out" | "error", text: string): void }
+/** The pause between pages and before a retry; a simulated one records it and moves the clock. */
+export interface Timer { wait(milliseconds: number): Promise<void> }
+/** Text as it is, no line added, so a walk can rewrite its progress line with "\r". */
+export interface Console { write(stream: "out" | "error", text: string): void }
 ```
 
 Every failure is a branded `Error` subclass with a `code`, returned and never thrown (T1). A rejected promise at a port

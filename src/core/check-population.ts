@@ -20,8 +20,9 @@ export type PopulationDrop = {
 export function checkPopulation(count: number, previousCount: number | null, threshold: number): PopulationDrop | null {
   assert(Number.isSafeInteger(count), "a population is a whole count");
   assert(count >= 0, "of none or more");
-  assert(threshold > 0, "a drop threshold is a share above nothing");
-  assert(threshold < 1, "and below the whole population");
+  // 0 flags any drop at all and 1 flags none: both are a share somebody chose on the command line.
+  assert(threshold >= 0, "a drop threshold is a share of none or more");
+  assert(threshold <= 1, "and of the whole population at most");
 
   if (previousCount === null) {
     return null;

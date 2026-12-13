@@ -13,6 +13,7 @@
 import { assert } from "@/libs/assert.ts";
 
 const INTEGER_TEXT = /^-?\d+$/;
+const DECIMAL_TEXT = /^\d+(\.\d+)?$/;
 
 /**
  * What `toFixed` writes at most, and throws a `RangeError` past (ECMA-262 2025 §21.1.3.3, read
@@ -39,6 +40,22 @@ export function parseInteger(text: string): number | null {
     return null;
   }
   return integer;
+}
+
+/**
+ * Digits, optionally a point and digits, with no sign, no exponent and no bare `.5`: a share read
+ * half-way is a share nobody chose.
+ */
+export function parseDecimal(text: string): number | null {
+  if (!DECIMAL_TEXT.test(text)) {
+    return null;
+  }
+  const decimal = Number(text);
+  // Digits never read as NaN, but enough of them read as Infinity, which states no number.
+  if (!Number.isFinite(decimal)) {
+    return null;
+  }
+  return decimal;
 }
 
 /**

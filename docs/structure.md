@@ -80,13 +80,17 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 
 | Path | For |
 | --- | --- |
+| `src/core/calculate-backoff.ts` | how long a walk waits before it asks for a page again (**R1**–**R3**) |
 | `src/core/check-population.ts` | the population guard: a drop past the threshold, and the sentence the page shows (**R8**) |
-| `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text, schema 3 (**D7**) |
+| `src/core/check-rejected-rows.ts` | whether a page rejected so many rows that the markup changed (**R4**) |
+| `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3 (**D7**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
 | `src/core/parse-retry-after.ts` | the ranking's `Retry-After`, seconds or an HTTP-date, in milliseconds |
+| `src/core/parse-scrape-command.ts` | the scraper's command line, and every spelling it accepts |
 | `src/core/parse-snapshot-count.ts` | the count a published filter file says it holds, for the population guard |
 | `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
 | `src/core/stitch-pages.ts` | the pages of one walk stitched into one list |
+| `src/core/tracked-worlds.ts` | the worlds a round walks when none is named, and the bound on them |
 | `src/core/world-name.ts` | what a world's name may be, before it reaches an address or a path |
 
 ## `src/ports/`
@@ -96,9 +100,31 @@ What this program does not control, behind an interface (design §7). Asynchrono
 | Path | For |
 | --- | --- |
 | `src/ports/clock.ts` | now, as a port, so a test can fix it |
+| `src/ports/console.ts` | the terminal, as a port; the real one is built in a tool's `import.meta.main` |
 | `src/ports/ladder.ts` | the ranking: one request for one page, and what can fail about it |
+| `src/ports/simulated-ladder.ts` | the ranking replayed from a script, and pages built from the captured one |
+| `src/ports/simulated-snapshot-store.ts` | `public/worlds/` in memory, with a write that can be cut off (**D4**) |
+| `src/ports/simulated-time.ts` | a clock and a timer that move together and never sleep |
 | `src/ports/settle.ts` | the asynchronous twin of `attempt`, the other broad catch (**E4**) |
 | `src/ports/snapshot-store.ts` | `public/worlds/` on disk: the latest count, and a pair written atomically (**D4**) |
+| `src/ports/timer.ts` | waiting, as a port |
+
+## `src/runtime/`
+
+Where the ports and core meet, and where state changes, top-down (design T6).
+
+| Path | For |
+| --- | --- |
+| `src/runtime/failure-fates.ts` | what happens next after each failure the scraper can meet (**E7**) |
+| `src/runtime/walk.ts` | the walk of one world, page by page, into one snapshot pair (design §6.2) |
+
+## `tools/`
+
+Each a `run(arguments, io)` answering an exit code (**E12**).
+
+| Path | For |
+| --- | --- |
+| `tools/scrape.ts` | a round: every world named or tracked, walked in turn, or checked with `--check` |
 
 ## `public/`
 
@@ -121,6 +147,8 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
 | `test/libs/` | the tests of `libs/`, one file per module |
 | `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
+| `test/runtime/` | the tests of `src/runtime/`, a walk replayed over the simulated ladder and store |
+| `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |
 | `test/ports/` | the tests of `src/ports/`, against a local server and a temp directory, and read-only over `public/worlds/` |
 
 ## The reference tree

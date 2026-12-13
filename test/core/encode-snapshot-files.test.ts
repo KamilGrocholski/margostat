@@ -2,7 +2,8 @@ import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { checkPopulation } from "@/src/core/check-population.ts";
-import { encodeSnapshotFiles, type SnapshotMeta } from "@/src/core/encode-snapshot-files.ts";
+import { encodeSnapshotFiles, encodeSnapshotId, type SnapshotMeta } from "@/src/core/encode-snapshot-files.ts";
+import { parseTimestamp } from "@/libs/timestamp.ts";
 import type { LadderRow } from "@/src/core/parse-ladder-page.ts";
 import { splitSnapshot } from "@/src/snapshot.ts";
 import type { PlayerRow } from "@/src/parser.ts";
@@ -125,5 +126,26 @@ describe("what is written is asserted (E8)", () => {
   test("a suspect flag about another count is a broken invariant", () => {
     const suspect = checkPopulation(1, 100, 0.05);
     expect(() => encodeSnapshotFiles(ROWS, { ...META, suspect })).toThrow(AssertionFailure);
+  });
+});
+
+describe("the snapshot id", () => {
+  // Every walk of today's format named its pair after the second it began, in UTC.
+  test("is the published id of every pair of today's format, from its startedAt", async () => {
+    let pairs = 0;
+    for await (const filterPath of new Glob("public/worlds/*/*.f.json").scan(".")) {
+      const head = await Bun.file(filterPath).slice(0, 400).text();
+      if (!head.includes('"overlapRows"')) continue;
+      const timestamp = head.match(/"timestamp":"([^"]+)"/)?.[1];
+      const startedAt = head.match(/"startedAt":"([^"]+)"/)?.[1];
+      expect(encodeSnapshotId(parseTimestamp(startedAt!)!)).toBe(timestamp!);
+      pairs += 1;
+    }
+    expect(pairs).toBeGreaterThan(200);
+  });
+
+  test("the epoch and the last millisecond of a second", () => {
+    expect(encodeSnapshotId(0)).toBe("1970-01-01T00-00-00");
+    expect(encodeSnapshotId(Date.UTC(2026, 11, 13, 8, 29, 29, 999))).toBe("2026-12-13T08-29-29");
   });
 });

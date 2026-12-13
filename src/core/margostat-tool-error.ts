@@ -9,12 +9,15 @@
 export const TOOL_FAILURE_CODE = {
   ladderMarkupUnreadable: "LadderMarkupUnreadable",
   ladderPageOverBound: "LadderPageOverBound",
+  ladderRowsRejected: "LadderRowsRejected",
   ladderRefused: "LadderRefused",
   ladderUnreachable: "LadderUnreachable",
   ladderRedirectLostPage: "LadderRedirectLostPage",
   storeFailed: "StoreFailed",
   snapshotUnreadable: "SnapshotUnreadable",
   snapshotDirectoryOverBound: "SnapshotDirectoryOverBound",
+  walkAbandoned: "WalkAbandoned",
+  commandUnreadable: "CommandUnreadable",
 } as const;
 
 export type ToolFailureCode = (typeof TOOL_FAILURE_CODE)[keyof typeof TOOL_FAILURE_CODE];

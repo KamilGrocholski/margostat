@@ -8,6 +8,7 @@
 
 import { assert } from "@/libs/assert.ts";
 import { encodeJson } from "@/libs/json-text.ts";
+import { encodeIsoTime } from "@/libs/timestamp.ts";
 import type { PopulationDrop } from "@/src/core/check-population.ts";
 import { PAGES_MAXIMUM, ROWS_PER_PAGE, type LadderRow } from "@/src/core/parse-ladder-page.ts";
 
@@ -104,4 +105,14 @@ export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMe
   });
 
   return { filters, names };
+}
+
+/**
+ * A snapshot's id from the moment its walk began, in UTC: `2026-12-13T08-29-29`. Colons cannot
+ * stand in a file name everywhere, so they become dashes. Ids from before July 2026 carry local
+ * time instead (`CONTEXT.md`, id); none is written that way now.
+ */
+export function encodeSnapshotId(startedAtMilliseconds: number): string {
+  const isoTime = encodeIsoTime(startedAtMilliseconds);
+  return isoTime.slice(0, "2026-12-13T08:29:29".length).replaceAll(":", "-");
 }
