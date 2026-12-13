@@ -83,7 +83,7 @@ const CELLS_PER_ROW_MINIMUM = 5;
 const LADDER_TABLE_SELECTOR = 'table:has(thead:contains("Gracz"):contains("Poziom"):contains("Ostatnio online"))';
 
 // The ranking prints about 20655 days, a date in 1969, for an account never used (CONTEXT.md).
-const NEVER_ONLINE_DAYS = 10_000;
+export const NEVER_ONLINE_DAYS = 10_000;
 
 // The letter the ranking appends to a level ("378t"), read 2026-08-27. The ranking's spelling,
 // so it stands in the reader that reads it (N9).

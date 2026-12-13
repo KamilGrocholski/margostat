@@ -76,3 +76,25 @@ export const ACTIVITY_CLASS_COUNT = 4;
 export function pickActivityClass(days: number | null): number {
   return assertDefined(ACTIVITY_CLASS_BY_BUCKET[pickActivityBucket(days)], "every bucket has a class");
 }
+
+/**
+ * Historia's activity thresholds, **cumulative**, unlike the disjoint buckets: "≤ 7 dni" is the
+ * first two buckets together, and mistaking one scale for the other understates a chart by the
+ * whole `<24h` bucket (`CONTEXT.md`, **Threshold**). Each key is a word of the address, `prog`,
+ * kept from the links already shared (AGENTS.md L4).
+ */
+export const THRESHOLD = { lastDay: "24h", lastWeek: "7d", lastMonth: "30d" } as const;
+
+export type Threshold = (typeof THRESHOLD)[keyof typeof THRESHOLD];
+
+export const ACTIVITY_THRESHOLDS = [
+  { key: THRESHOLD.lastDay, buckets: [0] },
+  { key: THRESHOLD.lastWeek, buckets: [0, 1] },
+  { key: THRESHOLD.lastMonth, buckets: [0, 1, 2] },
+] as const;
+
+/**
+ * "≤ 7 dni" by default: "< 24h" swings by 14.7% while the population holds within 0.6%, because it
+ * follows the hour and the weekday of the walk (docs/2026-08-04-spec-trends.md).
+ */
+export const THRESHOLD_DEFAULT = THRESHOLD.lastWeek;

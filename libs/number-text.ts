@@ -14,6 +14,7 @@ import { assert } from "@/libs/assert.ts";
 
 const INTEGER_TEXT = /^-?\d+$/;
 const DECIMAL_TEXT = /^\d+(\.\d+)?$/;
+const SIGNED_DECIMAL_TEXT = /^-?\d+(\.\d+)?$/;
 
 /**
  * What `toFixed` writes at most, and throws a `RangeError` past (ECMA-262 2025 §21.1.3.3, read
@@ -48,6 +49,22 @@ export function parseInteger(text: string): number | null {
  */
 export function parseDecimal(text: string): number | null {
   if (!DECIMAL_TEXT.test(text)) {
+    return null;
+  }
+  const decimal = Number(text);
+  // Digits never read as NaN, but enough of them read as Infinity, which states no number.
+  if (!Number.isFinite(decimal)) {
+    return null;
+  }
+  return decimal;
+}
+
+/**
+ * `parseDecimal` with an optional minus: what the old page's links carry in `minLevel` and
+ * `maxDays`, read as the old page read them (`src/lib/number.ts`, `getFiniteNumberFromText`).
+ */
+export function parseSignedDecimal(text: string): number | null {
+  if (!SIGNED_DECIMAL_TEXT.test(text)) {
     return null;
   }
   const decimal = Number(text);

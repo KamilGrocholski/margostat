@@ -142,6 +142,23 @@ professions draws fewer series, and the board's title says which professions it 
 | `udzial`, `minHonor`, `maxHonor` | — | **dropped, and the page says so** under the bar ("Ten link zawierał …, którego strona już nie ma") |
 | `prof` | `prof` | the same comma list of profession ids |
 
+What an address asks for and the page cannot take is returned beside the state as `dropped`, with its reason:
+- `retired`: what the page no longer has;
+- `unknownWorld`: a world the manifest does not list;
+- `unknownSnapshot`: a `date` naming no snapshot of its world;
+- `unreadable`: a value that does not read. The old readers took the default in silence, and the page takes the same
+  default but names it.
+
+Settled at step 7 by reading the old readers, `web/filters.ts` and `web/history.ts`:
+- **The old bounds were any number.** `minLevel` rounds up and `maxLevel` rounds down. Bounds that cross matched nobody,
+  and a range cannot say that, so both are dropped.
+- **`maxDays`.** A negative `maxDays` was no limit. A limit past 9999 becomes 9999, the most the ranking prints, which
+  still leaves out the accounts never used, as the old filter did.
+- **Which view a link opens.** A link that has none of the old filter keys came from `trends.html`, which wrote
+  none, and opens Historia; so does `index.html`'s `#history` anchor.
+- **Every translated link is one the new address can carry.** A test holds that across the grid it compares
+  with the old readers.
+
 `trends.html` stays as it is today. It forwards its query string to `index.html`, and the translation happens there.
 
 ### 3.4 What is drawn when something fails
@@ -291,7 +308,11 @@ files).
 
 ### 5.2 A gesture
 
-A gesture becomes an **intent**: `SetRange`, `SetDays`, `SetDay`, `SetBase`, `SetThreshold`, `OpenTab`, `OpenWorld`.
+A gesture becomes an **intent**: `setRange`, `setDays`, `setDay`, `setBase`, `setThreshold`, `setProfessions`,
+`openAllWorlds`, `openWorld`, `openSection` (`src/core/apply-intent.ts`). The bar's profession boxes and the Świat
+sub-tabs are gestures too, which the first list left out. An intent arrives already clamped to the board, so a value
+out of bounds there is an assertion, not a failure. A range that reaches every level of the board, and the newest day,
+are stored as `null`, so the address stays short and follows the next round.
 `applyIntent(state, intent) → state` is pure (core). If the new state needs a file the state does not hold, the
 runtime starts that fetch. It goes through one map from file to promise, which carries over today's rule "one fetch
 per world, from behind the debounce" (`AGENTS.md` **U12**). The view is then marked stale.
@@ -448,8 +469,8 @@ parseLevels(text: string): Levels | null
 parseWorldLevels(text: string): WorldLevelsFile | null
 
 // The page
-parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly string[] }
-encodeAddress(state: ViewState, manifest: Manifest): string
+parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly Dropped[] }
+encodeAddress(state: ViewState): string                                       // every default left out
 applyIntent(state: ViewState, intent: Intent): ViewState
 pickSnapshot(days: readonly string[], at: string): number | null             // the last snapshot on or before the day
 pickBase(days: readonly string[], at: number, base: Base): number | null

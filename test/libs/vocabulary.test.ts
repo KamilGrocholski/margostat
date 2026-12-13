@@ -1,6 +1,8 @@
 import { describe, expect, test } from "bun:test";
 import {
   ACTIVITY_BUCKET_COUNT,
+  ACTIVITY_THRESHOLDS,
+  THRESHOLD_DEFAULT,
   ACTIVITY_CLASS_BY_BUCKET,
   ACTIVITY_CLASS_COUNT,
   isNeverOnline,
@@ -9,6 +11,7 @@ import {
   pickActivityClass,
 } from "@/libs/vocabulary.ts";
 import * as reference from "@/src/shared.ts";
+import * as referenceHistory from "@/web/history.ts";
 
 describe("pickActivityBucket against the reference", () => {
   const days = [null, -1, -35, 0, 1, 6, 7, 8, 29, 30, 31, 32, 365, 9999];
@@ -57,5 +60,14 @@ describe("pickActivityClass: the buckets with the two inactive ones folded", () 
   test("four classes, and every bucket lands in one", () => {
     expect(ACTIVITY_CLASS_COUNT).toBe(4);
     expect(ACTIVITY_CLASS_BY_BUCKET).toHaveLength(ACTIVITY_BUCKET_COUNT);
+  });
+});
+
+describe("Historia's thresholds, against the reference's", () => {
+  test("each covers the same buckets under the same word of the address", () => {
+    expect<{ key: string; buckets: number[] }[]>(ACTIVITY_THRESHOLDS.map(({ key, buckets }) => ({ key, buckets: [...buckets] }))).toEqual(
+      referenceHistory.ACTIVITY_THRESHOLDS.map(({ key, buckets }) => ({ key, buckets })),
+    );
+    expect(THRESHOLD_DEFAULT).toBe(referenceHistory.DEFAULT_THRESHOLD);
   });
 });

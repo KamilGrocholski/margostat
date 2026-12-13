@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/libs/assert.ts";
-import { formatDecimal, formatInteger, parseInteger, parseIntegerValue } from "@/libs/number-text.ts";
-import { getIntegerFromText } from "@/src/lib/number.ts";
+import { formatDecimal, formatInteger, parseInteger, parseIntegerValue, parseSignedDecimal } from "@/libs/number-text.ts";
+import { getFiniteNumberFromText, getIntegerFromText } from "@/src/lib/number.ts";
 
 const READ = [
   ["0", 0],
@@ -63,5 +63,28 @@ describe("the writers assert (E8)", () => {
     expect(() => formatDecimal(Number.NaN, 1)).toThrow(AssertionFailure);
     expect(() => formatDecimal(1, -1)).toThrow(AssertionFailure);
     expect(() => formatDecimal(1e21, 1)).toThrow(AssertionFailure);
+  });
+});
+
+describe("parseSignedDecimal reads what the old page's links carried, as the old page read it", () => {
+  test.each([
+    ["0.05", 0.05],
+    ["1", 1],
+    ["0", 0],
+    ["-0.5", -0.5],
+    ["-35", -35],
+    ["49.5", 49.5],
+    ["", null],
+    [" 7", null],
+    ["+7", null],
+    [".5", null],
+    ["5.", null],
+    ["1e3", null],
+    ["0x1", null],
+    ["--5", null],
+    ["9".repeat(400), null],
+  ] as const)("%p → %p", (text, expected) => {
+    expect(parseSignedDecimal(text)).toBe(expected);
+    expect(parseSignedDecimal(text)).toBe(getFiniteNumberFromText(text));
   });
 });
