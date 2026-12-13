@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { checkPopulation } from "@/src/core/check-population.ts";
-import { encodeSnapshotFiles, encodeSnapshotId, type SnapshotMeta } from "@/src/core/encode-snapshot-files.ts";
+import { encodeSnapshotFiles, encodeSnapshotId, parseSnapshotFileName, type SnapshotMeta } from "@/src/core/encode-snapshot-files.ts";
 import { parseTimestamp } from "@/libs/timestamp.ts";
 import type { LadderRow } from "@/src/core/parse-ladder-page.ts";
 import { splitSnapshot } from "@/src/snapshot.ts";
@@ -147,5 +147,19 @@ describe("the snapshot id", () => {
   test("the epoch and the last millisecond of a second", () => {
     expect(encodeSnapshotId(0)).toBe("1970-01-01T00-00-00");
     expect(encodeSnapshotId(Date.UTC(2026, 11, 13, 8, 29, 29, 999))).toBe("2026-12-13T08-29-29");
+  });
+});
+
+describe("parseSnapshotFileName", () => {
+  test.each([
+    ["2026-12-13T08-29-29.f.json", { id: "2026-12-13T08-29-29", kind: "filter" }],
+    ["2026-12-13T08-29-29.n.json", { id: "2026-12-13T08-29-29", kind: "names" }],
+    ["2026-12-13T08-29-29.f.json.tmp", null],
+    ["2026-12-13T08-29-29.json", null],
+    ["2026-12-13T08-29.f.json", null],
+    ["../2026-12-13T08-29-29.f.json", null],
+    [".f.json", null],
+  ] as [string, object | null][])("%p", (fileName, expected) => {
+    expect<object | null>(parseSnapshotFileName(fileName)).toEqual(expected);
   });
 });

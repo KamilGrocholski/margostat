@@ -15,6 +15,9 @@ export type JsonValue = null | boolean | number | string | readonly JsonValue[] 
 
 export type JsonRecord = { readonly [key: string]: JsonValue };
 
+// What JSON.stringify indents by at most (ECMA-262 2025 §25.5.2.2, read 2026-12-13).
+const INDENT_SPACES_MAXIMUM = 10;
+
 /**
  * `JSON.parse` answers `any`, and what it answers is a JSON value by its own definition, so the
  * type stated here is the one thing the parse guarantees; every field is still read by a guard.
@@ -33,8 +36,11 @@ export function isJsonRecord(value: JsonValue): value is JsonRecord {
   return typeof value === "object";
 }
 
-export function encodeJson(value: JsonValue): string {
-  const text: string | undefined = JSON.stringify(value);
+export function encodeJson(value: JsonValue, indentSpaces: number): string {
+  assert(Number.isSafeInteger(indentSpaces), "text is indented by a whole count of spaces");
+  assert(indentSpaces >= 0, "of none or more");
+  assert(indentSpaces <= INDENT_SPACES_MAXIMUM, "and no more than the platform writes");
+  const text: string | undefined = JSON.stringify(value, null, indentSpaces);
   assert(text !== undefined, "a JSON value is written as text");
   assert(text.length > 0, "and the text says something");
   return text;

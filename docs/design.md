@@ -291,13 +291,19 @@ This is the walk the old tree runs. What changes is where each step lives. The s
 
 ### 6.3 `tools/data-rebuild.ts`
 
-1. Read every `.f.json` under `public/worlds/`, discovering them by reading the directory.
+1. Read every `.f.json` under `public/worlds/`, discovering them by reading the directory, through the
+   `PublicDirectory` port (§7).
 2. Write `manifest.json` and `trends.json`. Over the same `public/worlds/` they must be byte for byte what
    `bun run rebuild` writes today (§11, the condition for replacing `main`).
-3. Write `levels.json` and `worlds/<w>/levels.json` (§4.2).
-4. Report what was skipped, and why.
+3. Write `levels.json` and `worlds/<w>/levels.json` (§4.2), from step 6.
+4. Report what was skipped, and why: a snapshot with no `startedAt` (in the manifest, not in the trends), and a
+   names file with no filter file (in neither).
 
-Every write is atomic. A file that cannot be parsed stops the rebuild with its path; nothing is substituted.
+Every write is atomic. A file that cannot be parsed, and a file under a world that is no half of a snapshot pair (a
+temp file left behind, a legacy single file), stops the rebuild with its path; nothing is substituted. This is where it
+parts from `bun run rebuild`, which warns and goes on: a snapshot skipped there vanished from both aggregates with
+one line in a terminal nobody reads. The migration of single files is not carried over: none is left (checked
+2026-12-13), and D2 would make a new one its own tool.
 
 ## 7. Ports
 
@@ -315,14 +321,25 @@ export type LadderFailure =
   | LadderUnreachable        // no answer: a refused connection, a timeout, a body cut off; the cause is a Caught
   | LadderRedirectLostPage;  // a redirect that dropped ?page=, which would fetch page 1 over and over
 
-/** `public/worlds/` on disk, for the walk. The rebuild's reads arrive with the rebuild (§11 step 5). */
+/** `public/worlds/` on disk, for the walk. */
 export interface SnapshotStore {
   /** `null`: the world has no snapshot yet. A file that is there and unreadable is a failure, never `null`. */
   readLatestCount(world: string): Promise<number | null | StoreFailure>;
   /** Both files, each atomic: a temp file and a rename (`AGENTS.md` D4). */
   writeSnapshot(world: string, id: string, texts: SnapshotFileTexts): Promise<null | StoreFailure>;
 }
-export type StoreFailure = StoreFailed | SnapshotUnreadable | SnapshotDirectoryOverBound;
+export type StoreFailure = StoreFailed | SnapshotUnreadable | DirectoryOverBound;
+
+/**
+ * `public/` on disk, for the rebuild (§6.3). Its only twin is a temp directory of its own: every fault the rebuild
+ * meets (a cut-off file, a stray file, a refused rename) is made there, so it has no simulator.
+ */
+export type PublicDirectory = {
+  listWorlds(): Promise<readonly string[] | StoreFailed | DirectoryOverBound>;
+  listWorldFiles(world: string): Promise<readonly string[] | StoreFailed | DirectoryOverBound>;
+  readWorldFile(world: string, fileName: string): Promise<string | StoreFailed>;
+  writeFile(fileName: string, text: string): Promise<null | StoreFailed>;
+};
 
 /** The published files, from the browser. Same origin only. */
 export interface PublishedFile {

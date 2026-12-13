@@ -33,6 +33,13 @@ export const SNAPSHOT_SCHEMA = 3;
 
 export const SNAPSHOT_FILE_KIND = { filter: "filter", names: "names" } as const;
 
+export type SnapshotFileKind = (typeof SNAPSHOT_FILE_KIND)[keyof typeof SNAPSHOT_FILE_KIND];
+
+export const SNAPSHOT_FILE_SUFFIX = { filter: ".f.json", names: ".n.json" } as const;
+
+// A snapshot's id as every walk on record wrote it, `2026-12-13T08-29-29`. It stands in a file name.
+const SNAPSHOT_ID_TEXT = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/;
+
 export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): SnapshotFileTexts {
   assert(rows.length <= ROWS_PER_PAGE * PAGES_MAXIMUM, "a snapshot holds no more rows than a walk can read");
   assert(meta.world !== "", "a snapshot names its world");
@@ -78,7 +85,7 @@ export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMe
   // A snapshot the guard said nothing about carries no `suspect` key at all, never `null`.
   let filters: string;
   if (suspect === null) {
-    filters = encodeJson({ ...head, ...columns });
+    filters = encodeJson({ ...head, ...columns }, 0);
   } else {
     assert(Number.isFinite(suspect.drop), "a population drop is a share");
     assert(suspect.count === rows.length, "the guard was asked about this snapshot's count");
@@ -91,7 +98,7 @@ export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMe
         drop: suspect.drop,
       },
       ...columns,
-    });
+    }, 0);
   }
 
   const names = encodeJson({
@@ -102,7 +109,7 @@ export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMe
     count: rows.length,
     name: rows.map((row) => row.name),
     charId: rows.map((row) => row.charId),
-  });
+  }, 0);
 
   return { filters, names };
 }
@@ -115,4 +122,24 @@ export function encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMe
 export function encodeSnapshotId(startedAtMilliseconds: number): string {
   const isoTime = encodeIsoTime(startedAtMilliseconds);
   return isoTime.slice(0, "2026-12-13T08:29:29".length).replaceAll(":", "-");
+}
+
+export function isSnapshotId(text: string): boolean {
+  return SNAPSHOT_ID_TEXT.test(text);
+}
+
+export type SnapshotFileName = { readonly id: string; readonly kind: SnapshotFileKind };
+
+/** `2026-12-13T08-29-29.f.json` is the filter file of that id; anything else is `null`. */
+export function parseSnapshotFileName(fileName: string): SnapshotFileName | null {
+  for (const kind of [SNAPSHOT_FILE_KIND.filter, SNAPSHOT_FILE_KIND.names]) {
+    const suffix = SNAPSHOT_FILE_SUFFIX[kind];
+    if (fileName.endsWith(suffix)) {
+      const id = fileName.slice(0, -suffix.length);
+      if (isSnapshotId(id)) {
+        return { id, kind };
+      }
+    }
+  }
+  return null;
 }

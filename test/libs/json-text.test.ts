@@ -28,10 +28,17 @@ describe("isJsonRecord", () => {
 
 describe("encodeJson", () => {
   test("writes what JSON.stringify writes, key order kept", () => {
-    expect(encodeJson({ b: 1, a: [null, "x"] })).toBe('{"b":1,"a":[null,"x"]}');
+    expect(encodeJson({ b: 1, a: [null, "x"] }, 0)).toBe('{"b":1,"a":[null,"x"]}');
+    expect(encodeJson({ b: [1] }, 2)).toBe('{\n  "b": [\n    1\n  ]\n}');
+  });
+
+  test("an indent past what the platform writes, or below none, is a broken invariant", () => {
+    expect(encodeJson(1, 10)).toBe("1");
+    expect(() => encodeJson(1, 11)).toThrow(AssertionFailure);
+    expect(() => encodeJson(1, -1)).toThrow(AssertionFailure);
   });
 
   test("a value JSON has no text for is a broken invariant", () => {
-    expect(() => encodeJson((() => undefined) as never)).toThrow(AssertionFailure);
+    expect(() => encodeJson((() => undefined) as never, 0)).toThrow(AssertionFailure);
   });
 });

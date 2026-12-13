@@ -15,7 +15,8 @@ export const TOOL_FAILURE_CODE = {
   ladderRedirectLostPage: "LadderRedirectLostPage",
   storeFailed: "StoreFailed",
   snapshotUnreadable: "SnapshotUnreadable",
-  snapshotDirectoryOverBound: "SnapshotDirectoryOverBound",
+  directoryOverBound: "DirectoryOverBound",
+  publishedFileUnreadable: "PublishedFileUnreadable",
   walkAbandoned: "WalkAbandoned",
   commandUnreadable: "CommandUnreadable",
 } as const;

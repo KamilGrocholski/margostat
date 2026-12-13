@@ -7,7 +7,8 @@ import { LadderRefused, LadderUnreachable, type LadderFailure } from "@/src/port
 import { encodeLadderPageText, initSimulatedLadder, type LadderScript } from "@/src/ports/simulated-ladder.ts";
 import { initSimulatedSnapshotStore } from "@/src/ports/simulated-snapshot-store.ts";
 import { initSimulatedTime } from "@/src/ports/simulated-time.ts";
-import { SnapshotUnreadable, StoreFailed } from "@/src/ports/snapshot-store.ts";
+import { StoreFailed } from "@/src/ports/file-system.ts";
+import { SnapshotUnreadable } from "@/src/ports/snapshot-store.ts";
 import { walkWorld, WalkAbandoned, type WorldWalk } from "@/src/runtime/walk.ts";
 
 const captured = await Bun.file("test/fixtures/ladder-aether-p1.html").text();

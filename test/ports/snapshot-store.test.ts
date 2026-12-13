@@ -3,13 +3,8 @@ import { mkdir, mkdtemp, readdir, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { AssertionFailure } from "@/libs/assert.ts";
-import {
-  initDiskSnapshotStore,
-  SNAPSHOTS_MAXIMUM,
-  SnapshotDirectoryOverBound,
-  SnapshotUnreadable,
-  StoreFailed,
-} from "@/src/ports/snapshot-store.ts";
+import { DirectoryOverBound, StoreFailed } from "@/src/ports/file-system.ts";
+import { initDiskSnapshotStore, SNAPSHOTS_MAXIMUM, SnapshotUnreadable } from "@/src/ports/snapshot-store.ts";
 import { getLatestSnapshotCount } from "@/src/snapshot.ts";
 
 const root = await mkdtemp(path.join(tmpdir(), "margostat-store-"));
@@ -68,8 +63,8 @@ describe("the latest count", () => {
 
     await writeFile(path.join(directory, "one-more.x"), "");
     const answer = await store.readLatestCount("crowded");
-    expect(answer).toBeInstanceOf(SnapshotDirectoryOverBound);
-    expect((answer as SnapshotDirectoryOverBound).maximum).toBe(SNAPSHOTS_MAXIMUM * 2);
+    expect(answer).toBeInstanceOf(DirectoryOverBound);
+    expect((answer as DirectoryOverBound).maximum).toBe(SNAPSHOTS_MAXIMUM * 2);
   });
 });
 

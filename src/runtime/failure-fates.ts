@@ -1,7 +1,9 @@
 /**
  * What happens next after each failure the scraper can meet (AGENTS.md E7). Keyed by every code,
  * so a new failure class with no fate here fails `bun run typecheck`. The walk and the round
- * branch on this table rather than on the class.
+ * branch on this table rather than on the class. The fates are the round's: the rebuild meets
+ * only the store's failures and its own, and stops on every one (design §6.3), so it needs no
+ * table, and `PublishedFileUnreadable`, which only it meets, is the one row that says so.
  */
 
 import type { ToolFailureCode } from "@/src/core/margostat-tool-error.ts";
@@ -13,6 +15,8 @@ export const FATE = {
   disarmGuard: "disarmGuard",
   /** This world is over and nothing of it is written; the round goes on and exits 1. */
   abandonWorld: "abandonWorld",
+  /** The rebuild writes nothing and exits 1, naming the file; nothing is substituted. */
+  stopRebuild: "stopRebuild",
   /** Nothing is run; the round exits 2 after saying what it did not understand. */
   refuseCommand: "refuseCommand",
 } as const;
@@ -30,7 +34,8 @@ export const FAILURE_FATES: Readonly<Record<ToolFailureCode, Fate>> = {
   StoreFailed: FATE.abandonWorld,
   // A latest snapshot cut off mid-write must not stop the next round, and must not pass for a world with no history.
   SnapshotUnreadable: FATE.disarmGuard,
-  SnapshotDirectoryOverBound: FATE.abandonWorld,
+  DirectoryOverBound: FATE.abandonWorld,
+  PublishedFileUnreadable: FATE.stopRebuild,
   WalkAbandoned: FATE.abandonWorld,
   CommandUnreadable: FATE.refuseCommand,
 };

@@ -6,7 +6,8 @@
 
 import { Caught } from "@/libs/errors.ts";
 import { parseSnapshotCount } from "@/src/core/parse-snapshot-count.ts";
-import { SnapshotUnreadable, StoreFailed, type SnapshotStore } from "@/src/ports/snapshot-store.ts";
+import { StoreFailed } from "@/src/ports/file-system.ts";
+import { SnapshotUnreadable, type SnapshotStore } from "@/src/ports/snapshot-store.ts";
 
 export type SimulatedSnapshotStore = SnapshotStore & {
   /** Every file, keyed `<world>/<file name>`. A copy. */
