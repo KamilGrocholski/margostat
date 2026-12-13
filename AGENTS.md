@@ -1,648 +1,602 @@
-# AGENTS.md — the entry point for an agent
+# AGENTS.md — the rules of the rewrite
 
-The single source of rules for anyone — human or agent — working in this repository.
-`CLAUDE.md` only imports this file. If a rule is not here, it is not a rule.
+This is MargoStat rebuilt on `rewrite/2026-12`, branched from `main` @ `3712ecb`. Its architecture is
+[`docs/design.md`](docs/design.md), accepted by the maintainer on 2026-12-13. Its rules are `main:AGENTS.md`'s,
+restated in the shape of MargoMeter's (`~/Projects/margometer/AGENTS.md`): TigerBeetle's limits and assertions,
+Carmack's inlining and purity, Mat Ryer's `run(arguments, io)`. `CLAUDE.md` only imports this file.
 
-Rules first. A rule carries its reason only where the reason is what makes it obeyable —
-usually a measurement or a trap somebody already fell into. Longer reasoning lives in the
-docblock of the file it concerns, or in `docs/`. What never belongs here is a number
-describing the tree or the data as it stands today — §5.
+**A rule carried over keeps its evidence where it already stands**: `main:AGENTS.md §N`, read with
+`git show main:AGENTS.md`; a dated note under `docs/`; or a commit. MargoStat keeps no decision records. A decision's
+reasoning is its commit body (**G3**) or a dated note in `docs/`, and a rule cites whichever holds it.
 
-**The section numbers are addresses.** Comments across `src/`, `web/` and `test/` cite them, so a number is never reused and a removed section leaves its number
-unused rather than shifting its neighbours.
+## The project
 
----
+MargoStat is a ranking scraper for [Margonem](https://www.margonem.pl), a browser MMORPG, and a static dashboard on
+GitHub Pages. It fetches the player ranking of every tracked world, writes snapshots as static JSON, and lets anyone
+browse and filter them with no backend. **It reads and does nothing else**: no account, no game client, no
+automation, one request per second against a public ranking page. `PRODUCT.md` says what it is for.
 
-## 1. Project
-
-MargoStat is a ranking scraper for [Margonem](https://www.margonem.pl), a browser-based MMORPG,
-plus a static dashboard on GitHub Pages. It periodically fetches the player ranking of every
-tracked world, writes snapshots as static JSON, and lets anyone browse and filter them with no
-backend at all. **It reads and does nothing else** — no account, no game client, no automation,
-one HTTP request per second against a public ranking page.
-
-- **Live:** https://kamilgrocholski.github.io/chary/ · **Repo:**
-  `git@github.com:KamilGrocholski/chary.git`. The project is **MargoStat**, the repository
-  `chary`, the npm id `margostat` (lowercase — npm forbids capitals). None of the three
+- **Live:** https://kamilgrocholski.github.io/chary/ · **Repo:** `git@github.com:KamilGrocholski/chary.git`. The
+  project is **MargoStat**, the repository `chary`, the npm id `margostat` (npm forbids capitals). None of the three
   disagreements is a mistake.
-- **Data source:** `https://www.margonem.pl/ladder/<world>?page=N`
-
-Bun + TypeScript throughout, one runtime dependency (`cheerio`) and one vendored library
-(Chart.js). `bun build` — which ships inside Bun, so it is not a dependency — bundles the
-dashboard into `public/app.js`, the one generated file there and the only one gitignored.
-
-**Orientation.** `src/` is the scraper and the data format, terminal only; `src/lib/` is the
-bottom layer both sides read and `src/shared.ts` the vocabulary of the data. `web/` is the
-dashboard, built into `public/`: `app.ts` the wiring, `controls.ts` the form, `charts.ts` and
-`panels.ts` the drawing, `dom.ts` the document, `filters.ts`/`history.ts` the counting.
-`public/` is what Pages serves: the markup, `vendor/`, `worlds/` — and `app.js`, which is
-output. `test/` sits beside what it tests. `docs/` holds dated specs
-and audits, indexed by `docs/README.md`. Why a file is the way it is lives in its own docblock;
-what is in `public/` right now is `bun run data:status`, never prose (§5).
-
-## 2. Labels
-
-| Tag | Meaning |
-|---|---|
-| `[ALWAYS]` | Do it every time. No judgment call. |
-| `[ASK]` | Stop and ask the user before doing it. |
-| `[NEVER]` | Do not do it. Not "prefer not to". |
-
-Untagged prose is context and does not bind.
-
----
-
-## 3. ALWAYS
-
-- **Run the gate after every change**, including a one-line edit. §6.1.
-- **Prove a new test can fail.** Break what it covers, watch it go red, restore. Say in the
-  commit what you broke and what lit up.
-- **Run `bun run scrape:check` before a full scrape.** Margonem changed the table layout once
-  and the scraper fell over on all twenty worlds while exiting with code 0. A round is over an
-  hour long and overwrites nothing that can be fetched again — §9.2.
-- **A claim about the ranking carries the date it was read**, negative claims included. Its
-  markup and its columns are somebody else's system: dated, or a guess.
-- **A measurement over the data names the material it was taken on** — the world and the
-  snapshot, or the set and its date. "The snapshots" goes stale on the next round.
-- **Make unknown input loud.** A cell the parser cannot read becomes a rejected row with a
-  reason, never a substituted value — §9.5.
-- **Write English**, except the text a player reads. The boundary is §9.8 and
-  `test/language.test.ts` holds it.
-- **Leave the gate green** — every commit on its own, including when one change is split
-  across several.
-- **Work lands on `main`, and a push to `main` publishes.** `deploy.yml` runs the gate first
-  and does not publish without it.
-
-## 4. ASK FIRST
-
-- **Committing or pushing.** Otherwise finish a round with the changes in the working tree
-  and a summary.
-- **Touching anything under `public/worlds/` or `test/fixtures/`** — §9.2. Reformatting counts,
-  and so does a migration, even a provably lossless one.
-- **Changing the data contract** — `SNAPSHOT_SCHEMA`, the `.f.json`/`.n.json` pair, or
-  `trends.json`. Every published file and every shared link is downstream of it.
-- **Deleting or skipping a test**, including "it's obsolete".
-- **Adding a runtime dependency.** One runtime dependency is a feature; a dashboard that
-  fetches nothing from a CDN is a promise. A `devDependency` reaches no browser and is an
-  ordinary judgment call.
-- **Turning off a compiler flag or a guard test** to pass.
-- **Adding a file nothing uses yet** — §7.1.
-- **Adding or removing a world in `src/worlds.ts`.** One that leaves stops being scraped; one
-  that joins starts a history that cannot be backfilled.
-
-## 5. NEVER
-
-- **Edit captured material to make a test pass.** If the fixture contradicts the code, the
-  code or the understanding is wrong.
-- **Invent data the ranking does not carry.** `0` is a measurement, so a field that could not
-  be read never becomes `0`, never copies its neighbour and never borrows the previous
-  snapshot's value. Unknown has a spelling of its own — §9.5.
-- **Fetch anything the repository does not publish.** The dashboard reads `manifest.json`,
-  `trends.json` and files under `worlds/`, all same-origin. No CDN, no analytics, no font host.
-  Chart.js is vendored for this reason.
-- **Comment the obvious.** §9.3.
-- **Leave a number in prose that a machine could compute of the tree or the data as it
-  stands** — snapshot counts, file sizes, test counts. Measure at read time:
-  `bun run data:status`. A stale number reads exactly like a measured one, and the last drift
-  stood for two rounds. A historical measurement is a different thing and stays: "the split cut
-  `public/` from 620 MB to 118 MB" describes something that happened.
-- **Put `public/worlds/` or `test/fixtures/` under an open-source licence.** The ranking
-  database belongs to Margonem's publisher (terms `XIX.2` / `VII.2.m)`, plus the sui generis
-  database right), and a `.n.json` holds nicknames, which are personal data. `LICENSE` is plain
-  MIT and covers the code only, with not a word about the data — GitHub detects a licence by
-  similarity to a template, and a note about scope would change the detected licence to
-  "Other". The scope lives in `README.md`.
-- **Disguise the scraper as a browser.** The user agent says who is knocking:
-  `Mozilla/5.0 (margostat scraper)`.
-
-## 6. Commands
-
-### 6.1 The gate
-
-```bash
-bun run check      # typecheck + tests — THE GATE, must pass
-bun test           # tests only, while iterating
-bun run typecheck  # types only
-```
-
-One command, so there is no version of "I ran the tests but not the typecheck". It does not
-build: nothing under test reads `public/app.js`, so a stale bundle can neither pass nor fail it.
-
-### 6.2 Working commands
-
-```bash
-bun run scrape:check                 # the first two pages of every world, writes nothing — ALWAYS before a scrape
-bun run scrape                       # every world in src/worlds.ts, ~1 req/s
-bun run scrape aether                # a single world
-bun run scrape aether,tempest 2000   # chosen worlds, custom interval in ms (min. 250)
-bun run rebuild                      # data maintenance: migrate old schemas + manifest + trends
-bun run build                        # web/ → public/app.js (+ .map), gitignored, what Pages serves
-bun run serve                        # builds, then http://localhost:3000
-bun run data:status                  # what is in public/ right now — §5
-```
-
-A command arrives with the question it answers (§7.1). `src/data-status.ts` answers *what is
-in `public/` right now?* — snapshots, rounds, the artefact against the Pages limit, what one
-snapshot costs a visitor. The figures §5 keeps out of prose.
-
----
-
-## 7. Workflow
-
-### 7.1 Shape of a round
-
-**Nothing exists before it is needed** — files, directories, modules, tools and guards
-alike. A file is created in the commit that uses it; a shared module appears at the
-**second** consumer; a guard appears when there is something to guard; a tool appears with
-its question.
-
-This repository has already deleted a constant and an entire module that existed "for
-later": `aggregate.ts` produced fields no view read, and `NEVER_ONLINE_DAYS` survived a
-format rebuild in the dashboard because nobody was holding it. If something has no consumer
-today, describe the idea in `docs/` and do not commit the code.
-
-A round: understand the problem → change the smallest thing that addresses it → run the
-gate (§6.1) → report (§7.4). If you catch yourself writing a plan, the change deserves one
-written down before the code. Independent tool calls go in one message.
-
-### 7.2 Commits
-
-Conventional Commits, English: `type(scope): effect`. The header names the **effect**, not
-the activity — "the history ceiling is priced in bytes", not "change the snapshot window".
-
-The body is the primary record of reasoning, with no length limit: numbers rather than
-adjectives, what decided it (a measurement, or taste — say which), the rejected
-alternatives, what you broke and what lit up (§3), and what stays open.
-
-- `[ALWAYS]` **A scrape round is committed on its own, as `scrape: …`** — no source change
-  in the same commit. A round rewrites `manifest.json` and `trends.json` and adds tens of
-  megabytes; a code change hiding inside that diff is a code change nobody will ever read.
-
-### 7.4 Reporting
-
-End a round with: what changed, what you validated and what came back, what you did **not**
-do and why. Report failures with the output, and say when a step was skipped. Nothing is
-done until the gate is green.
-
-### 7.5 What a round teaches
-
-Three places, in order: **a guard**, if a machine can check it; **a rule here**, if it needs
-judgment, naming the cost that produced it; **the commit message**, if it is neither. There is
-no place for a file of accumulated lessons.
-
-Rules that arrived this way, each paid for at least once:
-
-- **Do not trust a hypothesis — measure.** "The chart is unreadable because of level 1" was
-  false, and one command over the data on disk said so.
-- **Read back the result of a scripted edit.** A pattern that no longer matches does nothing
-  and says nothing.
-- **Test the boundary from both sides, and zero is the boundary.** A level cannot be zero but
-  honor can, and `days: 0` means "today". A test at `0` needs one at `1` beside it, and one
-  below where the type allows: honor reaches −35 and `days` carries −1.
-- **Two sides of an assertion that can agree by arithmetic are not being compared.**
-  `expect(tableRows).toBe(chartPoints)` passed for months over a table missing its oldest
-  snapshot in every world — the header plus n−1 change rows also comes to n. Assert the
-  **contents** of the boundary row, not only how many there are.
-- **A test compares against the truth, not against itself** — the parser against a capture of a
-  real ranking page, the filters against a real snapshot in the old schema.
-- **Before writing a guard that two modules agree, ask why there are two.**
-  `getActivityBucket` was written twice with a test holding them equal value for value. The
-  test was right and the second copy was not: the rule keeping `src/` out of the shared vocabulary
-  created it, and opening that edge (§9.1) left one function and nothing to compare.
-
-### 7.6 Working from the ranking
-
-The ranking is somebody else's service and our only source. What it looks like, what its
-columns mean, what it prints for an account nobody has used: dated claims, per §3.
-
-- `[ALWAYS]` **One request per second is the default, and 250 ms is the floor.** At 400 ms
-  the ranking answers `429`. `robots.txt` does not forbid `/ladder` and Margonem's own
-  `sitemap.xml` lists those paths, but that is not an invitation to hammer it.
-- `[ALWAYS]` **A retry retries one page.** It used to rewind the whole world to page 1 — for
-  the largest world that is hundreds of pages, up to four times, after a quarter of an hour
-  of work.
-- `[ALWAYS]` **The server's hint may lengthen a pause and never shorten it.**
-  `Retry-After: 0` is a real answer, and `suggested ?? own` let it through — because
-  `0 ?? x` is `0` — so four requests went out back to back (`src/retry.ts`).
-- `[ALWAYS]` **One strange row must not take down a world.** A row that cannot be read is
-  rejected with a reason; only above 1% of a page do we assume the markup changed and abort.
-- `[ALWAYS]` **The pages of a walk are stitched, never concatenated.** `?page=N` is an offset
-  into a live list, not an address in a fixed one, and a round spends 6-13 minutes per world.
-  A character inserted above the current page pushes the tail of it onto the next one; a
-  character leaving pulls characters past unseen. `removePageOverlap`
-  (`src/page-overlap.ts`) drops a `charId` already fetched and keeps the first copy, because
-  row *i* is rank *i+1*. Measured on 2026-08-27: 150 rows across the published snapshots
-  were fetched twice, 122 of them luvia's — the world that takes ~5500 new characters a
-  round against ~350 for aether.
-- `[ALWAYS]` **A snapshot's `count` is a floor, not a population.** The repeats can be
-  removed; the characters the list shifted past leave nothing on the page to find them by.
-  One luvia snapshot double-counted 52 rows and missed at least 20 characters at the same
-  time. `[NEVER]` present it as an exact population, and `[NEVER]` estimate the difference.
-- `[ALWAYS]` **The "#" column is an offset, not a rank.** It reads `(page − 1) · 100 + i + 1`
-  and is contiguous by construction — probed 2026-08-27, luvia page 2 prints 101..200 and
-  page 3 prints 201..300 — so it says the same thing whether or not the page repeats
-  characters. A sequence check over it passes on every snapshot, including the broken ones.
-  Identity is `charId` and nothing else.
-- `[ALWAYS]` **The population guard writes rather than rejects.** A snapshot whose population
-  dropped more than the threshold against the previous one is written and flagged `suspect`.
-  Losing a whole round hurts more than a snapshot with a warning, and the warning reaches the
-  dashboard.
-
-### 7.7 Audits
-
-An **audit** is one round that reads the whole repository and writes down what it found. It
-measures the half the gate cannot report, since a guarded rule passes by construction.
-
-- `[ALWAYS]` An audit **carries the commit it read**, says **what was not read** (*not looked
-  at*, *looked at and clean* and *a finding* are three answers), and **names a file and a line**
-  per finding.
-- `[ALWAYS]` **Every finding closes into one of §7.5's three places, or is declined with a
-  reason.** Leaving it open is not an answer.
-- `[NEVER]` **Fix while auditing**, and `[NEVER]` **append to a closed audit** — the next one is
-  a new file. `[ASK]` before deleting one.
-
-Open one unasked when the same class of fault turns up in two rounds, or when a round touches a
-layer no audit has read.
-
-## 8. Structure
-
-*Removed on 2026-08-28. A hand-written tree block is the first prose to go stale, and the
-guard that kept it true cost more than the block was worth — `docs/2026-08-28-simplification.md`.
-§1 carries a short orientation instead; the tree itself is the reference.*
-
----
-
-## 9. Rules
-
-### 9.1 Architecture
-
-- `[ALWAYS]` **`src/lib/` is the bottom layer** and knows nothing of the ranking, the scraper or
-  the document. Everything may read it; it reads nothing. `src/shared.ts` sits just above it: the
-  vocabulary of the data, stated once for the scraper and the dashboard alike.
-
-  ⚠️ `src/shared.ts` crossing to the browser was opened after counting what its absence cost: the
-  activity scale written out four times, the bucket and profession counts as an array literal nine
-  times, the profession names three. What may cross is the vocabulary of the ranking and of the
-  published format — a colour, a Polish label or a date format travels the other way and `src/`
-  has no business importing it.
-- `[ALWAYS]` **`src/` never imports `web/`.** The dependency runs one way: `web/` reads `src/lib/`
-  and `src/shared.ts`, and nothing in `src/` reads the dashboard. `web/app.ts` starts the view on
-  import and `web/fetch-json.ts` is written against the browser's `fetch`, so an import the other
-  way would start a view inside a scrape.
-- `[ALWAYS]` **`web/` is the view layer and the only place the DOM is touched.** Inside it the
-  document belongs to `dom.ts` (every lookup, and `:root`) and to `charts.ts` (Chart.js wants a
-  canvas); `format.ts` and `fetch-json.ts` reach for neither, and a test holds that. Outside it
-  `src/shared.ts`, `web/filters.ts` and `web/history.ts` touch no document and run nothing on
-  import — that is what makes them testable outside a browser. `fetch` in `web/history.ts` is not
-  an exception: it is not the document interface, and the tests substitute a stub.
-- `[ALWAYS]` **`web/app.ts` is the wiring and holds the page's state** — `manifest`, `trends`,
-  what is in flight — and decides when to redraw and what to fetch. The pieces it hands work to
-  take what they need as arguments and decide nothing: `controls.ts` answers *what is in the form
-  right now*, `panels.ts` prints one node each, `charts.ts` owns the Chart.js instances and the
-  time axis, because those outlive a single render.
-- `[ALWAYS]` **`public/app.js` is output, never a source.** It is gitignored and rebuilt; a rule
-  or a test read over it would be read over a transformation of what it means to hold.
-- `[ALWAYS]` **A file holds one subject, however long that subject runs.** What forces a split
-  is a **second** subject — never a line count, and never a docblock that got long.
-- `[ALWAYS]` **Two spellings of one answer need a guard.** Where the server and the browser must
-  agree — the activity buckets, the filter predicate, the snapshot summary — one is the
-  reference and a test compares the other against it over real material.
-
-### 9.2 Data
-
-`public/worlds/` is the ranking as it stood at a moment in time. **The ranking has no
-history**, so whatever was not scraped then cannot be recovered now: this is evidence, not
-test data, and neither is `test/fixtures/`.
-
-- `[NEVER]` Edit either to make anything pass.
-- `[ASK]` Any change at all, including reformatting and including a migration.
-- `[ALWAYS]` **A migration is lossless and verified row by row against the originals in
-  git**, and it refuses rather than substitutes — a row it cannot read stops the migration.
-- `[ALWAYS]` **Snapshots are discovered by reading the directory**, never from a
-  hand-maintained list of names.
-- `[ALWAYS]` **Every write into `public/` is atomic** — a temp file and a rename, via
-  `src/atomic.ts`. `Bun.write` truncates first, so a Ctrl-C mid-write leaves a truncated
-  snapshot, and a truncated snapshot took down `JSON.parse` in the manifest build — which is
-  both the tail of an hour-long round and the `bun run rebuild` meant to repair it.
-- `[ALWAYS]` **An empty world directory fails its own test.**
-
-**The format — you have to understand this.** One snapshot is **two files with the same row
-order**. Row *i* is rank *i+1*, so the rank is never stored and the pair reconstructs the
-snapshot 1:1 without duplicating anything. Nicknames are about two thirds of the volume and
-filtering has no use for them; the split cut `public/` from 620 MB to 118 MB.
-
-`public/worlds/<world>/<id>.f.json` — everything filtering needs:
-
-```json
-{ "schema": 3, "kind": "filter", "world": "aether", "count": 39037,
-  "startedAt": "2026-07-21T20:04:12.489Z",
-  "level": [378, 359, ...], "profession": [4, 3, ...],
-  "honor": [8749, 4715, ...], "days": [0, 0, 30, null, ...] }
-```
-
-`public/worlds/<world>/<id>.n.json` — player identity: `name`, `charId`.
-
-**The traps:**
-
-- `days`: `0` = "less than 24 h ago", `N` = "N days ago", **`null` = an account never
-  used** — the ranking shows about 20655 days for those, a date in 1969. They fall out of
-  every activity threshold.
-- **`honor` can be negative.** The lowest observed is −35. No `Math.max(0, …)`.
-- **`count` is what the walk collected, not what the world holds** — a floor. Before 08.2026
-  a character could land in a snapshot twice, and in any snapshot a character can be missed
-  entirely. `overlapRows` says how many repeats were dropped on the way in; it is absent, not
-  `0`, on everything written before anything counted. §7.6 and
-  `docs/2026-08-27-page-boundary-overlap.md`.
-- **A snapshot's `id` is NOT a date.** Files from before August 2026 carry local time in the
-  name, newer ones UTC. Displaying a date and measuring an interval use `startedAt` from the
-  manifest or the file, and nothing else. The same goes for the `timestamp` field **inside**
-  the data files — that is an identifier, and it keeps its name because renaming it would
-  mean rewriting every published file for cosmetics.
-- **`charId` exists only from August 2026 onwards.** Older snapshots join by nickname, and a
-  nickname is not stable — "the charId seam" in `docs/2026-08-01-audit-2.md`.
-- **`suspect` marks a snapshot whose population dropped past the threshold** against the
-  previous one. The data is written; it may be truncated. Its `reason` is Polish because the
-  dashboard renders it to a player verbatim — §9.8.
-- Professions: 1 Wojownik, 2 Mag, 3 Paladyn, 4 Tropiciel, 5 Tancerz ostrzy, 6 Łowca.
-
-**`public/trends.json` — history, not a snapshot.** Every world's history folded to one
-number per snapshot. Columnar: row *i* of every column is the same snapshot, the same
-convention as the `.f.json`/`.n.json` pair. **The `act` buckets are disjoint** — §10 — so
-"active ≤ 7 days" is the sum of the first two, and `ACTIVITY_THRESHOLDS` in `web/history.ts` is
-the only place allowed to mix the two scales. A snapshot with no `startedAt` drops out of it,
-because there is nowhere to put it on a time axis, and how many dropped is reported rather
-than swallowed.
-
-`bytes` in it is the odd one out: not history but a **price** — the gzip size of that world's
-newest `.f.json`, i.e. what one snapshot costs a client. One number per world, not per
-snapshot, because per-snapshot sizes in the manifest measured 5835 → 7164 B gzip (+1.3 KB on
-every visit for everyone) against +96 B for this.
-
-### 9.3 Code
-
-- **No linter, by choice — the compiler replaces it.** `strict`, `noUnusedLocals`,
-  `noUnusedParameters`, `noUncheckedIndexedAccess`. `[ASK]` before weakening any.
-  Dead code has already survived two rebuilds here.
-- **Comments say WHY, never WHAT**, and only what earns it: a decision with a rejected
-  alternative, a measurement, a constraint the ranking imposes, a trap someone will otherwise
-  fall into twice. Length is not the axis; what it carries is.
-- **Unknown is loud, never zero.** A failed read returns `null` or an explicit unknown.
-- `[ALWAYS]` **A literal earns a name by being spelled twice, or by deciding something** — and
-  not by "no magic numbers". `maxRotation: 45` says what it is; `const MAX_ROTATION = 45` above
-  it says it twice. ⚠️ A literal shared across a **file boundary** is a different problem that a
-  name does not solve (§9.7's colours, `:root` against `web/app.ts`): there the answer is one
-  address and a guard, because two files cannot be read together.
-- `[ALWAYS]` **Imports are written from the repository root** — `@/src/parser.ts`, never
-  `./parser.ts`, at no depth. `@/*` maps to the repository root, so a path reads the same
-  wherever it appears and moving a file does not rewrite its neighbours' imports. There is no
-  exception left — the dashboard was one, because a `<script type="module">` resolves relative
-  URLs and knows nothing of `tsconfig.json`, and `bun build` resolving the graph removed it.
-
-### 9.4 Naming
-
-- `[ALWAYS]` **A function name starts with the action it performs**, and the rule binds every
-  function, not only the exported ones. An accessor named like a value reads like a value:
-  `baseTrend()` and `currentSnapshot()` in `web/app.ts` were calls that looked like fields. A
-  variable is never named exactly an action, for the same reason — `const read` for a list of
-  lines read as a call that never happens.
-- `[ALWAYS]` **Booleans carry a prefix that says what they answer** — `is`, `has`, `should`,
-  `min`/`max`, `prev`/`next` — and reflect the expected result: `isDisabled`, not `isEnabled`
-  used negated.
-- `[ALWAYS]` **No contractions, and that includes a single letter.** `button`, not `btn`;
-  `row`, not `r`. Abbreviate only where the ranking does, and say so in a comment. `$` for a
-  loaded Cheerio document and `_` for a parameter nobody reads are that library's spelling
-  and the language's, not ours.
-- `[ALWAYS]` **Files are kebab-case and name their contents, not their category.** `utils`,
-  `helpers`, `common`, `misc` and `index` `[NEVER]` get created here. Types name the thing,
-  not its shape: `SnapshotSummary`, not `SnapshotData`.
-- Short, intuitive, descriptive — all three. Do not duplicate the context a name already sits
-  in. Singular is one thing, plural is a collection.
-
-A name that belongs to somebody else's interface is exempt: `fetch` as Bun's server handler,
-the DOM methods a stub has to answer to, `set` in a property descriptor, `byProf` as a column
-of `trends.json`.
-
-### 9.5 Errors and assertions
-
-Two rules decide everything below: **nothing produces a value nobody wrote**, and **a failure is
-either something a caller can act on — an error with a code — or a broken invariant, which is an
-assertion.**
-
-**`[ALWAYS]` Every error we throw belongs to a branded hierarchy.** `[NEVER]` a bare
-`new Error(...)`, `[NEVER]` `extends Error` outside a base file. The brand goes in `name`, where
-a console shows it first.
-
-| Base | Where | `name` looks like |
-|---|---|---|
-| `MargoStatError` — `web/margostat-error.ts` | the dashboard, a player's browser | `MargoStat/…` |
-| `MargoStatToolError` — `src/margostat-tool-error.ts` | the scraper and the tools, a terminal | `MargoStatTool/…` |
-
-Deliberately disjoint, so a `catch` on one side cannot swallow the other believing it caught its
-own. Both bases are **abstract**: every kind of failure gets a named subclass and a `code`, so
-callers never match on message text.
-
-- `[ALWAYS]` **Catch narrowly — exactly the error you expect.** One exception, and it is a place:
-  **the boundary with somebody else's program** — the `fetch` against the ranking, the `fetch` in
-  the dashboard, `JSON.parse` over a file another process may have truncated. Away from such a
-  boundary a broad catch is a bug: `getLatestSnapshotCount` swallowed everything down to a typo
-  of ours and answered `null`, which reads as "a world with no history".
-- `[ALWAYS]` **Pass the original in `cause` when wrapping.**
-- `[ALWAYS]` **An expected failure in the dashboard is DATA**, not an exception that propagates:
-  it becomes something the view can draw — §9.6. In `src/` throwing loudly is correct,
-  because the caller is a person at a terminal. **A rejected row is data too**: the
-  parser collects rejections with reasons and the caller decides on the threshold, which is why
-  one strange row cannot take down a world and why a changed table layout still can.
-
-**Assertions are a different category.** A `code` exists so a failure can be recognised and
-handled; a broken invariant cannot be, so it gets neither a code nor a hierarchy —
-`src/lib/assert.ts` holds `AssertionFailure` outside both.
-
-- `[ALWAYS]` `assert` / `assertDefined` for what must never happen, never for a failure you know
-  can occur — that is an error class. The message names the **invariant**, not the condition.
-- `[NEVER]` **`!` in `src/` or `web/`.** Use `assertDefined` — but first ask whether
-  the type can be made precise; an assert over a type that could have been exact is covering for
-  a loose type. Tests keep `!`.
-
-**Reading a value: who produced it, and can anyone act on the failure.**
-
-| Where the value came from | Mechanism | Why |
-|---|---|---|
-| **Inside** — our own regex or invariant guarantees it | `assert` / `assertDefined` | Nobody can handle it; a break means the program is wrong. |
-| **Outside, in `src/`** — a snapshot file, a ranking page | a branded subclass with a `code`, thrown | A terminal command refuses bad material loudly. |
-| **Outside, in the dashboard** — a fetched file, a URL parameter | **data**: `null` → an explicit unknown → something drawn | An exception here blanks the page. |
-| A default that makes the number look right | **never** | `0` is a measurement. |
-
-`[NEVER]` **a cast off `JSON.parse`** — parsed text wearing a type is external data nobody
-checked, and `JSON.parse(…) as FilterFile` is how a truncated file became a snapshot with
-`undefined` columns.
-
-**`[ALWAYS]` A construct belongs to a primitive in `src/lib/` if it has more than one spelling
-in JavaScript, or can answer with a value nobody wrote.** `Number("")` is `0` and `0` is a
-perfectly good honor reading, so a cell that arrived empty must not be indistinguishable from one
-that arrived as zero. Each owner's docblock lists what its construct invents.
-
-| Owner | Owns | Reading gives |
-|---|---|---|
-| `src/lib/number.ts` | `Number()`, `parseInt`, `parseFloat`, unary `+`, `typeof … === "number"`, `String()` on a number | `getIntegerFromText`, `getFiniteNumberFromText`, `getIntegerFromValue`, `getFiniteNumberFromValue`; writing asserts, via `composeIntegerText` |
-| `src/lib/json.ts` | `JSON.parse` and its `try`/`catch`, `JSON.stringify` | `getValueFromJsonText` → the value **or** the `SyntaxError`; `composeJsonText` refuses a value with no JSON |
-| `src/lib/timestamp.ts` | `Date.parse`, `new Date(text)` | `getMillisecondsFromIsoText` → a number or `null`, never `NaN` |
-| `src/lib/text-order.ts` | `localeCompare` | `getTextOrder`, by code unit — a sort deciding which snapshot is newest must not depend on a locale |
-
-`src/lib/byte-size.ts` is in the same directory on a different ticket: the one place `1024` and its
-powers are written. Look in `src/lib/` first; if a construct is not there and meets the
-criterion, add it there rather than at the call site, even for one caller. **Reading returns
-`null` and throws nothing** — only the caller knows whether that is an assert, an error or an
-unknown. **Writing asserts**, because the number is ours by then. A new primitive lands with its
-row above. `test/tools/source-layout.test.ts` holds all of §9.5 that a machine can hold.
-
-### 9.6 The dashboard
-
-- **The panel of controls says what it controls**, in one copy, in the sticky bar: it was 961 px
-  from the filter to the first chart, so the two were never visible at once. The filter fields
-  are an absolutely positioned drawer in that bar, so opening it does not move the page.
-- `[ALWAYS]` **A number that might be wrong must never look like a number that is right.**
-- `[NEVER]` **Interrupt.** No `alert`, `confirm`, `prompt`, modal, stolen focus.
-- `[NEVER]` **Vanish.** A failure never blanks the page; only the part that failed is replaced,
-  in place, by a short marker.
-- `[NEVER]` **Swallow silently.** Every caught failure produces a visible mark and exactly one
-  branded console entry — once, not per render.
-- `[ALWAYS]` **Put the warning where the consequence is**, next to the figure it concerns, not
-  in a global banner. A `suspect` snapshot marks its own point.
-- `[ALWAYS]` **Keep "unknown" and "zero" apart on screen**, not only in the data. Zero happened
-  and measured nothing; unknown could not be read.
-- `[ALWAYS]` **A snapshot that did not load gets no point.** No interpolation, no substituting
-  the unfiltered number from the aggregate. A hole makes a longer interval, and `perDay` divides
-  by real elapsed time, so it stays honest.
-- `[ALWAYS]` **The time axis comes from the aggregate, never from what was fetched.** Ticks,
-  `scales.x.min/max` and the tooltips are built from that world's `trends.json` entry on both
-  paths, so filtering can take points away but never the period the chart describes.
-
-Two severities are enough and a third is `[ASK]`: **suspect** — the numbers drew but the material
-may be short, marked next to the affected figure; **undrawn** — a section could not be rendered
-and is replaced in place, everything else unaffected.
-
-**The two paths to one set of charts.** At the default filter the history is drawn from
-`trends.json` alone and no snapshot is fetched, so whoever does not filter pays nothing for the
-largest world's history. Once the filter moves, the view fetches **every** `.f.json` of that one
-world and computes the history exactly. `summarizeFiltered` in `web/filters.ts` returns the shape of
-a `trends.json` row, which is why the drawing cannot tell the paths apart — and under the default
-filter it must produce number for number what `summarizeSnapshot` in `src/trends.ts` does, over
-every snapshot on disk. §9.1's last rule, and a test holds it.
-
-- `[ALWAYS]` **A filtered history reaches every snapshot, and says what that costs while it is
-  being spent.** No ceiling, no button — measured 2026-08-28, the most expensive world's whole
-  history is 2.1 MB gzipped. What is left of "transfer is bought knowingly" is the price in the
-  status line, carrying a `~` because `bytes` prices the newest snapshot and older ones are
-  smaller. ⚠️ Whatever comes back when a history outgrows a browser is **not** a count of
-  snapshots — that is what the removed ceiling counted, and it trimmed the cheapest of the
-  twenty-one worlds. `docs/2026-08-28-history-without-a-budget.md`.
-- `[ALWAYS]` **`null` in `days` becomes `−1`** once a snapshot is converted to typed arrays,
-  which cannot hold `null`. `−1 > maxDays` is **false**, so the `isNeverOnline` check comes
-  **before** the threshold — otherwise accounts never used fall into every activity threshold.
-  One place: `src/shared.ts`.
-- `[ALWAYS]` **The denominator of a share is the unfiltered population**, not the filtered set —
-  that one would sum to 100%.
-- `[ALWAYS]` **An activity filter eats thresholds wider than itself.** At "≤ 3 days" the
-  "≤ 7 days" threshold counts the same players as the matches chart, and three lines on top of
-  each other look like confirmation of something. `usableThresholds` removes them.
-- `[ALWAYS]` **Fetching starts only from behind the debounce, and only once per world.**
-  `loadHistory` holds a `world → Promise` map; calling it from the `input` handler pulled the
-  same set of files once per keystroke. A test counts fetches per URL.
-- `[ALWAYS]` **Read a `<select>`'s value before replacing its `innerHTML`.** The browser picks
-  the first option even when the previous value is still on the list. It stayed hidden while the
-  view was tested against a hand-written DOM stub gentler than a browser — which is why
-  `test/dom-smoke.ts` now runs against `happy-dom` and stubs only what is not a document.
-
-### 9.7 Design system
-
-- `[ALWAYS]` **Tokens, not literals — and the rule does not stop at the stylesheet.** A raw
-  hex in a CSS rule is a bug, and a raw hex in `web/app.ts` is the same bug one file to the left.
-  It was measured: 13 tokens in `:root` against 24 colour literals in `web/app.ts`, every one an
-  exact copy of a token's value, so changing `--muted` repainted the page and left every
-  chart, tooltip and legend on the old grey with nothing to say so.
-
-  Two ways down from `:root`, neither a second copy: markup this repo writes keeps
-  `var(--token)` in its `style="…"`, and Chart.js — which takes a concrete colour — is handed
-  `getThemeTokens()`, read once from the document. A token that does not resolve is an
-  **assertion**, not a fallback. Two exemptions: `<meta name="theme-color">` cannot hold a
-  `var()`, so a test holds it equal to `--bg`; and the series palette in `src/shared.ts` is a
-  vocabulary of its own, in a module that may not touch the document at all.
-- **Two border tokens, and the split is load-bearing.** The borders of controls and cards need
-  3:1 (WCAG 2.2 SC 1.4.11); dividers inside a table do not. One shared value measured 1.48:1
-  and a form field was indistinguishable from the card behind it.
-- **Contrast is checked, not eyeballed**, and **colour never carries meaning alone** — it
-  accompanies a label or a number.
-- **Nothing is clipped that a keyboard can reach.** `overflow: hidden` left the filter chips a
-  measured 0 px between 721 and 1100 px — three chips invisible, their close buttons with
-  them. They scroll instead.
-
-### 9.8 Language
-
-**Write English.** Two exceptions, and the line between them is what somebody is reading.
-
-| Stays Polish | Where |
-|---|---|
-| The text a player reads | `public/index.html` body copy, `aria-label`s, placeholders, `<title>`, `<meta description>`, `lang="pl"`, `trends.html`, `404.html` |
-| UI strings built in JS | chart titles, chips, table headings, status and error copy in `web/app.ts`; `PROFESSION_NAMES` in `src/shared.ts`; `activityLabel`/`filterChips` in `web/filters.ts`; `ACTIVITY_THRESHOLDS[].label` in `web/history.ts`; `toLocaleString("pl-PL")` |
-| Keys that match scraped material | `PROFESSION_NAMES` in `src/shared.ts`, which `parser.ts` folds through `ł → l` to read a heading, and `PROFESSION_BY_LETTER` in `parser.ts` — the ranking's own letter code; the captured page in `test/fixtures/`; the "N dni temu" pattern in `parser.ts` |
-| `suspect.reason` | written by `snapshot.ts` into every flagged `.f.json` and rendered verbatim by the dashboard |
-| The assertions pinning all of the above | the Polish expected values in `test/dashboard.test.ts` |
-
-**Identifiers around a Polish string stay English**, and a Polish sentence never carries our
-vocabulary: a player is told what the data cannot show, not why our reader could not read it. A
-branded error's `code` and message are English even where the sentence drawn from it is Polish.
-
-`test/language.test.ts` holds the list of files allowed to speak Polish **in both directions**:
-a file that stops speaking it drops off the list rather than guarding nothing.
-
-`prog` and `udzial` in the query string, and the `liczba`/`udzial` values behind them, are a
-deliberate exception on a different axis — they are the contract of links people have already
-shared, which is the entire reason `trends.html` exists. `[NEVER]` rename them.
-
-### 9.9 The Pages budget, and the price of a filtered history
-
-GitHub Pages caps a published artefact at 1 GB, and every round adds to `public/`. One is a
-**budget** — a ceiling somebody enforces — and one is a **price**, which is watched rather than
-enforced:
-
-| | Against | Spent by |
-|---|---|---|
-| **The artefact** — a budget | 1 GB, hard, imposed by Pages | Every snapshot ever scraped |
-| **The transfer** — a price | Nothing; it is reported, not capped | Every `.f.json` of the one world a visitor filtered |
-
-- `[ALWAYS]` **Both are measured, never estimated in prose** — `bun run data:status`, and §5.
-- `[ALWAYS]` **Both are measured in gzip, over the files themselves.** A raw size times a
-  constant ratio will not do: the ratio is 4.18 for one world and 4.85 for another, so a
-  constant misjudges one of them by 15%. `bytes` in `trends.json` is that measurement for one
-  snapshot; a whole history is the sum of its files, not that figure multiplied out.
-- `[ASK]` **Before anything that changes what a round costs** — a new field in a `.f.json`, a
-  new world, a change of interval. `docs/2026-08-01-size-budget.md` works out how many rounds
-  are left.
-
----
-
-## 10. Glossary
-
-| Term | Meaning |
-|---|---|
-| **world** | One Margonem game world, e.g. `aether`. The unit everything is scoped to. A name goes into a URL **and** into a file path, so it is validated against `[a-z0-9-]` before either. |
-| **round** | One pass over every world in `src/worlds.ts`. Run by hand, hence the uneven 3-17 day intervals. |
-| **snapshot** | One world's whole ranking at one moment, written as a `.f.json` / `.n.json` pair. |
-| **id** | A snapshot's identifier and the stem of its filenames. ⚠️ **Not a date** — §9.2. |
-| **`startedAt`** | When the scrape of that world began, ISO 8601 UTC. The only trustworthy time in the system. |
-| **filter file** | `<id>.f.json` — level, profession, honor, days. Everything filtering needs, and the only file the dashboard ever fetches per snapshot. |
-| **names file** | `<id>.n.json` — nickname and `charId`. Personal data. Nothing reads it today. |
-| **days** | How long ago a player was last online. `0` = under 24 h, `N` = N days, `null` = never used, `−1` = the same thing after conversion to a typed array. |
-| **bucket** | One of five **disjoint** activity classes: `<24h`, `1-7`, `8-30`, `>30`, never. What `trends.json` stores. |
-| **threshold** | A **cumulative** activity cut: "≤ 7 days" is buckets 0 and 1 together. ⚠️ Two scales, one subject — confusing them understates a chart by the whole `<24h` bucket. Only `ACTIVITY_THRESHOLDS` may cross between them. |
-| **suspect** | A snapshot whose population dropped past the threshold against the previous one. Written, flagged, drawn — never discarded. |
-| **aggregate** | `public/trends.json` — every world's history folded to one number per snapshot. The default history path. |
-| **share** | A count as a percentage of the **unfiltered** population of that snapshot. |
-| **price of a history** | What one filtered world costs a visitor over the wire, in gzipped bytes — measured, not capped. §9.9. |
-| **schema** | The version of the written format, `SNAPSHOT_SCHEMA`. Changing it is `[ASK]` and reaches every published file. |
-
----
-
-Dated specs and audits live in `docs/`, indexed by [`docs/README.md`](docs/README.md) — read
-that index before a round that touches a layer you have not worked in. New notes are named
-`YYYY-MM-DD-<topic>.md` and added to it. [`README.md`](README.md) is the manual, for a human.
+- **Data source:** `https://www.margonem.pl/ladder/<world>?page=N`.
+- **Bun and TypeScript throughout.** One runtime dependency, `cheerio`, until design §9.2 decides the parser; one
+  vendored library, Chart.js. `bun build` ships inside Bun and is not a dependency.
+- **The tasks are `package.json`'s.** Until design §11 step 9 they run the reference tree: `check` (the gate, **W1**),
+  `scrape` (every world, or `scrape aether,tempest 2000` for chosen worlds and an interval in milliseconds), `scrape:check`
+  (**R9**), `rebuild`, `build`, `serve` and `data:status` (**V3**). Step 9 renames them to **N13**'s form.
+
+## Authority and required context
+
+Apply instructions in this order:
+
+1. this file;
+2. the canonical documents below;
+3. the compiler, the tests and CI, as mechanical enforcement.
+
+**Every rule has one owning document, and the others point at it.** A rule restated in other words drifts without
+ever looking different. Before deleting a restatement, read the owner and confirm it says the thing.
+
+- [`docs/design.md`](docs/design.md): layers, ports, types, the process, the failure map, the file formats, the
+  bounds, the build order.
+- [`docs/structure.md`](docs/structure.md): the tree, one row per file, the way to each file's docblock. Read it
+  when a file comes or goes.
+- [`PRODUCT.md`](PRODUCT.md): what MargoStat is for, and what it never does.
+- [`CONTEXT.md`](CONTEXT.md): the canonical terms, and the traps each one carries.
+- [`DESIGN.md`](DESIGN.md): the page's look, its tokens and the rules they satisfy.
+- [`NOTICE.md`](NOTICE.md): what in this repository and on the published page is somebody else's.
+- [`docs/README.md`](docs/README.md): the index of dated specs, audits and plans. Read it before a round that
+  touches a layer you have not worked in.
+- [`README.md`](README.md): the manual, for a human.
+
+A document joins this list in the commit that creates it (**C7**).
+
+**Target is not proof.** `docs/design.md` is a constraint, not evidence that anything exists. Do not describe target
+behaviour as implemented until code and verification agree.
+
+**A rule names the observation that breaks it.** A rule nobody can be shown to have violated is a wish. Where the
+observation cannot be named, the honest form is a measurement or an `[ASK]`, not a firmer verb. A rule ending in
+_(by reading)_ is held by a reader and never by a machine.
+
+**Labels.** `[ASK]`: stop and ask the maintainer first. `[NEVER]` and the _Never_ list: not "prefer not to". Every
+other rule binds every time.
+
+### The reference tree
+
+The old tree stays on this branch as a **reference** until the new one replaces it. It is `src/*.ts`, `src/lib/`,
+`web/`, `test/*.ts`, `test/tools/`, `public/index.html`, `public/trends.html`, `public/404.html`, and the
+`package.json` tasks that run them.
+
+- **It is bound by `main:AGENTS.md`, not by this file.** A `§N` cited in it is read against `main:AGENTS.md`.
+- **It is never edited; it is deleted.** Each file goes in the commit of the design §11 step that replaces it, and
+  none is left after step 9. Editing one for any other reason is `[ASK]`.
+- **What it computes is the expectation** (**W8**). The new code is tested against it side by side, in the gate.
+- Its tests and guards run in the gate until it is gone. A red one is a finding about the change that turned it
+  red, never a reason to edit the reference.
+
+## Safety
+
+The shapes every function in `libs/`, `src/core/`, `src/ports/`, `src/runtime/`, `src/ui/` and `tools/` keeps.
+
+- **S1.** Simple, explicit control flow. No recursion, direct or indirect. Observation: a function reaching itself
+  through any chain of calls.
+- **S2.** Every loop has a fixed upper bound. Over input, it is the stated maximum of **S7**; exceeding it fails
+  rather than continuing.
+- **S3. A step that changes state is written in its caller, and only a strong function (N2) is pulled out.** A
+  function called from one place that is not strong is written there, as a braced block headed by a one-line comment
+  naming the step (**C2**), so a round, a walk or a frame reads top-down in the order it runs (design T6). A function
+  handed on as a value — a listener, a callback — is not called and stays one. So does an `async` function a
+  synchronous caller starts. Observation: a function no other module imports, not strong, called from exactly one
+  function and never handed on.
+- **S4.** Declare at the smallest possible scope, `const` by default, at the point of use.
+- **S5.** Every parameter is used; held by `noUnusedParameters`. Every return value is used or discarded with
+  `void`. _(by reading, until a guard runs)_
+- **S6.** Never alias a mutable structure. A caller that must not mutate receives a reading, not the collection.
+- **S7. Every collection that grows with input has a stated maximum, and it binds.** The maxima and their measurements
+  are design §9.3. Where the input arrives, in a port or a parse, exceeding one is a returned failure (**E1**). Past
+  that edge it is an assertion, because only a bug of ours can break it. **A bound is never a silent clamp.** A new
+  unbounded collection is `[ASK]`.
+- **S8.** Split compound conditions into nested branches rather than `&&` chains, and state invariants positively:
+  `if (index < count)`, not `if (index >= count)`.
+- **S9. `libs/`, `src/core/` and `src/ui/` are synchronous.** `async`, `await`, `Promise` and `.then` stand only in
+  `src/ports/`, `src/runtime/` and `tools/` (design T4). A round must replay from captured pages with injected faults,
+  and that needs a core that never waits. Observation: one of those four words in the three synchronous directories.
+- **S10. An `if` that does not leave has an `else`.** An `if` whose body ends by `return`, `continue`, `break` or
+  `throw` is a guard, and what follows it is its `else`. Any other `if` handles in its `else` the case it did not
+  take, or asserts there what holds (**A2**). It stands alone only where nothing happens and nothing holds in its
+  negative space. _(by reading)_
+- **S11. A record is born whole.** A record this program builds has every field from the literal that creates it,
+  `null` where nothing was stated (**E6**). No field is added after, none is `delete`d, and no type marks one optional.
+  A field a published file leaves out is `null` in the record parsed from it: `overlapRows` is that case
+  (`CONTEXT.md`). Observation: `delete` of a property, or a property typed `?:`, in the directories above.
+- **S12.** A body nests at most five blocks deep, counting its own. Observation: a statement standing in more than
+  five.
+
+## Purity
+
+What a function may touch, across `libs/`, `src/` and `tools/`. After Carmack.
+
+- **P1. A function's verb states its purity, and the function keeps it.** **N2**'s table gives each verb one. A
+  **strong** function reads only its parameters and module constants, changes none of them and returns a value. A
+  **weak** one changes only what it is handed. A verb of **none**, or one outside the table, may reach anything. A
+  strong or weak function calls only strong and weak ones. Observation: a strong or weak function calling one of
+  none, or a strong one assigning into a parameter or calling `push`, `set`, `delete`, `splice`, `sort` or any other
+  method that changes a collection in place.
+- **P2. Each event changes state at one point.** On the page the events are start, a gesture, a fetched file and a
+  frame (design §5). In the scraper they are a round and the walk of one world (design §6). Each reads top-down as
+  the sequence of changes it makes. Anything else that wants a change marks the view stale (`markStale`), and the
+  frame makes it. Observation: a `render…` called by anything but a `render…`, an `init…` or the frame's entry.
+- **P3. A strong function takes readings.** A collection it is handed is `readonly T[]`, `ReadonlyMap` or
+  `ReadonlySet`, and a record `Readonly<…>` or with `readonly` fields. Observation: a strong function's parameter
+  typed `T[]`, `Map<` or `Set<`.
+- **P4. A module holds no state of its own.** State lives in the object an `init` builds, and a function reaches it
+  as a parameter. Nothing runs on import (design T7). Observation: a top-level `let` or `var`, a top-level collection
+  something changes, or a top-level statement that is not a declaration. Paid for in `main`: six top-level `let` and
+  two module-level `Map`s, and a scraper that ran on import, so a round could be tested only by running one
+  (design §1).
+
+## Assertions
+
+- **A1.** Assert arguments, return values, preconditions, postconditions and invariants. _(by reading)_
+- **A2.** Assert the positive space you expect **and** the negative space you do not. _(by reading)_
+- **A3.** Split compound assertions: `assert(a); assert(b);`, never `assert(a && b)`.
+- **A4.** The message names the **invariant**, not the condition. _(by reading)_
+- **A5.** Assertions are live in the shipped bundle. Nothing strips them for production.
+- **A6. `libs/assert.ts` is the assertion module**, `assert` and `assertDefined`, carried over from `src/lib/assert.ts`.
+  Bun has no `@std/assert`. Its `AssertionFailure` stands outside both error hierarchies (**E3**): a broken invariant
+  has no code, because nobody handles it. Tests use `expect`.
+- **A7. A failed assertion becomes state at the nearest boundary**, through `attempt` (**E4**). On the page, the
+  board being drawn is undrawn and the next frame tries again (design §5.3). In a tool, it escapes `run` as the loud
+  stack trace it is.
+- **A8. An assertion is not a failure.** `assert` is for what must never happen. A failure you know can occur is
+  returned (**E1**), and `AssertionFailure` is never matched by `instanceof`.
+- **A9. `src/ui/` asserts nothing.** It reads readings and writes the document, and an invariant fails earlier, in
+  core (design §10). Observation: an import of `libs/assert.ts` under `src/ui/`.
+- **A10. An assertion the compiler already guarantees is not one.** Delete the line and run `bun run typecheck`: if
+  the tree still type-checks and no narrowing was lost, it held nothing. A value crossing a boundary (**E5**) is
+  not this case. **But first ask whether the type can be made exact**: an assertion over a type that could have been
+  precise covers for a loose type.
+
+## Errors
+
+The failure map is design §5.3 for the page and design §6 for the scraper.
+
+- **E1. Two kinds of failure, and they never share a mechanism.** A failure that can happen — the ranking answered
+  `429`, a file is truncated, a cell does not parse — is **returned** beside the value and never thrown (design T1,
+  decided 2026-12-13). A broken invariant is an **assertion**. Nothing of ours throws on purpose except an assertion.
+  **A bound on what arrives from outside is checked once, at the edge that reads it**, and fails there as a returned
+  failure. Past the edge the same bound is an assertion. A failure class exists only where its reason changes what
+  happens next.
+- **E2. What can fail answers `Value | SomeFailure`, and nothing else.** No box, no `{ ok }` union, no combinator:
+  every call site branches with `instanceof`, which is **S1**'s explicit control flow. `main` spelled a failure four
+  ways — a `throw`, an `{ ok }` union, a `null` and an assertion — and nothing checked that each met a fate
+  (design §1).
+- **E3. A failure is a branded class, one per reason, with a `code`.** Two abstract bases, deliberately disjoint, so
+  a branch on one side cannot take the other's failure for its own:
+
+  | Base | Side | `name` |
+  | --- | --- | --- |
+  | `MargoStatError` | the page, a player's browser | `MargoStat/…` |
+  | `MargoStatToolError` | the scraper and the tools, a terminal | `MargoStatTool/…` |
+
+  The brand goes in `name`, where a console shows it first. The original is its `cause` when wrapping. A bound in it
+  is `maximum: number`, filled from the constant that owns the number. Observation: a bare `new Error(…)`, or
+  `extends Error` outside the two base files and `libs/assert.ts`.
+- **E4. A broad catch stands in exactly one function**: `attempt` in `libs/errors.ts`, which answers what the call
+  returned or a `Caught` holding what was thrown. Each call to it sits at one of **E5**'s boundaries. Observation: a
+  `catch` anywhere else in `libs/`, `src/` or `tools/`. Paid for in `main`: `getLatestSnapshotCount` swallowed
+  everything down to a typo of ours and answered `null`, which reads as "a world with no history".
+- **E5. The boundaries are enumerable, and a new one is `[ASK]`.** An unlisted broad catch cannot be told from a
+  swallowed bug.
+
+  | Boundary | Side | A failure there becomes |
+  | --- | --- | --- |
+  | fetching a published file: `fetch`, its body, its JSON | page | that file's failure, design §5.3 |
+  | one board drawn in a frame | page | that board undrawn, in place |
+  | a callback handed to the browser: a listener, a frame, a timer | page | that gesture or frame dropped, marked |
+  | a call into Chart.js | page | that chart undrawn |
+  | the ranking over HTTP | scraper | a `LadderFailure`, design §7 |
+  | reading the ranking's markup with `cheerio` | scraper | that page's failure, design §8 |
+  | the file system: a read, a temp file, a rename | scraper, tools | a `StoreFailure`, design §7 |
+
+- **E6. `null` or a failure: the reason decides.** `T | null` in a type means the source did not state it, which is
+  a fact. A reading answers `T | null` where it has **one** reason to fail and its name says it, as every primitive
+  of `libs/` does (**C12**). Where it has more than one, or where the reason must travel on, it answers a failure.
+  **`0` is never a failed read**: zero is a measurement.
+- **E7. Every failure meets a fate, and the compiler holds the table.** Each side has a `FAILURE_FATES` record keyed
+  by `code`, so a new failure class without an entry fails `bun run typecheck`.
+- **E8. Writing asserts; reading never throws.** A writer (`encode…`, `format…`) asserts its input, because the
+  number is ours by then.
+- **E9. No failure is discarded silently.** Every caught failure leaves a visible mark where its boundary says, and
+  exactly one branded console entry, once per kind, never once per render (**U4**).
+- **E10. Every callback handed to an API we did not write is guarded at the handover**: a listener, a frame, a
+  timer. A throw out of one unwinds into a dispatch loop that drops it, so the gesture does nothing and nobody sees a
+  mark.
+- **E11.** A promise is awaited, or handed a rejection handler in the same statement.
+- **E12. A tool is `run(arguments, io)` and answers an exit code** (design T7, §6.1). It is `0` when everything
+  went as asked, `1` when a failure was met (a world failed, a file was refused), and `2` for a command line it does
+  not understand, after naming what it did not understand. Every failure is reported before `run` returns. The
+  file's `if (import.meta.main)` block is the only place that touches `process`.
+
+## Ports
+
+- **I1. An interface exists where there are two implementations.** A port, an interface over something this program
+  does not control, has the real implementation and the simulated one (design §7). The simulated one is what earns it
+  the interface. A pure function has one implementation and stays a function.
+- **I2.** An object that holds state may be described by an interface with one implementation, because the
+  interface describes an object that exists anyway.
+- **I3.** Where a consumer must be handed a function, it takes a parameter of a function type, at the **second**
+  consumer (**C7**), and never an object wrapping one method.
+
+## Naming
+
+- **N1.** `camelCase` for functions and variables, `PascalCase` for types, `SCREAMING_SNAKE_CASE` for module
+  constants, kebab-case for files.
+- **N2. A function name starts with the action it performs, and each verb means one kind of work.** This binds every
+  function, not only the exported ones.
+
+  | Verb | Means | Purity (**P1**) |
+  | --- | --- | --- |
+  | `init` | builds an object that holds state and something outside it | none |
+  | `on` | reacts to input from outside; a callback's name | none |
+  | `run` | a program's entry: `(arguments, io) → exit code` (**E12**) | none |
+  | `read` | takes a value from outside this program, through a port | none |
+  | `write` | puts a value outside this program, through a port | none |
+  | `render` | builds or updates the document | none |
+  | `mark` | sets a flag an event's entry acts on (`markStale`) | weak |
+  | `parse` | text → our structure | strong |
+  | `encode` | our structure → text another program reads: a file, an address | strong |
+  | `format` | a value → text a person reads | strong |
+  | `fold` | many readings → one summary | strong |
+  | `count` | counts what matches | strong |
+  | `tally` | sums figures | strong |
+  | `calculate` | works a figure out of its parameters by arithmetic | strong |
+  | `pick` | chooses one of several by a rule, or `null` | strong |
+  | `check` | holds a reading against a bound; answers the breach or `null` | strong |
+  | `stitch` | joins the pages of one walk into one list (**R5**) | strong |
+  | `apply` | a state and an intent → the next state | strong |
+  | `compare` | orders two values | strong |
+  | `verify` | asserts the invariants of a whole structure | strong |
+  | `attempt` | calls what may throw; answers its value or a `Caught` (**E4**) | as its call |
+  | `expect` | fails a test unless something holds; tests only | strong |
+  | `compose` | a new value made of several, where no verb above fits | strong |
+
+  **There is no `get`.** In `main` it started 37 exported functions and meant three things: arithmetic
+  (`getActivityBucket`), a file read (`getLatestSnapshotCount`) and the network (`getJsonFromUrl`) (design §1).
+  `compose` is the residue, not the default. Another verb is allowed where it is more precise, never as a synonym
+  for one above, and its purity is none. A predicate opened by **N5**'s prefixes is strong. Observation: a function
+  in `libs/`, `src/` or `tools/` whose name starts with `get`.
+- **N3. Units and qualifiers go last**, by descending significance, in constants too: `PAGES_MAXIMUM`,
+  `pauseMillisecondsMinimum`. A bound is a qualifier like any other. **A unit is spelled in full**: `Milliseconds`,
+  never `Ms`.
+- **N4. No contractions, a single letter included.** `button`, not `btn`; `row`, not `r`; `maximum`, not `max`.
+  Abbreviate only where the ranking does, and say so in a comment. `$` for a loaded Cheerio document and `_` for a
+  parameter nobody reads are that library's and the language's spelling. _(by reading)_
+- **N5. A boolean carries a prefix that says what it answers**: `is`, `was`, `has`, `does`, `should`. It names the
+  state that holds and is negated where it is read: `!isDrawn`, never `isNotDrawn` or `isEnabled` used negated.
+- **N6. A variable is never named exactly a verb, and a function never only a verb.** An accessor named like a value
+  reads like a value: `baseTrend()` and `currentSnapshot()` in `main` were calls that looked like fields, and
+  `const read` for a list of lines read as a call that never happens.
+- **N7. Files are kebab-case and name their contents, not their category.** `utils`, `helpers`, `common`, `misc` and
+  `index` are never created here. Types name the thing, not its shape: `SnapshotSummary`, not `SnapshotData`.
+- **N8.** Use the term `CONTEXT.md` gives, and never one it lists under _Avoid_. _(by reading)_
+- **N9. A name somebody else chose is spelled once**, in the map of the code that reads it (`PROFESSION_BY_LETTER`,
+  the ranking's columns), keyed by a name of ours. Everything past that reader carries our name.
+- **N10.** A collection is plural and never names its container: `snapshots`, not `snapshotList`. A map is named for
+  its lookup: `countByLevel`.
+- **N11. A closed set of our own strings has one vocabulary object**, its type derived from it:
+  `const SEVERITY = { suspect: "suspect", undrawn: "undrawn" } as const`. Code names a word by its key. A string
+  arriving from outside is checked against the vocabulary's values, **and only there**. No `enum`, no
+  `Object.freeze`. Every union with a `kind` has a vocabulary object.
+- **N12. A failure class is named for what failed and how**: `LadderRefused`, `SnapshotTruncated`. A union of them a
+  function answers is `…Failure`. _(by reading)_
+- **N13. A task says what its tool does, and the tool's file is named for the task.** A task is `area:what-it-does`
+  and runs the file of that name under `tools/`, `:` read as `-`. A task that is another plus a flag runs that one's
+  file: `scrape:check` runs `tools/scrape.ts --check`. Every tool answers `--help`.
+
+A name that belongs to somebody else's interface is exempt: `fetch` as Bun's server handler, the DOM methods a stub
+has to answer to, `set` in a property descriptor, `byProf` as a column of `trends.json`.
+
+## Code
+
+- **C1. A module reads top-down**: imports, types, constants, then functions, the entry first. A function the module
+  does not export stands under the first function that calls it. _(by reading)_
+- **C2. A comment earns its place by carrying one of five things**: a measurement, with the material and the date it
+  was taken on; a constraint somebody else's system imposes; a rejected alternative and why it lost; a trap somebody
+  will otherwise fall into twice; the heading of a block **S3** wrote into its caller. Length is not the axis.
+  Comments never say what the code does. _(by reading)_
+- **C3.** A comment states what is true of the code **now**, never how it came to be. _(by reading)_
+- **C4.** A file's docblock says what the file is for, in at most eight lines of prose. Plain description belongs
+  there and nowhere else.
+- **C5. Every import is written from the repository root**: `@/libs/assert.ts`, never `./assert.ts`, at no depth, and
+  always with the extension. `@/*` maps to the root (`tsconfig.json`), so a path reads the same wherever it appears.
+  Observation: an import specifier starting with `.`.
+- **C6. The layers import downward.** `libs/` imports nothing of ours. `src/core/` imports `libs/`. `src/ports/` and
+  `src/ui/` import `src/core/` and `libs/`, and not each other. `src/runtime/` imports all four, and `tools/` imports
+  `src/runtime/` and below. Nothing imports `tools/`. Within `src/ui/`, the document belongs to
+  `src/ui/document.ts`, and Chart.js owns its canvases (design §10). Observation: an import against that direction.
+- **C7. Nothing exists before it is needed**: files, directories, modules, tools, guards and documents alike. A
+  shared module appears at the **second** consumer; a guard, when there is something to guard; a tool, with the
+  question it answers. `main` deleted a whole module that existed "for later" (`aggregate.ts`, whose fields no view
+  read), and `NEVER_ONLINE_DAYS` outlived a format rebuild because nobody held it. An idea with no consumer today is
+  described in `docs/`, not committed as code.
+- **C8. A file holds one subject, however long that subject runs.** A **second** subject forces a split, never a line
+  count.
+- **C9.** No file only re-exports; the import goes to the real module.
+- **C10. No `!` in `libs/`, `src/` or `tools/`.** Use `assertDefined`, after asking whether the type can be made
+  exact (**A10**). Tests keep `!`.
+- **C11. A value never wears a type nobody checked.** No type assertion but `as const` and `satisfies`, no `any`, no
+  `@ts-` directive. A value is narrowed by a guard: a `value is X` predicate, an `instanceof`, a field reader. The
+  case that keeps escaping is `JSON.parse`: `JSON.parse(…) as FilterFile` is how a truncated file became a snapshot
+  with `undefined` columns (`main:AGENTS.md §9.5`). Tests keep the cast.
+- **C12. A construct with more than one spelling in JavaScript, or one that can answer a value nobody wrote, belongs
+  to a primitive in `libs/`.** `Number("")` is `0`, and `0` is a good honor reading, so a cell that arrived empty must
+  not look like one that arrived as zero. The modules come over from `src/lib/` in design §11 step 1, and each one's
+  docblock lists what its construct invents:
+
+  | Module | Owns |
+  | --- | --- |
+  | `libs/number-text.ts` | `Number()`, `parseInt`, `parseFloat`, unary `+`, `typeof … === "number"`, `String()` on a number |
+  | `libs/json-text.ts` | `JSON.parse` and its `try`/`catch`, `JSON.stringify` |
+  | `libs/timestamp.ts` | `Date.parse`, `new Date(text)` |
+  | `libs/text-order.ts` | `localeCompare`: which snapshot is newest must not depend on a locale |
+  | `libs/byte-size.ts` | `1024` and its powers |
+
+  Reading answers `null` and throws nothing; writing asserts (**E8**). Look in `libs/` first. A construct that meets
+  the criterion and is not there is added there, even for one caller, with its row above.
+- **C13. A literal earns a name by being spelled twice, or by deciding something**, and not by "no magic numbers".
+  `maxRotation: 45` says what it is. A literal shared across a **file boundary** is a different problem that a name
+  does not solve: there the answer is one address and a guard.
+- **C14. Two spellings of one answer need a guard.** One is the reference, and a test compares the other against it
+  over real material: the activity buckets, the filter predicate, the summary of a snapshot, `levels.json` against
+  `trends.json` (design §4.2). **First ask why there are two.** In `main`, `getActivityBucket` was written twice with a
+  test holding the copies equal. The test was right and the second copy was not.
+- **C15. What can be a table is a table.** A choice that answers one fixed value for another is a lookup in a
+  vocabulary-keyed record, and a branch stands where its cases do different work.
+- **C16. No linter, by choice: the compiler replaces it.** `strict`, `noUnusedLocals`, `noUnusedParameters`,
+  `noUncheckedIndexedAccess`. Weakening any is `[ASK]`. Dead code survived two rebuilds in `main` before the flags
+  held it.
+- **C17.** The standard library is asked before a function is written. Where its edge case differs from the one
+  needed, keep your own and name the difference where the code stands.
+- **C18. The bundle is output, never a source.** `public/app.js` is gitignored and rebuilt by `bun build`, and no rule
+  or test reads it: one read over it would be read over a transformation of what it means to hold.
+
+## The ranking
+
+The ranking is somebody else's service and our only source. Its markup and its columns are dated claims (**V1**).
+
+- **R1. One request per second is the default, and 250 ms is the floor.** At 400 ms the ranking answers `429`.
+  `robots.txt` does not forbid `/ladder` and Margonem's own `sitemap.xml` lists those paths, which is not an
+  invitation to hammer it.
+- **R2. A retry retries one page.** It used to rewind the whole world to page 1: for the largest world that is
+  hundreds of pages, up to four times, after a quarter of an hour of work.
+- **R3. The server's hint may lengthen a pause and never shorten it.** `Retry-After: 0` is a real answer, and
+  `suggested ?? own` let it through, because `0 ?? x` is `0`: four requests went out back to back.
+- **R4. One strange row must not take down a world.** A row that cannot be read is rejected with a reason (**E1**).
+  Only above 1% of a page is the markup taken to have changed, and the world fails.
+- **R5. The pages of a walk are stitched, never concatenated.** `?page=N` is an offset into a live list, and a round
+  spends minutes on a world. A character inserted above the current page pushes the tail of it onto the next one, and
+  one leaving pulls characters past unseen. Stitching drops a `charId` already fetched and keeps the first copy,
+  because row *i* is rank *i+1*. Measured 2026-08-27: 150 rows across the published snapshots were fetched twice,
+  122 of them luvia's (`docs/2026-08-27-page-boundary-overlap.md`).
+- **R6. A snapshot's `count` is a floor, not a population.** The repeats can be removed; the characters the list
+  shifted past leave nothing to find them by. One luvia snapshot double-counted 52 rows and missed at least 20
+  characters. `[NEVER]` present it as an exact population, and `[NEVER]` estimate the difference.
+- **R7. The "#" column is an offset, not a rank.** It reads `(page − 1) · 100 + i + 1` and is contiguous by
+  construction (probed 2026-08-27: luvia page 2 prints 101..200, page 3 prints 201..300), so a sequence check over it
+  passes on every snapshot, the broken ones included. Identity is `charId` and nothing else.
+- **R8. The population guard writes rather than rejects.** A snapshot whose population dropped past the threshold
+  against the previous one is written and flagged `suspect`. Losing a whole round hurts more than a snapshot with a
+  warning, and the warning reaches the page.
+- **R9. `bun run scrape:check` before a full scrape.** Margonem changed the table layout once, and the scraper fell
+  over on all twenty worlds while exiting with code 0. A round runs over an hour, and a world it misses cannot be
+  fetched again later (**D1**).
+- **R10. The user agent says who is knocking**: `Mozilla/5.0 (margostat scraper)`. `[NEVER]` disguise the scraper
+  as a browser.
+
+## Data
+
+`public/worlds/` is the ranking as it stood at a moment in time. **The ranking has no history**, so whatever was not
+scraped then cannot be recovered now. It is evidence, not test data, and so is `test/fixtures/`. The formats are
+design §4 and `main:AGENTS.md §9.2`. What each field means, and the trap it carries, is `CONTEXT.md`'s.
+
+- **D1. `public/worlds/` and `test/fixtures/` are never edited to make anything pass, and any change at all is
+  `[ASK]`**: reformatting, a migration (even one provably lossless), a `git mv`.
+- **D2. A migration is lossless and verified row by row against the originals in git**, and it refuses rather than
+  substitutes: a row it cannot read stops the migration.
+- **D3. Snapshots are discovered by reading the directory**, never from a hand-kept list of names.
+- **D4. Every write into `public/` is atomic**: a temp file and a rename, through the store (design §7). `Bun.write`
+  truncates first, so a Ctrl-C mid-write left a truncated snapshot. That snapshot then took down `JSON.parse` in the
+  manifest build, which is both the tail of an hour-long round and the rebuild meant to repair it.
+- **D5.** An empty world directory fails its own test.
+- **D6. Nothing produces a value the ranking did not carry.** `0` is a measurement, so a field that could not be read
+  never becomes `0`, never copies its neighbour, never borrows the previous snapshot's value. Unknown is `null`.
+- **D7. The data contract is `[ASK]`**: `SNAPSHOT_SCHEMA`, the `.f.json`/`.n.json` pair, `manifest.json`,
+  `trends.json` and the level files of design §4.2. Every published file and every shared link is downstream of it.
+- **D8. The artefact is a budget and a filtered history is a price, and both are measured, never estimated in
+  prose.** GitHub Pages caps the artefact at 1 GB. The price is what a visitor's fetches cost, shown and not capped
+  (**U14**). Both are measured in gzip over the files themselves: the raw-to-gzip ratio was 4.18 for one world and
+  4.85 for another, so a constant misjudges one of them by 15%. `bun run data:status` measures both.
+  `docs/2026-08-01-size-budget.md` works out the rounds left.
+- **D9. Changing what a round costs is `[ASK]`**: a new field in a `.f.json`, a new world, a change of interval.
+
+## The page
+
+What a player sees is design §3; its tokens are `DESIGN.md`'s.
+
+- **U1. A number that might be wrong never looks like a number that is right.**
+- **U2. Two severities, and a third is `[ASK]`.** **Suspect**: the numbers drew, but the material may be short, and
+  the figure is marked beside itself. **Undrawn**: a board could not be drawn and is replaced in place by a short
+  marker, with everything else unaffected.
+- **U3. Never interrupt.** No `alert`, `confirm`, `prompt`, modal or stolen focus.
+- **U4. Never vanish, never swallow.** A failure never blanks the page; only the part that failed is replaced, in
+  place (**E9**).
+- **U5. The warning goes where the consequence is**, next to the figure it concerns, never in a global banner. A
+  `suspect` snapshot marks its own point.
+- **U6. Unknown and zero stay apart on screen**, not only in the data. Zero happened and measured nothing; unknown
+  could not be read.
+- **U7. A snapshot that did not load gets no point.** No interpolation, no unfiltered figure from the aggregate in
+  its place. A hole makes a longer interval, and a rate divides by the real elapsed time, so it stays honest.
+- **U8. The time axis comes from the aggregate, never from what was fetched.** Filtering can take points away, never
+  the period a chart describes.
+- **U9. `null` in `days` becomes `−1` in a typed array, and the never-online check comes before the threshold.**
+  `−1 > maximum` is false, so a reversed order puts accounts never used into every activity threshold. One place:
+  `isNeverOnline` in `libs/vocabulary.ts`.
+- **U10. The denominator of a share is the unfiltered population**, not the filtered set, which would sum to 100%.
+- **U11. An activity filter eats the thresholds wider than itself.** At "≤ 3 dni" the "≤ 7 dni" threshold counts the
+  same players as the matches, and three lines on top of each other look like confirmation of something.
+- **U12. A file is fetched once, and only from behind the debounce.** One map from file to promise. Fetching from
+  the `input` handler in `main` pulled the same set of files once per keystroke. A test counts fetches per URL.
+- **U13. Read a `<select>`'s value before replacing its options.** The browser picks the first option even when the
+  previous value is still on the list. It stayed hidden while the view was tested against a hand-written DOM stub,
+  which is why the page's tests run against `happy-dom` and stub only what is not a document.
+- **U14. A fetch past the start's files says what it costs while it is being spent.** A filtered history reaches
+  every snapshot of one world, with no ceiling and no button. The status line shows its price, with a `~` because
+  `bytes` prices the newest snapshot and older ones are smaller. The same holds for every level file that a narrowed
+  filter fetches on "Wszystkie światy" (design §4.2). What comes back when a history outgrows a browser is never a
+  count of snapshots (`docs/2026-08-28-history-without-a-budget.md`).
+- **U15. One render per frame.** A gesture, a fetched file or an address change marks the view stale, and one frame
+  computes and draws once. A hover and a drag write straight into the document and recompute nothing: the levels
+  board took 40 ms a redraw, measured 2026-12-13 (design T8).
+- **U16. What decides what is counted sits in one copy, in the sticky bar** (design §3.2). In `main` the filter
+  stood 961 px above the first chart, so the two were never seen together.
+
+## Language
+
+- **L1. Write English**: code, comments, tests, documents, commits. An identifier never carries a Polish character.
+- **L2. One exception: the text a player reads**, and what must match the ranking's own spelling:
+  - every Polish string a player reads, in `src/ui/` and in the page's markup (`index.html`, `trends.html`,
+    `404.html`): titles, labels, `aria-label`s, placeholders, status and error copy, `lang="pl"`;
+  - the profession names, and the keys that match scraped material: the ranking's letter code, its "N dni temu",
+    the captured page in `test/fixtures/`;
+  - `suspect.reason`, which a snapshot carries and the page renders verbatim;
+  - the tests that pin all of the above.
+
+  A guard holds the list of files allowed to speak Polish in both directions, so a file that stops speaking it drops
+  off rather than guarding nothing.
+- **L3. Identifiers around a Polish string stay English, and a Polish sentence never carries our vocabulary.** A
+  player is told what the data cannot show, not why our reader could not read it. A failure's `code` stays English
+  even where the sentence drawn from it is Polish.
+- **L4. The words of an address are a contract with every link already shared.** `od`, `do`, `dni`, `na`, `wobec`,
+  `prog` and `prof` (design §3.3), and the old links' `world`, `date`, `minLevel`, `maxLevel`, `maxDays`, `udzial`,
+  `minHonor` and `maxHonor`, which are read as design §3.3 translates them. `[NEVER]` give one of them another
+  meaning.
+
+## Evidence and claims
+
+- **V1. A claim about the ranking carries the date it was read**, negative claims included. Its markup and its
+  columns are somebody else's system: dated, or a guess.
+- **V2. A measurement over the data names the material it was taken on**: the world and the snapshot, or the set and
+  its commit. "The snapshots" goes stale on the next round.
+- **V3. Never leave a number in prose that a machine could compute of the tree or the data as it stands**: snapshot
+  counts, file sizes, test counts. Measure at read time with `bun run data:status`. A stale number reads exactly like
+  a measured one, and the last drift stood for two rounds. A historical measurement is a different thing and stays.
+- **V4. Do not trust a hypothesis — measure.** "The chart is unreadable because of level 1" was false, and one command
+  over the data on disk said so.
+
+## Verification
+
+- **W1. Run the gate after every change, including a one-line edit.** The gate is `bun run check`: typecheck, then
+  every test. It does not build: nothing under test reads `public/app.js`. Nothing is done until it is green.
+- **W2. Prove a new test can fail.** Break what it covers, watch it go red, restore from a copy. Confirm the break
+  landed before reading the verdict. Say in the commit what you broke and what lit up.
+- **W3.** A mutation that lights nothing is a finding: a missing test or an inert line.
+- **W4. Test the boundary from both sides, and zero is a boundary.** A level cannot be zero but honor can, and
+  `days: 0` means "today". A test at `0` needs one at `1` beside it, and one below where the type allows: honor
+  reaches −35, and `days` carries −1.
+- **W5. Two sides of an assertion that can agree by arithmetic are not being compared.**
+  `expect(tableRows).toBe(chartPoints)` passed for months over a table missing its oldest snapshot in every world:
+  the header plus n−1 change rows also comes to n. Assert the **contents** of the boundary row, not only the count.
+- **W6. A test compares against the truth, not against itself**: the parser against a captured ranking page, the
+  filters against a real snapshot in the old schema. A test reading another program's output holds a transcript,
+  never a typed sample.
+- **W7. Read back the result of a scripted edit**, and the whole unit around it. A pattern that no longer matches
+  does nothing and says nothing.
+- **W8. What the reference tree computes is the expectation**, and a difference is a finding in one of the two. The
+  branch may replace `main` only on design §11's conditions. `[NEVER]` update an expectation merely to make a change
+  pass.
+- **W9. What a round teaches goes to one of three places, in order**: a guard, if a machine can check it; a rule
+  here, if it needs judgment, naming the cost that produced it; the commit message, if it is neither. There is no
+  file of accumulated lessons.
+- **W10. A round is: understand the problem, change the smallest thing that addresses it, run the gate, report.**
+  The report says what changed, what was validated and what came back, and what was **not** done and why. A failure
+  comes with its output, and a skipped step is named. A change that needs a plan gets one written down before the
+  code.
+
+## Git
+
+- **G1. Ask before committing or pushing.** Otherwise a round ends with the changes in the working tree and a report.
+- **G2.** Conventional Commits, in English: `type(scope): effect`. The header names the **effect**, not the activity:
+  "the history ceiling is priced in bytes", not "change the snapshot window".
+- **G3. The body is the primary record of reasoning**, with no length limit. It carries numbers rather than
+  adjectives, what decided it (a measurement, or taste — say which), the rejected alternatives, what you broke and
+  what lit up, and what stays open.
+- **G4. A scrape round is committed on its own, as `scrape: …`**, with no source change. A round rewrites
+  `manifest.json` and `trends.json` and adds tens of megabytes, and a code change hiding in that diff is one nobody
+  will read.
+- **G5.** Every commit leaves the gate green on its own, including when one change is split across several.
+- **G6. The rewrite lands on `rewrite/2026-12`, and `main` keeps scraping and publishing.** A push to `main`
+  publishes: `deploy.yml` runs the gate first and does not publish without it. Replacing `main` with this branch is
+  `[ASK]`, even once design §11's conditions hold.
+- **G7.** Never bypass a hook.
+
+## Audits
+
+An **audit** is one round that reads the whole repository and writes down what it found. It measures the half the
+gate cannot report, since a guarded rule passes by construction.
+
+- **AU1.** An audit carries the commit it read and says what was not read: *not looked at*, *looked at and clean*
+  and *a finding* are three answers. It names a file and a line per finding.
+- **AU2. Every finding closes into one of W9's three places, or is declined with a reason.** Leaving it open is not
+  an answer.
+- **AU3.** `[NEVER]` fix while auditing, and `[NEVER]` append to a closed audit: the next one is a new file. Deleting
+  one is `[ASK]`.
+
+Open one unasked when the same class of fault turns up in two rounds, or when a round touches a layer no audit has
+read.
+
+## Ask first
+
+- Committing or pushing (**G1**), and replacing `main` with this branch (**G6**).
+- Anything under `public/worlds/` or `test/fixtures/` (**D1**).
+- The data contract (**D7**), and anything that changes what a round costs (**D9**).
+- Adding or removing a world. One that leaves stops being scraped; one that joins starts a history that cannot be
+  backfilled.
+- Deleting or skipping a test, including "it's obsolete".
+- Adding a runtime dependency. A `devDependency` reaches no browser and is an ordinary judgment call.
+- Turning off a compiler flag, or narrowing or turning off a guard, to pass.
+- Adding a file nothing uses yet (**C7**).
+- A new boundary (**E5**), a new unbounded collection (**S7**), a third severity (**U2**).
+- Editing a file of the reference tree rather than deleting it.
+
+## Never
+
+- **Edit captured material to make a test pass.** If the fixture contradicts the code, the code or the understanding
+  is wrong.
+- **Invent data the ranking does not carry** (**D6**).
+- **Fetch anything the repository does not publish.** The page reads only what this repository publishes, from its
+  own origin. No CDN, no analytics, no font host. Chart.js and the Buy Me a Coffee image are vendored for this
+  reason.
+- **Put `public/worlds/` or `test/fixtures/` under an open-source licence.** `LICENSE` is plain MIT and covers the
+  code only, with not a word about the data: GitHub detects a licence by similarity to a template, and a note about
+  scope would change the detected licence to "Other". `NOTICE.md` owns the scope.
+- **Disguise the scraper as a browser** (**R10**).
+- **Comment the obvious** (**C2**).
+- **Leave a computable number in prose** (**V3**).
+
+## Guard register
+
+Every guard that **exists**, and nothing listed before it runs. A guard joins this table in the commit that makes it
+pass. A rule not here is held by reading until a guard for it runs, and a rule marked _(by reading)_ stays out for
+good. **A guard is proved by a sample it must flag and a sample it must not**: the first catches a guard that stopped
+finding its subject, and only the second catches one that finds too much.
+
+| Guard | Holds |
+| --- | --- |
+| `bun run typecheck`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess` | **C16**, **S5**: parameters |
+| `deploy.yml`: the gate before every publish | **W1** on `main` |
+
+**The reference tree's guards** hold `main:AGENTS.md` over the reference tree and are not this file's:
+`test/tools/source-layout.test.ts`, `test/tools/type-agreement.test.ts` and `test/language.test.ts`. Their globs
+reach `src/**` and `test/**`, so a new file under either meets the old rules too until they are narrowed, and
+narrowing them is `[ASK]`.

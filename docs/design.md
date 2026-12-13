@@ -1,9 +1,8 @@
 # MargoStat, rewritten: from the page down to `libs/`
 
-**Status: a draft for the maintainer's review. Its seven open calls were answered on 2026-12-13 (§13). No code is
-written against it yet.** When it is accepted, it becomes
-the architecture the tree is built to. A signature here that the code does not match is then a finding in one of the
-two. This document owns the layers, ports, types, the process and the failure map. The rules that bind the code
+**Status: accepted by the maintainer on 2026-12-13, after its seven calls were answered (§13). No code is written
+against it yet.** It is the architecture the tree is built to: a signature here that the code does not match is a
+finding in one of the two. This document owns the layers, ports, types, the process and the failure map. The rules that bind the code
 belong to `AGENTS.md`, which the rewrite restates (§12). This document cites those rules and does not repeat them.
 
 Drawn 2026-12-13 on `rewrite/2026-12`, branched from `main` @ `3712ecb`. Every figure that describes the old tree or
@@ -54,8 +53,8 @@ What the old tree does that this design does not, measured on `main` @ `3712ecb`
 What carries over unchanged:
 - `SNAPSHOT_SCHEMA` 3, the `.f.json`/`.n.json` pair, `trends.json` (schema 2) and `manifest.json`;
 - every file under `public/worlds/` and `test/fixtures/`;
-- the rules of `AGENTS.md` §7.6 (the ranking), §9.2 (data), §9.6 (dashboard) and §9.9 (budget), and every `[NEVER]`
-  of §5;
+- the rules of `main:AGENTS.md` §7.6 (the ranking), §9.2 (data), §9.6 (dashboard) and §9.9 (budget), and every
+  `[NEVER]` of §5;
 - the user agent `Mozilla/5.0 (margostat scraper)`, 1 request per second by default with 250 ms as the floor, and
   the one runtime dependency, `cheerio`, until §9.4 says otherwise.
 
@@ -67,7 +66,7 @@ What carries over unchanged:
 | T2 | A limit on everything. | Every collection that grows with input states a maximum, from a measurement (§9.3). |
 | T3 | Polite by construction. | The ladder port is the only thing that reaches Margonem; its pause can be lengthened by the server and never shortened. A retry retries one page. |
 | T4 | A deterministic core. | `src/core/` is pure: no clock, no disk, no network, no `async`. A round replays from captured pages with injected faults (429, a truncated file, a page that shifted) — the VOPR idea, at the size of this program. |
-| T5 | Parse, don't validate. | A ranking page and a published file become our types at the edge, in `src/ports/`, once. Unknown is a spelling of its own (`null`), never `0`. |
+| T5 | Parse, don't validate. | A ranking page and a published file become our types once, at the edge: the port hands over the text, and core parses it (§6.2, §8). Unknown is a spelling of its own (`null`), never `0`. |
 | T6 | State changes where they are seen. | A step that changes state is read in its caller, top-down, in the order it runs; what is pulled out into a function is pure. Carmack's inlining. |
 | T7 | Every program is `run`. | A tool is `run(arguments, io) → exit code`; the page is `init(io)` and `start`. Nothing runs on import, nothing is global, so every entry is called from a test. Mat Ryer. |
 | T8 | One render per frame. | A gesture, a fetched file or an address change only marks the view stale; one frame computes and draws once. A tooltip and a drag write straight into the document and recompute nothing (measured in the design README: the levels board took 40 ms a redraw). |
@@ -90,7 +89,7 @@ One page, `index.html`. Two tabs: **Wszystkie światy** and **Świat**. "Świat"
 - **Świat → Poziomy:** every level from 1 to the data's top, the range level by level against the comparison, and
   the named ranges in one table.
 - **Świat → Historia:** today's population chart, activity chart and change table, drawn as today on the two paths of
-  `AGENTS.md` §9.6.
+  `CONTEXT.md` (**Default path**, `AGENTS.md` **C14**).
 
 The author's links go in the top bar on the right. On a phone they move to the footer, as the mockups place them.
 
@@ -110,8 +109,8 @@ It sits above every tab and carries everything that decides what is counted:
 **Decided 2026-12-13 by the maintainer:** the mockups' "active = seen within 30 days" becomes the default of "Ostatnio online", and
 does not stay a constant. This is today's default too (`DEFAULT_MAX_DAYS = 30`, `docs/2026-09-16-activity-default.md`).
 The threshold stays where it is today: it picks the line on the activity chart, and `usableThresholds` still removes
-the thresholds that are wider than the filter (`AGENTS.md` §9.6). One control then means one thing, and the two
-activity scales meet only in `ACTIVITY_THRESHOLDS` (§10 of `AGENTS.md`).
+the thresholds that are wider than the filter (`AGENTS.md` **U11**). One control then means one thing, and the two
+activity scales meet only in `ACTIVITY_THRESHOLDS` (`CONTEXT.md`, **Threshold**).
 
 **The profession checkboxes stay in the bar** (decided 2026-12-13 by the maintainer). `prof` keeps today's name and
 form, so an old link means the same thing in the new page. On the Profesje sub-tab a filter narrowed to fewer
@@ -126,7 +125,7 @@ professions draws fewer series, and the board's title says which professions it 
 
 - **The state lives in the hash.** A tab change keeps the query, so a link carries the whole view.
 - **The world is in the route, not in a `<select>`.** A shared link names its world, and a world name is still
-  validated against `[a-z0-9-]` (`AGENTS.md` §10).
+  validated against `[a-z0-9-]` (`CONTEXT.md`, **World**).
 - **The words are Polish** because a player reads and shares them, like `od`/`do`/`na`/`wobec` in the mockups.
   `prog` keeps its old name, so an old link and a new one agree on it.
 - **An old link is read once, at start, and then the address is rewritten** (call 3). It covers both
@@ -135,7 +134,7 @@ professions draws fewer series, and the board's title says which professions it 
 | Old | New | How |
 |---|---|---|
 | `world` | the route's `<world>`, sub-tab Historia for a `trends.html` link, Profesje otherwise | must name a world the manifest lists |
-| `date` (a snapshot **id**) | `na` = that snapshot's **`startedAt`** day | through the manifest, never read off the id (`AGENTS.md` §9.2) |
+| `date` (a snapshot **id**) | `na` = that snapshot's **`startedAt`** day | through the manifest, never read off the id (`CONTEXT.md`, **Id**) |
 | `minLevel`, `maxLevel` | `od`, `do` | clamped to 1 to the data's top |
 | `maxDays` (`all` or N) | `dni` | |
 | `prog` | `prog` | |
@@ -152,7 +151,7 @@ Today's §9.6 carries over whole, with two severities:
 
 A world whose snapshot on the chosen day is older than the most common day is marked "inny okres" and is left out of
 every sum. A count of new characters is written "około", because a character the previous walk missed reads as new
-(`AGENTS.md` §7.6). There are none before 2026-08-16, because older snapshots carry no `charId`, and the page says so
+(`AGENTS.md` **R6**). There are none before 2026-08-16, because older snapshots carry no `charId`, and the page says so
 rather than showing 0.
 
 ## 4. The data the page reads
@@ -168,7 +167,7 @@ rather than showing 0.
 ### 4.2 What the boards need and nobody publishes
 
 The boards count, for every snapshot and every level, the players in each **activity class**. A class is a disjoint
-bucket of `AGENTS.md` §10, with the two inactive ones folded together:
+bucket (`CONTEXT.md`), with the two inactive ones folded together:
 - `<24h`;
 - `1–7`;
 - `8–30`;
@@ -211,14 +210,14 @@ For scale:
   The alternative was to make I the one all-worlds file. Rejected: it would put 1.46 MB on every first visit, against
   19.5 KB today.
 - Both files carry `schema`, `kind` and `builtAt`. They are folded by `data:rebuild` from the `.f.json` files, and
-  from `.n.json` for new characters, which never leave the build. Only the counts are published (`AGENTS.md` §9.2).
+  from `.n.json` for new characters, which never leave the build. Only the counts are published (`NOTICE.md`).
 - **To check at step 6 (§11): Historia from the world file.** I carries every snapshot by level, profession and
   class. So with a level range, professions and a preset `dni`, Historia's population, activity and profession charts
   and the change table look computable from the world file alone. The filtered path would then drop from 0.46–3.8 MB
   to 32–98 KB, and `.f.json` would be fetched only for a `dni` off the presets. This is not verified. Two things limit
   it: I folds `>30` and never into one class, and the activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`,
   not the inactive buckets. It holds only if a test computes the same rows both ways over every snapshot.
-- **A guard holds the two spellings together** (`AGENTS.md` §9.1). Summed over all levels, `levels.json` gives
+- **A guard holds the two spellings together** (`AGENTS.md` **C14**). Summed over all levels, `levels.json` gives
   `trends.json`'s `act` and `total` number for number, over every snapshot.
 
 ## 5. The page's process
@@ -239,7 +238,7 @@ For scale:
 A gesture becomes an **intent**: `SetRange`, `SetDays`, `SetDay`, `SetBase`, `SetThreshold`, `OpenTab`, `OpenWorld`.
 `applyIntent(state, intent) → state` is pure (core). If the new state needs a file the state does not hold, the
 runtime starts that fetch. It goes through one map from file to promise, which carries over today's rule "one fetch
-per world, from behind the debounce" (`AGENTS.md` §9.6). The view is then marked stale.
+per world, from behind the debounce" (`AGENTS.md` **U12**). The view is then marked stale.
 
 - **Drag and type:** a drag paints only the selection, the fields and the title. The intent is sent after a 150 ms
   rest and on release. Typing is sent after 350 ms. All three figures come from the design README.
@@ -253,11 +252,11 @@ per world, from behind the debounce" (`AGENTS.md` §9.6). The view is then marke
 | fetch of `trends.json` | " | Historia's default path is undrawn; other boards unaffected |
 | fetch of `levels.json` | " | "Wszystkie światy" undrawn |
 | fetch of `worlds/<w>/levels.json` | " | the Świat sub-tabs that read it undrawn; Historia unaffected |
-| one `.f.json` on the filtered path | " | that snapshot gets no point (`AGENTS.md` §9.6) |
+| one `.f.json` on the filtered path | " | that snapshot gets no point (`AGENTS.md` **U7**) |
 | a file that parses but does not match its schema | `PublishedFileFailure` `Shape` | as its fetch failing, with the file named once in the console |
 | an assertion inside a frame | `Caught` | the board being drawn is undrawn; the next frame tries again |
 
-Each caught failure leaves one branded console entry, once, never once per render (`AGENTS.md` §9.6).
+Each caught failure leaves one branded console entry, once, never once per render (`AGENTS.md` **E9**).
 
 ## 6. The scraper's process
 
@@ -273,9 +272,9 @@ Each caught failure leaves one branded console entry, once, never once per rende
 ### 6.2 The walk of one world: `src/runtime/walk.ts`
 
 ```
-for page in 1 … totalPages (≤ MAXIMUM_PAGES):
+for page in 1 … totalPages (≤ PAGES_MAXIMUM):
     text   = ladder.readPage(world, page)            // port: pause, request, Retry-After; one page retried, never the world
-    table  = readLadderPage(text, world, page)        // core: rows, rejected rows with reasons, totalPages
+    table  = parseLadderPage(text, world, page)       // core: rows, rejected rows with reasons, totalPages
     check  table.rejected ≤ 1% of the page            // above it: the markup changed, the world fails
     pages.push(table.rows)
 rows       = stitchPages(pages)                       // core: drop a charId already fetched, keep the first
@@ -287,7 +286,7 @@ store.writeSnapshot(world, id, files)                 // port: atomic, temp file
 This is the walk the old tree runs. What changes is where each step lives. The state changes are read here in order
 (T6), and every step it calls is pure or a port.
 
-`--check` runs the same `readPage` and `readLadderPage` over the first two pages and writes nothing. It is today's
+`--check` runs the same `readPage` and `parseLadderPage` over the first two pages and writes nothing. It is today's
 `scrape:check`.
 
 ### 6.3 `tools/data-rebuild.ts`
@@ -321,7 +320,7 @@ export interface SnapshotStore {
   listSnapshotIds(world: WorldName): Promise<readonly string[] | StoreFailure>;
   readFilterFile(world: WorldName, id: string): Promise<FilterFile | StoreFailure>;
   readNamesFile(world: WorldName, id: string): Promise<NamesFile | StoreFailure>;
-  /** Atomic: a temp file and a rename (`AGENTS.md` §9.2). */
+  /** Atomic: a temp file and a rename (`AGENTS.md` D4). */
   writeText(relativePath: string, text: string): Promise<void | StoreFailure>;
 }
 
@@ -339,7 +338,7 @@ is one of the union's `kind`s, returned and never thrown (T1).
 
 The simulated ladder replays `test/fixtures/` and the pages captured for the simulator (§11). It injects 429 with and
 without `Retry-After`, `Retry-After: 0`, a page that shifted by k rows, and a markup change. The simulated store keeps
-its files in memory and can truncate a write, to test the Ctrl-C case of `AGENTS.md` §9.2.
+its files in memory and can truncate a write, to test the Ctrl-C case of `AGENTS.md` **D4**.
 
 ## 8. Core: pure functions
 
@@ -348,20 +347,20 @@ a value or a failure.
 
 ```ts
 // The ranking
-readLadderPage(text: string, world: WorldName, page: number): LadderTable | LadderPageFailure
+parseLadderPage(text: string, world: WorldName, page: number): LadderTable | LadderPageFailure
 stitchPages(pages: readonly (readonly LadderRow[])[]): { rows: LadderRow[]; overlapRows: number }
 checkPopulation(count: number, previousCount: number | null, threshold: number): PopulationDrop | null
 composeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: FilterFile; names: NamesFile }
 
 // Folding
-summarizeSnapshot(filters: FilterFile): SnapshotSummary                       // trends.json row; unchanged in meaning
+foldSnapshot(filters: FilterFile): SnapshotSummary                            // trends.json row; unchanged in meaning
 foldWorldTrend(snapshots: readonly SnapshotReading[], bytes: number): WorldTrend
 foldLevelClasses(filters: FilterFile): LevelClasses                           // H/I cells of one snapshot
 countNewCharacters(previous: NamesFile, current: NamesFile, filters: FilterFile): LevelProfessionCounts | null  // null: no charId on a side
 
 // The page
-readAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly string[] }
-composeAddress(state: ViewState, manifest: Manifest): string
+parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly string[] }
+encodeAddress(state: ViewState, manifest: Manifest): string
 applyIntent(state: ViewState, intent: Intent): ViewState
 pickSnapshot(days: readonly string[], at: string): number | null             // the last snapshot on or before the day
 pickBase(days: readonly string[], at: number, base: Base): number | null
@@ -379,7 +378,7 @@ example aether 2026-12-13: 8291 active, −308, Wojownik 2209.
 
 ### 9.1 What moves there from `src/lib/`
 
-Each owner keeps its construct and its rule (`AGENTS.md` §9.5 table):
+Each owner keeps its construct and its rule (`AGENTS.md` **C12**):
 - `number-text` (`src/lib/number.ts`);
 - `json-text` (`src/lib/json.ts`);
 - `timestamp` (`src/lib/timestamp.ts`);
@@ -393,8 +392,8 @@ Each owner keeps its construct and its rule (`AGENTS.md` §9.5 table):
 
 - **`errors`:**
   - `Caught`, what a `catch` held, whatever was thrown;
-  - `attempt(call) → T | Caught`, the one broad catch, used only at a boundary (`AGENTS.md` §9.5's exception, made
-    into a function).
+  - `attempt(call) → T | Caught`, the one broad catch, used only at a boundary (`AGENTS.md` **E4**: `main:AGENTS.md`
+    §9.5's one exception, made into a function).
 - **`vocabulary`:** today's `src/shared.ts` without its dates and colours. It holds the professions, the activity
   buckets and classes, and `isNeverOnline`.
 - **`html-text`:** today's parser reads the page with `cheerio`. MargoMeter's text walker could replace it, but only
@@ -405,11 +404,11 @@ Each owner keeps its construct and its rule (`AGENTS.md` §9.5 table):
 
 | Bound | Value | Measured |
 |---|---|---|
-| `MAXIMUM_PAGES` per world | 2000 | 830 pages, the largest walk on record. The largest population on record is 82 922 (gordion, 2026-06-26). |
-| `ROWS_PER_PAGE` | 100 | the ranking's page, `AGENTS.md` §7.6 |
-| `MAXIMUM_LEVEL` | 500 | the highest level in the data is 500 |
-| `MAXIMUM_WORLDS` | 64 | 21 tracked |
-| `MAXIMUM_SNAPSHOTS` per world | 1000 | 23 at most |
+| `PAGES_MAXIMUM` per world | 2000 | 830 pages, the largest walk on record. The largest population on record is 82 922 (gordion, 2026-06-26). |
+| `ROWS_PER_PAGE` | 100 | the ranking's page, `AGENTS.md` **R7** |
+| `LEVEL_MAXIMUM` | 500 | the highest level in the data is 500 |
+| `WORLDS_MAXIMUM` | 64 | 21 tracked |
+| `SNAPSHOTS_MAXIMUM` per world | 1000 | 23 at most |
 
 Past a bound, a walk fails the world, and a rebuild or a page reading fails with the file named. A bound is never a
 silent clamp.
@@ -422,27 +421,27 @@ silent clamp.
 - **Chart.js stays vendored and owns its canvases.**
 - **The look is MargoMeter's**, as `DESIGN.md` will state its tokens. Cards take MargoMeter's quiet border (#232b33,
   1.17:1) and stand apart by surface. Controls keep a border of their own that clears 3:1 on every surface (#646e78).
-  WCAG 1.4.11 asks 3:1 of components, not of containers. Decided 2026-12-13 by the maintainer. The new `AGENTS.md`
-  restates §9.7 to match. The live page on `main` keeps today's §9.7 until the branch replaces it.
+  WCAG 1.4.11 asks 3:1 of components, not of containers. Decided 2026-12-13 by the maintainer. `DESIGN.md` states
+  it. The live page on `main` keeps `main:AGENTS.md` §9.7 until the branch replaces it.
 - **Every Polish string a player reads lives in `src/ui/`**, plus the error copy, the `suspect` reason and the
   profession names, as §9.8 lists them today.
 
 ## 11. Building it, bottom-up
 
 Each step merges into the branch with `bun run check` green. Code that has no consumer yet waits for the step that
-uses it (`AGENTS.md` §7.1).
+uses it (`AGENTS.md` **C7**).
 
 1. `libs/`, moved and extended (§9), with their tests carried over.
-2. `src/core/` ranking: `readLadderPage` against `test/fixtures/` (today's parser is the reference, row for row),
+2. `src/core/` ranking: `parseLadderPage` against `test/fixtures/` (today's parser is the reference, row for row),
    `stitchPages`, `checkPopulation`, `composeSnapshotFiles`.
 3. `src/ports/` ladder and store, real and simulated. The simulator replays a world walk with injected faults.
 4. `src/runtime/walk.ts` and `tools/scrape.ts`. `scrape:check` is green against the live ranking, run once by hand.
-5. Folding: `summarizeSnapshot`, `foldWorldTrend` and `tools/data-rebuild.ts`. They write `manifest.json` and
+5. Folding: `foldSnapshot`, `foldWorldTrend` and `tools/data-rebuild.ts`. They write `manifest.json` and
    `trends.json` byte for byte as today.
 6. The new aggregates (§4.2), once their shape is accepted. Then the guard that ties them to `trends.json`.
 7. Core of the page: address, intents, picking snapshots, counting. Old links are tested in their old form.
 8. `src/ui/` and the page's runtime: the boards, the bar, the tooltips, then Historia on its two paths, with the
-   equivalence test over every snapshot (`AGENTS.md` §9.6).
+   equivalence test over every snapshot (`AGENTS.md` **C14**).
 9. `tools/data-status.ts`, `site:build` and `site:serve`. The workflows switch to the new tasks.
 
 **The branch may replace `main` when:**
@@ -454,15 +453,17 @@ uses it (`AGENTS.md` §7.1).
 
 ## 12. `AGENTS.md` and the companion files
 
-Written after this document is accepted and before step 1. The sections follow MargoMeter's: Authority, Safety,
-Purity, Assertions, Errors, Ports, Naming (with a verb table: `read` for a port, `compose`/`fold`/`count`/`pick` for
-core, `render` for UI, and no `get`), Verification, Git, and a register of guards. MargoStat's own rules carry over
-with their evidence: §5, §7.6, §9.2, §9.6, §9.9.
+Written on 2026-12-13, after this document was accepted and before step 1. `AGENTS.md` follows MargoMeter's
+sections: Authority, Safety, Purity, Assertions, Errors, Ports, Naming, Code, Verification, Git, and a register of
+guards. Its verb table (**N2**) has `read`/`write` for a port; `parse`, `encode`, `fold`, `count`, `pick`, `check`
+and `apply` for core; `render` for UI; and no `get`. The signatures in §6.2, §8 and §9.3 were renamed to match it.
+MargoStat's own rules carry over with their evidence: `main:AGENTS.md` §7.6 became _The ranking_, §9.2 and §9.9
+_Data_, §9.6 _The page_, and §5 _Never_.
 
 The companion files are:
-- `docs/structure.md`;
-- `CONTEXT.md`, the glossary, from §10;
-- `PRODUCT.md`;
+- `docs/structure.md`, the map of the tree;
+- `CONTEXT.md`, the glossary, from `main:AGENTS.md` §10 and the terms of this document;
+- `PRODUCT.md`, what MargoStat is for;
 - `NOTICE.md`, covering Margonem's data, the coffee image and Chart.js;
 - `DESIGN.md`, the tokens.
 
