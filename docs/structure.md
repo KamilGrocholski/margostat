@@ -97,13 +97,14 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
+| `src/core/ladder-bounds.ts` | the ranking's page size, the longest walk and the never-online days, apart from the parser, so the page bundles no `cheerio` |
 | `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
 | `src/core/page-address.ts` | the page's address read into a view state and written back, and an old link translated (design §3.3) |
 | `src/core/page-files.ts` | the files the page reads, the path of each, and which of them a view needs, every world's own among them where a split by profession asks (design §5.1, §4.2) |
 | `src/core/parse-count-series.ts` | the aggregates' columns: series of counts, one per snapshot, nested by a closed set |
 | `src/core/parse-filter-file.ts` | a published filter file read whole, or not at all, and the failure that stops the rebuild |
-| `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
+| `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows |
 | `src/core/parse-level-files.ts` | `levels.json` and `levels/<world>.json` read by the page, and the game's level cap |
 | `src/core/parse-manifest.ts` | `manifest.json` read by the page, its paths only in the form the rebuild writes, and when each snapshot a level file names began |
 | `src/core/parse-names-file.ts` | a published names file read for its count and its `charId`, and never its names |
@@ -129,6 +130,7 @@ What this program does not control, behind an interface (design §7). Asynchrono
 | `src/ports/file-system.ts` | what the disk ports share: their failures, and a text written atomically (**D4**) |
 | `src/ports/ladder.ts` | the ranking: one request for one page, and what can fail about it |
 | `src/ports/published-file.ts` | the published files from the browser: one read for one path, and what can fail about it |
+| `src/ports/page-bundle.ts` | the page's bundle, `bun build` over the browser entry, and where the site is built |
 | `src/ports/public-directory.ts` | `public/` on disk for the rebuild: the worlds and their files read, the aggregates and `levels/` written |
 | `src/ports/simulated-ladder.ts` | the ranking replayed from a script, and pages built from the captured one |
 | `src/ports/simulated-published-file.ts` | the published files from a table, each read counted and held until released, all at once or a round at a time (**U12**) |
@@ -146,6 +148,7 @@ Where the ports and core meet, and where state changes, top-down (design T6).
 | --- | --- |
 | `src/runtime/failure-fates.ts` | what happens next after each failure the scraper can meet (**E7**) |
 | `src/runtime/page-failure-fates.ts` | what happens next after each failure the page can meet (**E7**) |
+| `src/runtime/browser-page.ts` | the page in a browser: its io built from the window, Chart.js read off it, and the page started |
 | `src/runtime/page.ts` | the page: its state, the files it reads once each, and the one frame that draws it (design §5) |
 | `src/runtime/walk.ts` | the walk of one world, page by page, into one snapshot pair (design §6.2) |
 
@@ -179,6 +182,8 @@ Each a `run(arguments, io)` answering an exit code (**E12**).
 | --- | --- |
 | `tools/data-rebuild.ts` | every snapshot pair folded into `manifest.json`, `trends.json` and the level files; a file it cannot read stops it |
 | `tools/scrape.ts` | a round: every world named or tracked, walked in turn, or checked with `--check` |
+| `tools/site-build.ts` | `site:build`: the page's markup, stylesheet and bundle, put together in `dist/site/` |
+| `tools/site-serve.ts` | `site:serve`: `dist/site/` laid over `public/`, served locally |
 
 ## `public/`
 
@@ -206,6 +211,8 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/ui/` | the tests of `src/ui/`, and the guard holding `page.css` to `DESIGN.md`'s tokens and contrast figures |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
 | `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |
+| `test/tools/site-build.test.ts` | the site built for real into a temporary directory, no package in the bundle, and what the build refuses |
+| `test/tools/site-serve.test.ts` | the page laid over the data, a path that leaves them, and the command line |
 | `test/ports/` | the tests of `src/ports/`, against a local server and a temp directory, and read-only over `public/worlds/` |
 
 ## The reference tree

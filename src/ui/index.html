@@ -69,6 +69,10 @@
       <nav class="author" aria-label="Od autora"><a href="https://github.com/KamilGrocholski/chary">Kod źródłowy</a><a href="https://kamilgrocholski.github.io/margometer/">MargoMeter — licznik obrażeń</a><a href="https://www.buymeacoffee.com/KamilGrocholski"><img src="vendor/bmc-button.png" width="145" height="40" alt="Postaw mi kawę (Buy Me a Coffee)" /></a></nav>
     </footer>
     <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
-    <script type="module" src="page.js"></script>
+    <script src="vendor/chart.umd.min.js"></script>
+    <script type="module">
+      import { runBrowserPage } from "./page.js";
+      runBrowserPage(window);
+    </script>
   </body>
 </html>

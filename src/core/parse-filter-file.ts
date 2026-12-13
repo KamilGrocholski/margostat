@@ -10,7 +10,7 @@ import { Caught } from "@/libs/errors.ts";
 import { isJsonRecord, parseJson, type JsonValue } from "@/libs/json-text.ts";
 import { parseIntegerValue } from "@/libs/number-text.ts";
 import { MargoStatToolError, TOOL_FAILURE_CODE } from "@/src/core/margostat-tool-error.ts";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 
 export type FilterFile = {
   readonly count: number;

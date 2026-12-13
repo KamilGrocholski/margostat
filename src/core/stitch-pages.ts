@@ -8,7 +8,7 @@
  */
 
 import { assert } from "@/libs/assert.ts";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 
 export type StitchedPages<Row> = {
   readonly rows: readonly Row[];

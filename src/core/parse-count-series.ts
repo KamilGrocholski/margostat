@@ -7,7 +7,7 @@
 
 import type { JsonValue } from "@/libs/json-text.ts";
 import { parseIntegerValue } from "@/libs/number-text.ts";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 
 /** A series of counts, `length` long. */
 export function parseCountSeries(value: JsonValue | undefined, length: number): readonly number[] | null {

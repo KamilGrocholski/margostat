@@ -1,7 +1,7 @@
 import { afterAll, describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { Caught } from "@/libs/errors.ts";
-import { PAGES_MAXIMUM } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM } from "@/src/core/ladder-bounds.ts";
 import {
   initMargonemLadder,
   LadderRedirectLostPage,

@@ -1,17 +1,16 @@
 import { describe, expect, test } from "bun:test";
 import * as cheerio from "cheerio";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 import {
   LadderMarkupUnreadable,
   LadderPageOverBound,
-  PAGES_MAXIMUM,
   parseCharId,
   parseDaysAgo,
   parseLadderInteger,
   parseLadderPage,
   pickProfession,
   REJECTION,
-  ROWS_PER_PAGE,
   type LadderRow,
   type LadderTable,
   type Rejection,

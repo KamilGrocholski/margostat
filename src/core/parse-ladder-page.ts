@@ -13,6 +13,7 @@ import { assert } from "@/libs/assert.ts";
 import { attempt, Caught } from "@/libs/errors.ts";
 import { parseInteger } from "@/libs/number-text.ts";
 import { PROFESSIONS, type ProfessionId } from "@/libs/vocabulary.ts";
+import { NEVER_ONLINE_DAYS, PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 import { MargoStatToolError, TOOL_FAILURE_CODE } from "@/src/core/margostat-tool-error.ts";
 
 export type LadderRow = {
@@ -68,11 +69,6 @@ export class LadderPageOverBound extends MargoStatToolError {
   }
 }
 
-/** The ranking's page (R7). */
-export const ROWS_PER_PAGE = 100;
-
-// The longest walk on record is 830 pages (design §9.3, measured 2026-12-13).
-export const PAGES_MAXIMUM = 2000;
 
 // "#", "Gracz", "Poziom", "PH", "Ostatnio online", as the ranking printed them on 2026-08-27
 // (test/fixtures/ladder-aether-p1.html).
@@ -82,8 +78,6 @@ const CELLS_PER_ROW_MINIMUM = 5;
 // the ranking's, wherever the page puts it.
 const LADDER_TABLE_SELECTOR = 'table:has(thead:contains("Gracz"):contains("Poziom"):contains("Ostatnio online"))';
 
-// The ranking prints about 20655 days, a date in 1969, for an account never used (CONTEXT.md).
-export const NEVER_ONLINE_DAYS = 10_000;
 
 // The letter the ranking appends to a level ("378t"), read 2026-08-27. The ranking's spelling,
 // so it stands in the reader that reads it (N9).

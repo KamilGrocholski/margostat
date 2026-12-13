@@ -8,7 +8,7 @@
 import { Caught } from "@/libs/errors.ts";
 import { isJsonRecord, parseJson } from "@/libs/json-text.ts";
 import { parseIntegerValue } from "@/libs/number-text.ts";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 
 export type NamesFile = {
   readonly count: number;

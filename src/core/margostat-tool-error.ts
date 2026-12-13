@@ -19,6 +19,7 @@ export const TOOL_FAILURE_CODE = {
   publishedFileUnreadable: "PublishedFileUnreadable",
   walkAbandoned: "WalkAbandoned",
   commandUnreadable: "CommandUnreadable",
+  pageBundleFailed: "PageBundleFailed",
 } as const;
 
 export type ToolFailureCode = (typeof TOOL_FAILURE_CODE)[keyof typeof TOOL_FAILURE_CODE];

@@ -17,6 +17,8 @@ export const FATE = {
   abandonWorld: "abandonWorld",
   /** The rebuild writes nothing and exits 1, naming the file; nothing is substituted. */
   stopRebuild: "stopRebuild",
+  /** The site is not written and the build exits 1, saying what the bundler said. */
+  stopSiteBuild: "stopSiteBuild",
   /** Nothing is run; the round exits 2 after saying what it did not understand. */
   refuseCommand: "refuseCommand",
 } as const;
@@ -38,4 +40,5 @@ export const FAILURE_FATES: Readonly<Record<ToolFailureCode, Fate>> = {
   PublishedFileUnreadable: FATE.stopRebuild,
   WalkAbandoned: FATE.abandonWorld,
   CommandUnreadable: FATE.refuseCommand,
+  PageBundleFailed: FATE.stopSiteBuild,
 };

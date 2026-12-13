@@ -10,7 +10,8 @@ import { assert } from "@/libs/assert.ts";
 import { encodeJson } from "@/libs/json-text.ts";
 import { encodeIsoTime } from "@/libs/timestamp.ts";
 import type { PopulationDrop } from "@/src/core/check-population.ts";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE, type LadderRow } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
+import type { LadderRow } from "@/src/core/parse-ladder-page.ts";
 
 export type SnapshotMeta = {
   readonly world: string;

@@ -8,7 +8,7 @@ import { assert } from "@/libs/assert.ts";
 import { Caught } from "@/libs/errors.ts";
 import { formatInteger, parseInteger } from "@/libs/number-text.ts";
 import { MargoStatToolError, TOOL_FAILURE_CODE } from "@/src/core/margostat-tool-error.ts";
-import { PAGES_MAXIMUM } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM } from "@/src/core/ladder-bounds.ts";
 import { parseRetryAfter } from "@/src/core/parse-retry-after.ts";
 import { isWorldName } from "@/src/core/world-name.ts";
 import type { Clock } from "@/src/ports/clock.ts";

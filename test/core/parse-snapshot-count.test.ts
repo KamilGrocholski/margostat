@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 import { parseSnapshotCount } from "@/src/core/parse-snapshot-count.ts";
 
 describe("parseSnapshotCount", () => {

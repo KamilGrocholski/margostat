@@ -25,6 +25,7 @@ automation, one request per second against a public ranking page. `PRODUCT.md` s
 - **The tasks are `package.json`'s.** Until design §11 step 9 they run the reference tree: `check` (the gate, **W1**),
   `scrape` (every world, or `scrape aether,tempest 2000` for chosen worlds and an interval in milliseconds), `scrape:check`
   (**R9**), `rebuild`, `build`, `serve` and `data:status` (**V3**). Step 9 renames them to **N13**'s form.
+  `site:build` and `site:serve` already have it: they build the new page into `dist/site/` and serve it over `public/`.
 
 ## Authority and required context
 

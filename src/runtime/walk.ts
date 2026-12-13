@@ -13,7 +13,8 @@ import { checkPopulation, type PopulationDrop } from "@/src/core/check-populatio
 import { checkRejectedRows } from "@/src/core/check-rejected-rows.ts";
 import { encodeSnapshotFiles, encodeSnapshotId } from "@/src/core/encode-snapshot-files.ts";
 import { MargoStatToolError, TOOL_FAILURE_CODE } from "@/src/core/margostat-tool-error.ts";
-import { PAGES_MAXIMUM, parseLadderPage, type LadderRow, type LadderTable } from "@/src/core/parse-ladder-page.ts";
+import { PAGES_MAXIMUM } from "@/src/core/ladder-bounds.ts";
+import { parseLadderPage, type LadderRow, type LadderTable } from "@/src/core/parse-ladder-page.ts";
 import { stitchPages } from "@/src/core/stitch-pages.ts";
 import type { Clock } from "@/src/ports/clock.ts";
 import { STREAM, type Console } from "@/src/ports/console.ts";

@@ -8,7 +8,7 @@
 import { load } from "cheerio";
 import { assert } from "@/libs/assert.ts";
 import { formatInteger } from "@/libs/number-text.ts";
-import { ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
+import { ROWS_PER_PAGE } from "@/src/core/ladder-bounds.ts";
 import type { LadderFailure, LadderPort } from "@/src/ports/ladder.ts";
 
 export type LadderRequest = { readonly world: string; readonly page: number };

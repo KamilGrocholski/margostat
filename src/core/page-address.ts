@@ -11,7 +11,7 @@ import { assertDefined } from "@/libs/assert.ts";
 import { parseInteger, parseSignedDecimal } from "@/libs/number-text.ts";
 import { encodeIsoDay, parseIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
 import { ACTIVITY_THRESHOLDS, PROFESSIONS, THRESHOLD_DEFAULT, type ProfessionId, type Threshold } from "@/libs/vocabulary.ts";
-import { NEVER_ONLINE_DAYS } from "@/src/core/parse-ladder-page.ts";
+import { NEVER_ONLINE_DAYS } from "@/src/core/ladder-bounds.ts";
 import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import type { Manifest } from "@/src/core/parse-manifest.ts";
 import {
