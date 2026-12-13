@@ -21,7 +21,8 @@
   },
   "devDependencies": {
     "@happy-dom/global-registrator": "^20.11.12",
-    "@types/bun": "latest"
+    "@types/bun": "latest",
+    "happy-dom": "20.11.12"
   },
   "peerDependencies": {
     "typescript": "^5.0.0"

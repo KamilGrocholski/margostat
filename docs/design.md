@@ -331,7 +331,7 @@ per world, from behind the debounce" (`AGENTS.md` **U12**). The view is then mar
 | fetch of `levels.json` | " | "Wszystkie światy" undrawn |
 | fetch of `levels/<w>.json` | " | the Świat sub-tabs that read it undrawn; Historia unaffected |
 | one `.f.json` on the filtered path | " | that snapshot gets no point (`AGENTS.md` **U7**) |
-| a file that parses but does not match its schema | `PublishedFileFailure` `Shape` | as its fetch failing, with the file named once in the console |
+| a file that does not read as its schema | `PublishedFileMalformed` | as its fetch failing, with the file named once in the console |
 | an assertion inside a frame | `Caught` | the board being drawn is undrawn; the next frame tries again |
 
 Each caught failure leaves one branded console entry, once, never once per render (`AGENTS.md` **E9**).
@@ -419,9 +419,9 @@ export type PublicDirectory = {
   writeFile(fileName: string, text: string): Promise<null | StoreFailed>;
 };
 
-/** The published files, from the browser. Same origin only. */
+/** The published files, from the browser. Same origin only; a path the rebuild does not write is a bug of ours. */
 export interface PublishedFile {
-  readJson(relativeUrl: string): Promise<unknown | PublishedFileFailure>;
+  readText(path: string): Promise<string | PublishedFileFailure>;
 }
 
 export interface Clock { readNowMilliseconds(): number }

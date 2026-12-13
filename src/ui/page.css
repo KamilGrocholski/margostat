@@ -1,0 +1,140 @@
+/*
+ * The page's look. Every value is a token of `:root`, and `:root` holds exactly DESIGN.md's token
+ * tables: test/ui/page-style.test.ts reads both. A hex, a pixel size or a radius anywhere below
+ * `:root` is the Token Rule's bug.
+ */
+
+:root {
+  --surface: #0f161d;
+  --surface-raised: #171e25;
+  --track: #1b232a;
+  --border: #232b33;
+  --border-control: #646e78;
+  --text: #e3e7ea;
+  --text-quiet: #979fa8;
+  --rise: #00d083;
+  --fall: #ff8685;
+  --suspect: #ed9c00;
+  --accent: #6bb5ff;
+  --profession-w: #c2502b;
+  --profession-m: #157cd0;
+  --profession-p: #bb4a7f;
+  --profession-t: #9d6f00;
+  --profession-b: #008e71;
+  --profession-h: #3f8e2b;
+  --font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --text-size: 13px;
+  --text-size-small: 12px;
+  --text-size-title: 16px;
+  --line-height: 1.45;
+  --radius-card: 8px;
+  --radius-control: 3px;
+  --line: 1px;
+  --focus-ring: 2px;
+  --space-xs: 4px;
+  --space-s: 8px;
+  --space-m: 12px;
+  --space-l: 16px;
+  --space-xl: 24px;
+  color-scheme: dark;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--surface);
+  color: var(--text);
+  font-family: var(--font-family);
+  font-size: var(--text-size);
+  line-height: var(--line-height);
+  font-variant-numeric: tabular-nums;
+}
+
+:where(input, select, button, a, [tabindex]):focus-visible {
+  outline: var(--focus-ring) solid var(--accent);
+  outline-offset: var(--focus-ring);
+}
+
+:where(input, select, button) {
+  font: inherit;
+  color: var(--text);
+  background: var(--track);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-control);
+  padding: var(--space-xs) var(--space-s);
+}
+
+button {
+  cursor: pointer;
+}
+
+a {
+  color: var(--accent);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-l);
+  padding: var(--space-m) var(--space-xl);
+  border-bottom: var(--line) solid var(--border);
+}
+
+.brand {
+  font-size: var(--text-size-title);
+}
+
+.tabs,
+.sections {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.sections {
+  padding: var(--space-m) var(--space-xl) 0;
+}
+
+.tabs [aria-pressed="true"],
+.sections [aria-pressed="true"] {
+  background: var(--surface-raised);
+  border-color: var(--accent);
+}
+
+.field {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--text-quiet);
+}
+
+.board {
+  margin: var(--space-l) var(--space-xl) var(--space-xl);
+  padding: var(--space-m);
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+.board h1 {
+  margin: 0 0 var(--space-s);
+  font-size: var(--text-size-title);
+}
+
+.quiet {
+  color: var(--text-quiet);
+}
+
+/* A board that could not be drawn: a short marker in its place, never a banner (U2, U4). */
+.undrawn {
+  margin: 0;
+  padding: var(--space-s) var(--space-m);
+  border: var(--line) dashed var(--border-control);
+  border-radius: var(--radius-control);
+  color: var(--text-quiet);
+}

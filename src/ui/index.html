@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#0f161d" />
+    <title>MargoStat — gracze Margonem w czasie</title>
+    <link rel="stylesheet" href="page.css" />
+  </head>
+  <body>
+    <header class="top">
+      <strong class="brand">MargoStat</strong>
+      <nav class="tabs" aria-label="Widok">
+        <button type="button" id="tabAllWorlds" aria-pressed="true">Wszystkie światy</button>
+        <label class="field">Świat <select id="worldSelect"></select></label>
+      </nav>
+    </header>
+    <nav class="sections" id="sections" aria-label="Część świata" hidden>
+      <button type="button" data-section="profesje" aria-pressed="false">Profesje</button>
+      <button type="button" data-section="poziomy" aria-pressed="false">Poziomy</button>
+      <button type="button" data-section="historia" aria-pressed="false">Historia</button>
+    </nav>
+    <main class="board" id="board" aria-live="polite">
+      <p class="quiet">Ładowanie…</p>
+    </main>
+    <script type="module" src="page.js"></script>
+  </body>
+</html>

@@ -112,12 +112,39 @@ guard of step 8 measures it again over the stylesheet.
 The system font stack at 13 px, as MargoMeter. The boards also spell 11, 12, 16 and 26 px. Each becomes a token with
 its first use in `src/ui/`, named for its role, and not before (`AGENTS.md` **C7**).
 
+| Token | Value | Use |
+| --- | --- | --- |
+| `--font-family` | `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Everything. |
+| `--text-size` | `13px` | Body text, figures, controls. |
+| `--text-size-small` | `12px` | Labels over a field, notes under a board. |
+| `--text-size-title` | `16px` | A board's heading. |
+| `--line-height` | `1.45` | Everything. |
+
 Figures use tabular numerals, so a column of counts lines up digit by digit.
 
 ## Shape
 
 - A card's radius is 8 px, and anything inside one is 3 px.
 - No shadows. A surface stands apart by its colour and its border.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--radius-card` | `8px` | A card, the sticky bar. |
+| `--radius-control` | `3px` | Anything inside a card: a field, a button, a marker. |
+| `--line` | `1px` | Every border. |
+| `--focus-ring` | `2px` | The focus outline, and its offset. |
+
+## Spacing
+
+Five steps, so a gap is chosen rather than measured by eye.
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--space-xs` | `4px` | Inside a control. |
+| `--space-s` | `8px` | Between controls. |
+| `--space-m` | `12px` | Inside a card. |
+| `--space-l` | `16px` | Between cards. |
+| `--space-xl` | `24px` | Around the page. |
 
 ## Components
 

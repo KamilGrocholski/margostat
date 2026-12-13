@@ -598,6 +598,7 @@ finding its subject, and only the second catches one that finds too much.
 | --- | --- |
 | `bun run typecheck`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess` | **C16**, **S5**: parameters |
 | `deploy.yml`: the gate before every publish | **W1** on `main` |
+| `test/ui/page-style.test.ts` | `DESIGN.md`'s Token Rule over `src/ui/`, its `:root` equal to the token tables, its contrast figures measured |
 
 **The reference tree's guards** hold `main:AGENTS.md` over the reference tree and are not this file's:
 `test/tools/source-layout.test.ts` and `test/tools/type-agreement.test.ts`. `source-layout` reaches only the

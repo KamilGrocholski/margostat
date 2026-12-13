@@ -92,8 +92,10 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
+| `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
 | `src/core/page-address.ts` | the page's address read into a view state and written back, and an old link translated (design §3.3) |
+| `src/core/page-files.ts` | the files the page reads, the path of each, and which of them a view needs (design §5.1) |
 | `src/core/parse-count-series.ts` | the aggregates' columns: series of counts, one per snapshot, nested by a closed set |
 | `src/core/parse-filter-file.ts` | a published filter file read whole, or not at all, and the failure that stops the rebuild |
 | `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
@@ -121,8 +123,10 @@ What this program does not control, behind an interface (design §7). Asynchrono
 | `src/ports/console.ts` | the terminal, as a port; the real one is built in a tool's `import.meta.main` |
 | `src/ports/file-system.ts` | what the disk ports share: their failures, and a text written atomically (**D4**) |
 | `src/ports/ladder.ts` | the ranking: one request for one page, and what can fail about it |
+| `src/ports/published-file.ts` | the published files from the browser: one read for one path, and what can fail about it |
 | `src/ports/public-directory.ts` | `public/` on disk for the rebuild: the worlds and their files read, the aggregates and `levels/` written |
 | `src/ports/simulated-ladder.ts` | the ranking replayed from a script, and pages built from the captured one |
+| `src/ports/simulated-published-file.ts` | the published files from a table, each read counted and held until released (**U12**) |
 | `src/ports/simulated-snapshot-store.ts` | `public/worlds/` in memory, with a write that can be cut off (**D4**) |
 | `src/ports/simulated-time.ts` | a clock and a timer that move together and never sleep |
 | `src/ports/settle.ts` | the asynchronous twin of `attempt`, the other broad catch (**E4**) |
@@ -136,7 +140,22 @@ Where the ports and core meet, and where state changes, top-down (design T6).
 | Path | For |
 | --- | --- |
 | `src/runtime/failure-fates.ts` | what happens next after each failure the scraper can meet (**E7**) |
+| `src/runtime/page-failure-fates.ts` | what happens next after each failure the page can meet (**E7**) |
+| `src/runtime/page.ts` | the page: its state, the files it reads once each, and the one frame that draws it (design §5) |
 | `src/runtime/walk.ts` | the walk of one world, page by page, into one snapshot pair (design §6.2) |
+
+## `src/ui/`
+
+The document and nothing else: it writes what core counted and reads a gesture back (design §10). It asserts nothing
+(**A9**), and every Polish string a player reads is here (**L2**).
+
+| Path | For |
+| --- | --- |
+| `src/ui/board-status.ts` | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
+| `src/ui/document.ts` | the only module that touches the document: it writes the boards and the tabs and reads a gesture as an intent |
+| `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
+| `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |
+| `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 
 ## `tools/`
 
@@ -169,7 +188,8 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/libs/` | the tests of `libs/`, one file per module |
 | `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
 | `test/core/published-world.ts` | one world's published snapshots folded as the rebuild folds them, for the tests that need real level files |
-| `test/runtime/` | the tests of `src/runtime/`, a walk replayed over the simulated ladder and store |
+| `test/runtime/` | the tests of `src/runtime/`: a walk replayed over the simulated ladder and store, the page driven over `happy-dom` |
+| `test/ui/` | the tests of `src/ui/`, and the guard holding `page.css` to `DESIGN.md`'s tokens and contrast figures |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
 | `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |
 | `test/ports/` | the tests of `src/ports/`, against a local server and a temp directory, and read-only over `public/worlds/` |
