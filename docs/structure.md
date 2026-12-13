@@ -89,6 +89,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/encode-manifest.ts` | `manifest.json`'s text: every world's snapshots, ordered by when each walk began |
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3, and their file names read back (**D7**) |
 | `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, the sums over the common day, and each world as an index over time, from `levels.json` or every world's own file |
+| `src/core/fold-world-levels.ts` | "Świat → Poziomy": the range level by level against the comparison and the first snapshot, the professions of the range or of one level, every named range counted, and Otchłań's opponents |
 | `src/core/fold-world-professions.ts` | "Świat → Profesje": each profession's count, change and share against the comparison, the shares over time, and the new characters since the previous snapshot, from `levels/<world>.json` |
 | `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
 | `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
@@ -165,6 +166,7 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
+| `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, the level table by count or by change, and every named range in one table; the board's own focus, cells and Otchłań level |
 | `src/ui/world-professions-board.ts` | "Świat → Profesje" drawn: the table of gains and losses, the share chart and the new characters |
 
 ## `tools/`

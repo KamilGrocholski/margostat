@@ -89,11 +89,12 @@ function composeTableMarkup(reading: Readonly<WorldProfessionsReading>, view: Re
     ? composeMarkup`<p class="small suspect">Na tych poziomach liczy się tylko ${formatCount(sixCount)} postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
   return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><div class="table-scroll"><table class="ranking"><thead><tr><th>Profesja</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Udział</th><th class="number">Udział, zmiana</th></tr></thead><tbody>${rows.map(
-    ({ id, name, share }) => composeRowMarkup(name, PROFESSION_LETTER[id], share),
+    ({ id, name, share }) => composeShareRowMarkup(name, PROFESSION_LETTER[id], share),
   )}</tbody></table></div>${smallNote}</section>`;
 }
 
-function composeRowMarkup(name: string, letter: string, share: Readonly<ProfessionShare>): Markup {
+/** One profession's row: its count, change, share and change of share, toned as written. */
+export function composeShareRowMarkup(name: string, letter: string, share: Readonly<ProfessionShare>): Markup {
   const change = share.baseCount === null ? null : share.count - share.baseCount;
   const changeText = change === null ? "—" : `${change > 0 ? "▲ " : change < 0 ? "▼ " : ""}${formatSignedCount(change)}`;
   const points = share.sharePoints;

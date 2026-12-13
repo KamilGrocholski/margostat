@@ -10,9 +10,12 @@ import { formatInteger, parseInteger } from "@/libs/number-text.ts";
 import { parseIsoDay } from "@/libs/timestamp.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import { INTENT, type Intent } from "@/src/core/apply-intent.ts";
+import { ABYSS_LEVEL_MINIMUM } from "@/src/core/fold-world-levels.ts";
 import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/src/core/page-address.ts";
+import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
+import { LEVEL_CELLS, LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
 import {
   composeRangeTitle,
   composeSelection,
@@ -60,6 +63,8 @@ export type GestureListeners = {
   onRestore(): void;
   /** The histogram pressed, dragged across or let go, at a level of a board whose top is `top`. */
   onDrag(phase: DragPhase, level: number, top: number): void;
+  /** A gesture on Poziomy that changes what the board keeps of its own, not the view. */
+  onLevelsBoard(intent: LevelsBoardIntent): void;
   onCaught(caught: Caught): void;
 };
 
@@ -296,6 +301,38 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       }
       return;
     }
+    // A named range on the board: an open one runs to the board's top
+    const rangeButton = target.closest("[data-range-from]");
+    if (rangeButton !== null) {
+      const from = parseInteger(rangeButton.getAttribute("data-range-from") ?? "");
+      const toText = rangeButton.getAttribute("data-range-to") ?? "";
+      const levels = readLevelPicker(document);
+      if (from === null) {
+        return;
+      }
+      if (levels === null) {
+        return;
+      }
+      const to = toText === "" ? levels.top : parseInteger(toText);
+      if (to !== null) {
+        listeners.onIntent({ kind: INTENT.setRange, from, to, top: levels.top });
+      }
+      return;
+    }
+    const focusText = target.closest("[data-level-focus]")?.getAttribute("data-level-focus");
+    if (focusText !== undefined) {
+      if (focusText === null) {
+        return;
+      }
+      listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.focus, level: focusText === "" ? null : parseInteger(focusText) });
+      return;
+    }
+    const cellsText = target.closest("[data-level-cells]")?.getAttribute("data-level-cells");
+    const cells = Object.values(LEVEL_CELLS).find((value) => value === cellsText);
+    if (cells !== undefined) {
+      listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.cells, cells });
+      return;
+    }
     const sectionText = target.closest("[data-section]")?.getAttribute("data-section");
     const section = Object.values(SECTION).find((value) => value === sectionText);
     if (section !== undefined) {
@@ -310,6 +347,16 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       return;
     }
     if (target instanceof window.HTMLInputElement) {
+      // "Otchłań"'s level, cut to where "Otchłań" lets anybody in; what reads as nothing draws the board again
+      if (target.hasAttribute("data-abyss")) {
+        const level = parseInteger(target.value.trim());
+        if (level === null) {
+          listeners.onRestore();
+        } else {
+          listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.abyss, level: Math.max(ABYSS_LEVEL_MINIMUM, Math.min(LEVEL_MAXIMUM, level)) });
+        }
+        return;
+      }
       // A field left or confirmed: what it holds now, or the view drawn again over what reads as nothing
       if (target.type === "checkbox") {
         const ids = PROFESSIONS.map(({ id }) => id).filter((id) => {
@@ -395,7 +442,11 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       return;
     }
     if (target instanceof window.HTMLInputElement) {
-      if (target.type !== "checkbox") {
+      if (target.type === "checkbox") {
+        return;
+      }
+      // "Otchłań"'s level applies when the field is left, as the mockup's does
+      if (!target.hasAttribute("data-abyss")) {
         listeners.onTyping(readTypedIntent(document, target, false));
       }
     }

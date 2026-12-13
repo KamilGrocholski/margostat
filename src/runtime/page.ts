@@ -11,6 +11,7 @@ import { attempt, Caught } from "@/libs/errors.ts";
 import { applyIntent, INTENT, type Intent } from "@/src/core/apply-intent.ts";
 import { foldAllWorldsBoard } from "@/src/core/fold-all-worlds.ts";
 import { foldAllWorldsLevelBar, foldSnapshotDays, foldWorldLevelBar } from "@/src/core/fold-level-bar.ts";
+import { foldWorldLevelsBoard } from "@/src/core/fold-world-levels.ts";
 import { foldWorldProfessionsBoard } from "@/src/core/fold-world-professions.ts";
 import type { WorldLevels } from "@/src/core/fold-levels.ts";
 import { MargoStatError, PAGE_FAILURE_CODE } from "@/src/core/margostat-error.ts";
@@ -43,6 +44,14 @@ import {
 } from "@/src/ui/document.ts";
 import type { Markup } from "@/src/ui/markup.ts";
 import { composeBar, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
+import {
+  applyLevelsBoardIntent,
+  composeWorldLevelsMarkup,
+  LEVELS_BOARD_STATE_DEFAULT,
+  NAMED_RANGES_ASKED,
+  type LevelsBoardIntent,
+  type LevelsBoardState,
+} from "@/src/ui/world-levels-board.ts";
 import { composeWorldProfessionsMarkup } from "@/src/ui/world-professions-board.ts";
 
 export type PageAddress = { readonly hash: string; readonly search: string };
@@ -109,6 +118,8 @@ export type Page = {
   typingTimer: number | null;
   drag: Drag | null;
   dragTimer: number | null;
+  /** What Poziomy keeps of its own: the focused level, the table's cells, "Otchłań"'s level. */
+  levelsBoard: LevelsBoardState;
   /** One console entry per kind of failure and file, never one per frame (AGENTS.md E9). */
   readonly reported: Set<string>;
 };
@@ -129,6 +140,7 @@ export function initPage(io: PageIo): Page {
     typingTimer: null,
     drag: null,
     dragTimer: null,
+    levelsBoard: LEVELS_BOARD_STATE_DEFAULT,
     reported: new Set(),
   };
 }
@@ -148,6 +160,7 @@ export function startPage(page: Page): null | PageMarkupIncomplete {
     onTyping: (intent) => onTyping(page, intent),
     onRestore: () => onRestore(page),
     onDrag: (phase, level, top) => onDrag(page, phase, level, top),
+    onLevelsBoard: (intent) => onLevelsBoard(page, intent),
     onCaught: (caught) => reportCaught(page, "gesture", caught),
   });
   page.io.listenAddress(() => onAddressChange(page));
@@ -184,6 +197,11 @@ function onIntent(page: Page, intent: Readonly<Intent>): void {
   const view = applyIntent(page.view, intent);
   readFiles(page, composeNeededFiles(view, composeSplitWorlds(page)));
   page.view = view;
+  markStale(page);
+}
+
+function onLevelsBoard(page: Page, intent: Readonly<LevelsBoardIntent>): void {
+  page.levelsBoard = applyLevelsBoardIntent(page.levelsBoard, intent);
   markStale(page);
 }
 
@@ -463,6 +481,10 @@ function onFrame(page: Page): void {
     assert(file.value.world === boardFile.world, "and holds its world");
     if (page.view.section === SECTION.professions) {
       return composeWorldProfessionsMarkup(foldWorldProfessionsBoard(manifest.value, file.value.levels, boardFile.world, page.view), page.view);
+    }
+    if (page.view.section === SECTION.levels) {
+      const levelsBoard = foldWorldLevelsBoard(manifest.value, file.value.levels, boardFile.world, page.view, page.levelsBoard.focus, NAMED_RANGES_ASKED);
+      return composeWorldLevelsMarkup(levelsBoard, page.view, page.levelsBoard);
     }
     return composeBoardHeadingMarkup(page.view);
   });

@@ -153,7 +153,7 @@ export function foldAllWorldsLevelBar(manifest: Readonly<Manifest>, worlds: Read
 }
 
 /** The highest of the levels a file holds, and level 1 where it holds none. */
-function calculateTop(levels: readonly number[]): number {
+export function calculateTop(levels: readonly number[]): number {
   const top = Math.max(1, ...levels);
   assert(top <= LEVEL_MAXIMUM, "a level file holds no level past the game's cap");
   return top;

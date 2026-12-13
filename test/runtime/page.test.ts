@@ -186,7 +186,7 @@ describe("an address and an old link", () => {
     startPage(harness.page);
     await harness.settle();
     expect(harness.writes).toEqual([]);
-    expect(boardText(harness)).toBe("brutal · Poziomy");
+    expect(boardHeading(harness)).toBe("brutal · Poziomy");
   });
 });
 
@@ -197,7 +197,7 @@ describe("an address changed by hand", () => {
     await harness.settle();
     harness.changeAddress("#swiat/perkun/poziomy?dni=7");
     await harness.settle();
-    expect(boardText(harness)).toBe("perkun · Poziomy");
+    expect(boardHeading(harness)).toBe("perkun · Poziomy");
     expect(harness.page.view.days).toBe(7);
     expect(harness.files.readsByPath.get("levels/perkun.json")).toBe(1);
     expect(harness.writes).toEqual(["#wszystkie"]);
@@ -379,7 +379,7 @@ describe("the sticky bar", () => {
     const brutalDays = new Set(JSON.parse(published.get("manifest.json")!).worlds.find(({ name }: { name: string }) => name === "brutal").files.map(({ startedAt }: { startedAt: string }) => startedAt.slice(0, 10)));
     expect(select(harness, "daySelect").options.length).toBe(brutalDays.size);
     expect(select(harness, "daySelect").value).toBe("2026-12-13");
-    expect([...harness.window.document.querySelectorAll("[data-profession]")].every((box) => (box as unknown as HTMLInputElement).checked)).toBe(true);
+    expect([...harness.window.document.querySelectorAll("#professions [data-profession]")].every((box) => (box as unknown as HTMLInputElement).checked)).toBe(true);
     expect((element(harness, "#droppedLine") as unknown as HTMLElement).hidden).toBe(true);
   });
 
@@ -669,5 +669,83 @@ describe("a world's professions", () => {
     expect(boardHeading(harness)).toBe("brutal · Profesje");
     expect(boardText(harness)).toContain("Profesje świata liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
     expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
+  });
+});
+
+describe("a world's levels", () => {
+  const click = (harness: Harness, selector: string) => (element(harness, selector) as unknown as HTMLElement).click();
+
+  test("are counted from the world's own file alone, and trends.json agrees with the range", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("brutal · Poziomy");
+    const trend = JSON.parse(published.get("trends.json")!).worlds.brutal;
+    const last = trend.id.length - 1;
+    const counted = [0, 1, 2].reduce((sum: number, bucket: number) => sum + trend.act[bucket][last], 0);
+    const foot = [...harness.window.document.querySelectorAll("#board .level-row")].reduce(
+      (sum, row) => sum + Number(row.querySelectorAll("td")[1]!.textContent!.replace(/ /g, "")),
+      0,
+    );
+    expect(foot).toBe(counted);
+    expect(harness.window.document.querySelectorAll("#board .level-bar").length).toBeGreaterThan(100);
+    expect([...harness.files.readsByPath.keys()]).toEqual(["manifest.json", "trends.json", "levels/brutal.json"]);
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("a named range pressed sets the range of the whole page, and the address says it", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    click(harness, '#board .chip[data-range-from="22"][data-range-to="61"]');
+    await harness.settle();
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=22&do=61");
+    expect(element(harness, '#board .chip[data-range-from="22"]').getAttribute("aria-pressed")).toBe("true");
+    expect(harness.window.document.querySelectorAll("#board .level-bar")).toHaveLength(40);
+    expect((element(harness, "#levelFrom") as unknown as HTMLInputElement).value).toBe("22");
+  });
+
+  test("an open range runs to the board's top", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    const top = element(harness, "#levelPicker").getAttribute("data-top")!;
+    click(harness, '#board .chip[data-range-from="287"]');
+    await harness.settle();
+    expect(harness.address.hash).toBe(`#swiat/brutal/poziomy?od=287&do=${top}`);
+  });
+
+  test("a level pressed shows its professions, and pressed again lets go; the cells switch to changes", async () => {
+    const harness = openPage("#swiat/brutal/poziomy?od=60&do=70");
+    startPage(harness.page);
+    await harness.settle();
+    click(harness, '#board .level-bar[data-level-focus="64"]');
+    await harness.settle();
+    expect(boardText(harness)).toContain("Profesje: poziom 64");
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=60&do=70");
+    click(harness, '#board .level-bar[data-level-focus="64"]');
+    await harness.settle();
+    expect(boardText(harness)).toContain("Profesje: przedział 60–70");
+    click(harness, '#board [data-level-cells="change"]');
+    await harness.settle();
+    expect(element(harness, '#board [data-level-cells="change"]').getAttribute("aria-pressed")).toBe("true");
+    expect(boardText(harness)).toContain("Zmiana liczby graczy od");
+  });
+
+  test("Otchłań's level, typed and left, is cut to its minimum, and its chip sets the range", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    const field = element(harness, "#board input[data-abyss]") as unknown as HTMLInputElement;
+    field.value = "12";
+    field.dispatchEvent(new harness.window.Event("input", { bubbles: true }) as unknown as Event);
+    expect(harness.timers.size).toBe(0);
+    field.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
+    await harness.settle();
+    expect((element(harness, "#board input[data-abyss]") as unknown as HTMLInputElement).value).toBe("40");
+    click(harness, "#board [data-abyss-range]");
+    await harness.settle();
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=40&do=45");
+    expect(harness.errors).toEqual([]);
   });
 });
