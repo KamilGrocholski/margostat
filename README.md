@@ -229,7 +229,7 @@ test/
 public/              # what lands on GitHub Pages
   index.html         # the whole world view (markup + styles)
   app.js             # GENERATED from web/ by `bun run build`; gitignored
-  vendor/            # Chart.js 4.4.7 (local, no CDN)
+  vendor/            # Chart.js 4.4.7 and the coffee button (local, no CDN)
   trends.html        # a redirect to index.html (old links)
   manifest.json      # the snapshot index
   trends.json        # the folded history of every world
@@ -256,7 +256,8 @@ what you have rights to, and the ranking database belongs to the publisher of Ma
 |---|---|
 | `src/`, `web/`, `test/*.ts`, `public/*.html`, `docs/` | MIT — [`LICENSE`](LICENSE) |
 | `public/worlds/`, `manifest.json`, `trends.json`, `test/fixtures/` | **not open source** |
-| `public/vendor/` (Chart.js 4.4.7) | MIT — [`public/vendor/LICENSE.chartjs`](public/vendor/LICENSE.chartjs) |
+| `public/vendor/chart.umd.min.js` (Chart.js 4.4.7) | MIT — [`public/vendor/LICENSE.chartjs`](public/vendor/LICENSE.chartjs) |
+| `public/vendor/bmc-button.png` | Buy Me a Coffee's own button image, not ours and not MIT; vendored so the page fetches nothing from a CDN |
 
 Forking gets you the code. **The right to redistribute the data does not travel with the
 fork** — the ranking data is subject to Margonem's terms of service (`XIX.2` limits use to

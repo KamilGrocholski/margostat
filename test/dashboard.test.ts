@@ -283,11 +283,19 @@ describe("app.js agrees with index.html", () => {
     // What matters is the absence of external resources, not the absence of the word
     // "cdn" — a CDN address may appear in a comment explaining how to update.
     for (const markup of [html, trendsHtml]) {
-      const external = [...markup.matchAll(/<(?:script|link)[^>]*\s(?:src|href)="([^"]+)"/g)]
+      const external = [...markup.matchAll(/<(?:script|link|img)[^>]*\s(?:src|href)="([^"]+)"/g)]
         .map((match) => match[1]!)
         .filter((url) => /^(https?:)?\/\//.test(url));
       expect(external).toEqual([]);
     }
+  });
+
+  test("the author's links point where they should, and the button is served from here", async () => {
+    expect(html).toContain('href="https://github.com/KamilGrocholski/chary"');
+    expect(html).toContain('href="https://www.buymeacoffee.com/KamilGrocholski"');
+    expect(html).toContain('href="https://kamilgrocholski.github.io/margometer/"');
+    expect(html).toContain('src="vendor/bmc-button.png"');
+    expect(await Bun.file(path.join(PUBLIC_DIR, "vendor/bmc-button.png")).exists()).toBe(true);
   });
 
   test("the view does not reach for the nicknames", () => {
