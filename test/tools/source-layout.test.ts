@@ -9,8 +9,13 @@ import { stripComments } from "@/test/source-text.ts";
 // literals first: a docblock explaining why `new Error` is forbidden has to be able to
 // spell it, and so does the assertion in this file.
 
-/** The sources of this repository. Data, fixtures and the vendored library are not ours. */
-const SOURCE_GLOBS = ["src/**/*.ts", "web/**/*.ts", "test/**/*.ts"];
+/**
+ * The reference tree of `rewrite/2026-12`, which `main:AGENTS.md` binds. The new tree (`libs/`,
+ * `src/core/`, `test/core/`, `test/libs/`) answers to the branch's AGENTS.md instead, whose base
+ * files stand elsewhere; narrowed with the maintainer's agreement of 2026-12-13. Data, fixtures
+ * and the vendored library are not ours.
+ */
+const SOURCE_GLOBS = ["src/*.ts", "src/lib/*.ts", "web/**/*.ts", "test/*.ts", "test/tools/*.ts"];
 
 const sources = new Map<string, string>();
 for (const pattern of SOURCE_GLOBS) {

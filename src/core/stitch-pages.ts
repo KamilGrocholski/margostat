@@ -8,6 +8,7 @@
  */
 
 import { assert } from "@/libs/assert.ts";
+import { PAGES_MAXIMUM, ROWS_PER_PAGE } from "@/src/core/parse-ladder-page.ts";
 
 export type StitchedPages<Row> = {
   readonly rows: readonly Row[];
@@ -15,11 +16,6 @@ export type StitchedPages<Row> = {
   /** Seams at which the list was caught moving: a lower bound on the movement, not a count of what was lost. */
   readonly shiftedBoundaries: number;
 };
-
-export const ROWS_PER_PAGE = 100;
-
-// The longest walk on record is 830 pages (design §9.3, measured 2026-12-13).
-export const PAGES_MAXIMUM = 2000;
 
 export function stitchPages<Row extends { readonly charId: number }>(
   pages: readonly (readonly Row[])[],

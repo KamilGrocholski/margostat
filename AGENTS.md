@@ -20,7 +20,7 @@ automation, one request per second against a public ranking page. `PRODUCT.md` s
   project is **MargoStat**, the repository `chary`, the npm id `margostat` (npm forbids capitals). None of the three
   disagreements is a mistake.
 - **Data source:** `https://www.margonem.pl/ladder/<world>?page=N`.
-- **Bun and TypeScript throughout.** One runtime dependency, `cheerio`, until design §9.2 decides the parser; one
+- **Bun and TypeScript throughout.** One runtime dependency, `cheerio`, kept by design §9.2; one
   vendored library, Chart.js. `bun build` ships inside Bun and is not a dependency.
 - **The tasks are `package.json`'s.** Until design §11 step 9 they run the reference tree: `check` (the gate, **W1**),
   `scrape` (every world, or `scrape aether,tempest 2000` for chosen worlds and an interval in milliseconds), `scrape:check`
@@ -598,8 +598,9 @@ finding its subject, and only the second catches one that finds too much.
 | `deploy.yml`: the gate before every publish | **W1** on `main` |
 
 **The reference tree's guards** hold `main:AGENTS.md` over the reference tree and are not this file's:
-`test/tools/source-layout.test.ts` and `test/tools/type-agreement.test.ts`. `source-layout` reaches `src/**` and
-`test/**`, so a new file there meets the old rules too. The maintainer agreed on 2026-12-13 to narrow it to the
-reference tree, in the commit whose new file it first flags. `test/language.test.ts` holds the same boundary as
+`test/tools/source-layout.test.ts` and `test/tools/type-agreement.test.ts`. `source-layout` reaches only the
+reference tree (`src/*.ts`, `src/lib/`, `web/`, `test/*.ts`, `test/tools/`), narrowed with the maintainer's agreement
+of 2026-12-13 when `src/core/margostat-tool-error.ts` was the first new file it flagged. Its rules over the new tree
+are held by reading until a guard of this file's runs. `test/language.test.ts` holds the same boundary as
 **L1**–**L2** and reaches `src/**/*.ts`, `web/*.ts` and `test/*.ts`: that takes in `src/core/`, but not `libs/` or the
 new test directories.

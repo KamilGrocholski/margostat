@@ -68,6 +68,9 @@ The bottom layer: it knows nothing of the ranking, the scraper or the document (
 | Path | For |
 | --- | --- |
 | `libs/assert.ts` | `assert` and `assertDefined`, and `AssertionFailure` outside both error hierarchies |
+| `libs/errors.ts` | `Caught` and `attempt`, the one broad catch (**E4**) |
+| `libs/number-text.ts` | numbers read out of text, and what `Number()` invents (**C12**) |
+| `libs/vocabulary.ts` | the closed sets the data is counted in: the professions |
 
 ## `src/core/`
 
@@ -75,7 +78,9 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 
 | Path | For |
 | --- | --- |
-| `src/core/stitch-pages.ts` | the pages of one walk stitched into one list, and the page and walk bounds |
+| `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
+| `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
+| `src/core/stitch-pages.ts` | the pages of one walk stitched into one list |
 
 ## `public/`
 

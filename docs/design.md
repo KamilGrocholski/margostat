@@ -56,7 +56,7 @@ What carries over unchanged:
 - the rules of `main:AGENTS.md` §7.6 (the ranking), §9.2 (data), §9.6 (dashboard) and §9.9 (budget), and every
   `[NEVER]` of §5;
 - the user agent `Mozilla/5.0 (margostat scraper)`, 1 request per second by default with 250 ms as the floor, and
-  the one runtime dependency, `cheerio`, until §9.4 says otherwise.
+  the one runtime dependency, `cheerio`, which §9.2 keeps.
 
 ## 2. Principles
 
@@ -274,7 +274,7 @@ Each caught failure leaves one branded console entry, once, never once per rende
 ```
 for page in 1 … totalPages (≤ PAGES_MAXIMUM):
     text   = ladder.readPage(world, page)            // port: pause, request, Retry-After; one page retried, never the world
-    table  = parseLadderPage(text, world, page)       // core: rows, rejected rows with reasons, totalPages
+    table  = parseLadderPage(text)                    // core: rows, rejected rows with reasons, totalPages
     check  table.rejected ≤ 1% of the page            // above it: the markup changed, the world fails
     pages.push(table.rows)
 rows       = stitchPages(pages)                       // core: drop a charId already fetched, keep the first
@@ -347,7 +347,7 @@ a value or a failure.
 
 ```ts
 // The ranking
-parseLadderPage(text: string, world: WorldName, page: number): LadderTable | LadderPageFailure
+parseLadderPage(text: string): LadderTable | LadderPageFailure                 // the walk names the world and page of a failure
 stitchPages(pages: readonly (readonly LadderRow[])[]): { rows; overlapRows; shiftedBoundaries }  // shiftedBoundaries: the reference logs it
 checkPopulation(count: number, previousCount: number | null, threshold: number): PopulationDrop | null
 composeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: FilterFile; names: NamesFile }
@@ -396,9 +396,10 @@ Each owner keeps its construct and its rule (`AGENTS.md` **C12**):
     §9.5's one exception, made into a function).
 - **`vocabulary`:** today's `src/shared.ts` without its dates and colours. It holds the professions, the activity
   buckets and classes, and `isNeverOnline`.
-- **`html-text`:** today's parser reads the page with `cheerio`. MargoMeter's text walker could replace it, but only
-  if it agrees row for row with today's parser on `test/fixtures/ladder-aether-p1.html`. If it does not, `cheerio`
-  stays.
+- ~~**`html-text`:**~~ **Decided 2026-12-13 by the maintainer: `cheerio` stays**, and there is no `html-text`. The
+  alternative was MargoMeter's text walker, if it agreed row for row with today's parser on
+  `test/fixtures/ladder-aether-p1.html`. It was not measured: the choice is taste. `parseLadderPage` reads the page
+  with `cheerio` in `src/core/`, through `attempt` (`AGENTS.md` **E5**).
 
 ### 9.3 Limits, from measurements
 
