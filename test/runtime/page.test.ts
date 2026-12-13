@@ -144,7 +144,7 @@ describe("a first visit", () => {
     startPage(harness.page);
     (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
     await harness.settle();
-    expect(boardText(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("brutal · Profesje");
     expect(harness.files.readsByPath.has("levels.json")).toBe(false);
   });
 
@@ -173,7 +173,7 @@ describe("an address and an old link", () => {
     startPage(harness.page);
     await harness.settle();
     expect(harness.writes).toEqual(["#swiat/brutal/profesje?dni=wszyscy"]);
-    expect(boardText(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("brutal · Profesje");
     expect(harness.files.readsByPath.has("levels.json")).toBe(false);
     expect(harness.files.readsByPath.get("levels/brutal.json")).toBe(1);
     expect((element(harness, "#worldSelect") as unknown as HTMLSelectElement).value).toBe("brutal");
@@ -294,7 +294,7 @@ describe("what fails is replaced in place, and said once", () => {
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
     await harness.settle();
-    expect(boardText(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("brutal · Profesje");
     // Back to every world: the failure is drawn again from state, and said once.
     (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
     harness.flushFrames();
@@ -328,7 +328,7 @@ describe("what fails is replaced in place, and said once", () => {
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
     await harness.settle();
-    expect(boardText(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("brutal · Profesje");
   });
 
   test("markup without the board stops the page before it reads anything", () => {
@@ -626,6 +626,48 @@ describe("every world's board", () => {
     startPage(harness.page);
     await harness.settle();
     expect(boardText(harness)).toContain("„Wszystkie światy” liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
+    expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
+  });
+});
+
+describe("a world's professions", () => {
+  const rowCells = (harness: Harness) =>
+    [...harness.window.document.querySelectorAll("#board table.ranking tbody tr")].map((row) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent!.trim().replace(/ /g, " ")),
+    );
+
+  test("are counted from the world's own file alone, and trends.json agrees with their sum", async () => {
+    const harness = openPage("#swiat/brutal/profesje");
+    startPage(harness.page);
+    await harness.settle();
+    const rows = rowCells(harness);
+    expect(rows.map(([name]) => name).sort()).toEqual(["Łowca", "Mag", "Paladyn", "Tancerz ostrzy", "Tropiciel", "Wojownik"].sort());
+    // Seen within 30 days is the first three buckets; trends.json's newest snapshot of brutal.
+    const trend = JSON.parse(published.get("trends.json")!).worlds.brutal;
+    const last = trend.id.length - 1;
+    const counted = [0, 1, 2].reduce((sum: number, bucket: number) => sum + trend.act[bucket][last], 0);
+    expect(rows.reduce((sum, [, count]) => sum + Number(count!.replace(/ /g, "")), 0)).toBe(counted);
+    expect(boardText(harness)).toContain(`razem ${counted >= 10_000 ? String(counted).replace(/\B(?=(\d{3})+$)/g, " ") : counted}`);
+    expect(harness.window.document.querySelectorAll("#board .share-chart polyline")).toHaveLength(6);
+    expect([...harness.files.readsByPath.keys()]).toEqual(["manifest.json", "trends.json", "levels/brutal.json"]);
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("narrowed professions draw only those kept, and the heading names them", async () => {
+    const harness = openPage("#swiat/brutal/profesje?prof=2,5");
+    startPage(harness.page);
+    await harness.settle();
+    expect(rowCells(harness).map(([name]) => name).sort()).toEqual(["Mag", "Tancerz ostrzy"]);
+    expect(harness.window.document.querySelectorAll("#board .share-chart polyline")).toHaveLength(2);
+    expect(boardText(harness)).toContain("Gracze online ≤ 30 dni, Mag, Tancerz ostrzy");
+  });
+
+  test("a number of days between the presets is said, not counted", async () => {
+    const harness = openPage("#swiat/brutal/profesje?dni=14");
+    startPage(harness.page);
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardText(harness)).toContain("Profesje świata liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
     expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
   });
 });

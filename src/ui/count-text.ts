@@ -45,6 +45,14 @@ export function formatSignedFraction(value: number, places: number): string {
   return value > 0 ? `+${text}` : `${MINUS}${text}`;
 }
 
+/** The class a change is toned in: `rise`, `fall`, or `quiet` for none, beside the sign that says it too. */
+export function pickToneClass(change: number): string {
+  if (change > 0) {
+    return "rise";
+  }
+  return change < 0 ? "fall" : "quiet";
+}
+
 /**
  * A transfer as the person paying for it reads it: under a megabyte in whole kilobytes, rounded
  * up, since "0,4 MB" says less than "360 KB" to somebody watching it arrive (`web/format.ts`).

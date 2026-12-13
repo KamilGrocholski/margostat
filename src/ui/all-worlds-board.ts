@@ -6,10 +6,10 @@
  * faller, which take `--rise` and `--fall` with their sign, and every line is named at its end.
  */
 
-import { assert, assertDefined } from "@/libs/assert.ts";
+import { assertDefined } from "@/libs/assert.ts";
 import { formatDecimal, formatInteger, parseInteger } from "@/libs/number-text.ts";
 import { encodeIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
-import { PROFESSIONS, type ProfessionId } from "@/libs/vocabulary.ts";
+import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import {
   ALL_WORLDS_BOARD,
   MISSING_REASON,
@@ -32,7 +32,10 @@ import {
   formatSignedCount,
   formatSignedFraction,
   formatWorldCount,
+  pickToneClass,
 } from "@/src/ui/count-text.ts";
+import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
+import { composeCountedWords, composeProfessionNames, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { formatDaysWords } from "@/src/ui/sticky-bar.ts";
 
@@ -47,15 +50,6 @@ const MISSING_WORDS: Readonly<Record<MissingReason, string>> = {
   [MISSING_REASON.notTracked]: "jeszcze nieśledzony",
   [MISSING_REASON.noBase]: "nie ma migawki do porównania",
   [MISSING_REASON.unread]: "nie udało się wczytać jego poziomów",
-};
-
-const SWATCH_BY_PROFESSION: Readonly<Record<ProfessionId, string>> = {
-  1: "swatch-w",
-  2: "swatch-m",
-  3: "swatch-p",
-  4: "swatch-t",
-  5: "swatch-b",
-  6: "swatch-h",
 };
 
 const MONTH_ABBREVIATIONS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"] as const;
@@ -75,9 +69,6 @@ const LABEL_BOTTOM = 446;
 const AXIS_TEXT_TOP = 474;
 // In viewBox units, so the text scales with the chart: at 1440 px the chart is about 0.7 of its viewBox.
 const CHART_TEXT_SIZE = 15;
-// Lines across the index: the step is the first of these, times a power of ten, that leaves this many or fewer.
-const GRID_STEPS = [1, 2, 2.5, 5, 10] as const;
-const GRID_LINES_WANTED = 6;
 // A chart that runs over more months than this is one this program did not draw: the data starts in 2026.
 const MONTHS_MAXIMUM = 240;
 
@@ -96,21 +87,6 @@ export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Re
   }
 }
 
-/** Who is counted: "Gracze online ≤ 30 dni", and the professions where the bar narrowed them. */
-function composeCountedWords(view: Readonly<ViewState>): string {
-  const who = view.days === null ? "Wszystkie postaci" : `Gracze ${formatDaysWords(view.days)}`;
-  if (view.professions.length === PROFESSIONS.length) {
-    return who;
-  }
-  return `${who}, ${composeProfessionNames(view.professions)}`;
-}
-
-function composeProfessionNames(professions: readonly ProfessionId[]): string {
-  return PROFESSIONS.filter(({ id }) => professions.includes(id))
-    .map(({ name }) => name)
-    .join(", ");
-}
-
 function composeBaseWords(view: Readonly<ViewState>): string {
   switch (view.base.kind) {
     case BASE_KIND.previous:
@@ -124,17 +100,6 @@ function composeBaseWords(view: Readonly<ViewState>): string {
   }
 }
 
-function composeRangeWords(view: Readonly<ViewState>): string {
-  const range = view.range;
-  if (range === null) {
-    return "wszystkie poziomy";
-  }
-  if (range.from === range.to) {
-    return `poziom ${formatInteger(range.from)}`;
-  }
-  return `poziomy ${formatInteger(range.from)}–${formatInteger(range.to)}`;
-}
-
 /**
  * The files still to come while every world is split by profession, and their price (AGENTS.md
  * U14). It carries a `~`: levels.json prices each file by our gzip, and Pages compresses on its own.
@@ -142,13 +107,6 @@ function composeRangeWords(view: Readonly<ViewState>): string {
 function composeFilesProgressMarkup(files: Readonly<WorldFilesProgress>): Markup {
   const remaining = files.remainingBytes > 0 ? `, zostało ~${formatBytes(files.remainingBytes)}` : "";
   return composeMarkup`<p class="quiet">Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: ${formatCount(files.read + files.unread.length)} z ${formatCount(files.needed)}${remaining}.</p>`;
-}
-
-function composeToneClass(change: number): string {
-  if (change > 0) {
-    return "rise";
-  }
-  return change < 0 ? "fall" : "quiet";
 }
 
 function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonly<ViewState>): Markup {
@@ -169,7 +127,7 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
           .join(", ")}. W tabeli mają własny okres i są poza sumą.</p>`;
   return composeMarkup`<div class="summary"><div><span class="small">Najnowsze migawki</span><strong>${scope}</strong>${
     others.length === 0 ? "" : ` · ${formatCount(others.length)} z innego dnia`
-  }</div><div><span class="small">${composeCountedWords(view)}, ${composeRangeWords(view)}, ${scope}</span><strong>${formatCount(count)}</strong> <span class="${composeToneClass(change)}">${
+  }</div><div><span class="small">${composeCountedWords(view)}, ${composeRangeWords(view)}, ${scope}</span><strong>${formatCount(count)}</strong> <span class="${pickToneClass(change)}">${
     change > 0 ? "▲ " : change < 0 ? "▼ " : ""
   }${formatSignedCount(change)}${percent}</span></div>${otherNote}</div>`;
 }
@@ -189,11 +147,11 @@ function composeRowMarkup(row: Readonly<WorldRow>): Markup {
   const week = row.percentPerWeek;
   const weekText = week === null ? "—" : `${formatSignedFraction(week, 1)}%${row.isSmall ? " *" : ""}`;
   // Toned as written: a rate that rounds to ±0,0% is no rise, whatever its sign.
-  const weekClass = week === null ? "quiet" : row.isSmall ? "suspect" : composeToneClass(Math.round(week * 10));
+  const weekClass = week === null ? "quiet" : row.isSmall ? "suspect" : pickToneClass(Math.round(week * 10));
   const arrow = row.change > 0 ? "▲ " : row.change < 0 ? "▼ " : "";
   // The two days stay together; only "inny okres" may go to a line of its own.
   const period = composeMarkup`<span class="nowrap">${formatShortDay(row.baseDay)} → ${formatShortDay(row.atDay)}</span>${row.isOtherPeriod ? composeMarkup` <span class="nowrap">· inny okres</span>` : composeMarkup``}`;
-  return composeMarkup`<tr data-world="${row.world}"><td class="world">${row.world}</td><td class="number">${formatCount(row.count)}</td><td class="number ${composeToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
+  return composeMarkup`<tr data-world="${row.world}"><td class="world">${row.world}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
 }
 
 function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<ViewState>): Markup {
@@ -205,23 +163,11 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   const unindexed = chart.lines.filter(({ indexes }) => indexes === null).map(({ world }) => world);
 
   // The index axis: a round step leaving about six lines, from below the lowest point to above the highest
-  const values = drawn.flatMap(({ indexes }) => indexes);
-  const lowest = values.length === 0 ? 0 : Math.min(...values);
-  const highest = values.length === 0 ? 100 : Math.max(...values);
-  const rough = Math.max(highest - lowest, 1) / GRID_LINES_WANTED;
-  const magnitude = 10 ** Math.floor(Math.log10(rough));
-  const step = assertDefined(
-    GRID_STEPS.map((factor) => factor * magnitude).find((candidate) => candidate >= rough),
-    "the last step is ten times the magnitude, past any rough step",
-  );
-  const floor = Math.floor(lowest / step) * step;
-  const ceiling = Math.max(Math.ceil(highest / step) * step, floor + step);
+  const { floor, ceiling, step, lineCount } = calculateValueAxis(drawn.flatMap(({ indexes }) => indexes));
   const calculateY = (value: number) => PLOT_TOP + ((ceiling - value) / (ceiling - floor)) * (PLOT_BOTTOM - PLOT_TOP);
   const span = Math.max(chart.end - chart.start, 1);
   const calculateX = (milliseconds: number) => PLOT_LEFT + ((milliseconds - chart.start) / span) * (PLOT_RIGHT - PLOT_LEFT);
-  const gridCount = Math.round((ceiling - floor) / step) + 1;
-  assert(gridCount <= GRID_LINES_WANTED * GRID_STEPS.length, "a round step leaves a handful of lines");
-  const grid = Array.from({ length: gridCount }, (_, index) => {
+  const grid = Array.from({ length: lineCount }, (_, index) => {
     const value = floor + index * step;
     const y = formatDecimal(calculateY(value), 1);
     const label = Number.isInteger(value) ? formatCount(value) : formatFraction(value, 1);
@@ -254,29 +200,18 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     points: startedAt.map((milliseconds, index) => `${formatDecimal(calculateX(milliseconds), 1)},${formatDecimal(calculateY(assertDefined(indexes[index], "an index per point")), 1)}`).join(" "),
     endX: calculateX(assertDefined(startedAt.at(-1), "a line has a point")),
     endY: calculateY(assertDefined(indexes.at(-1), "a line has a point")),
-    labelY: 0,
   }));
-  const byHeight = [...ends].sort((left, right) => left.endY - right.endY);
-  let previous = -Infinity;
-  for (const end of byHeight) {
-    end.labelY = Math.max(end.endY, previous + LABEL_SPACING);
-    previous = end.labelY;
-  }
-  const overflow = (byHeight.at(-1)?.labelY ?? 0) - LABEL_BOTTOM;
-  if (overflow > 0) {
-    let next = Infinity;
-    for (const end of byHeight.toReversed()) {
-      end.labelY = Math.min(end.labelY - overflow, next - LABEL_SPACING);
-      next = end.labelY;
-    }
-  } else {
-    // Every name already stands above the bottom
-  }
+  const labelHeights = calculateLabelHeights(
+    ends.map(({ endY }) => endY),
+    LABEL_SPACING,
+    LABEL_TOP,
+    LABEL_BOTTOM,
+  );
   const lines = ends
-    .map((end) => {
+    .map((end, index) => {
       const tone = end.world === chart.riser ? "rise" : end.world === chart.faller ? "fall" : "quiet";
       const sign = tone === "rise" ? "▲ " : tone === "fall" ? "▼ " : "";
-      const labelY = Math.max(LABEL_TOP, end.labelY);
+      const labelY = assertDefined(labelHeights[index], "a name per line");
       return {
         isQuiet: tone === "quiet",
         markup: composeMarkup`<g class="index-line index-line-${tone}"><polyline points="${end.points}"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${end.world}</text></g>`,
@@ -310,7 +245,7 @@ function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Re
     if (!view.professions.includes(id)) {
       return [];
     }
-    return [composeShareMarkup(name, SWATCH_BY_PROFESSION[id], assertDefined(shares[index], "a share per profession"))];
+    return [composeShareMarkup(name, `swatch-${PROFESSION_LETTER[id]}`, assertDefined(shares[index], "a share per profession"))];
   });
   return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana od migawek porównania tych światów.</p><div class="shares">${bars}</div></section>`;
 }
@@ -321,5 +256,5 @@ function composeShareMarkup(name: string, swatch: string, share: Readonly<Profes
   const changeText = change === null ? "" : formatSignedCount(change);
   const pointsText = share.sharePoints === null ? "" : `, ${formatSignedFraction(share.sharePoints, 2)} pp`;
   const width = share.share === null ? "0%" : `${formatDecimal(share.share, 1)}%`;
-  return composeMarkup`<div class="share"><div class="share-line"><span><span class="swatch ${swatch}"></span> ${name}</span><span>${formatCount(share.count)} · ${shareText} <span class="${composeToneClass(share.sharePoints === null ? 0 : Math.round(share.sharePoints * 100))}">${changeText}${pointsText}</span></span></div><div class="share-track"><div class="share-fill ${swatch}" style="width: ${width}"></div></div></div>`;
+  return composeMarkup`<div class="share"><div class="share-line"><span><span class="swatch ${swatch}"></span> ${name}</span><span>${formatCount(share.count)} · ${shareText} <span class="${pickToneClass(share.sharePoints === null ? 0 : Math.round(share.sharePoints * 100))}">${changeText}${pointsText}</span></span></div><div class="share-track"><div class="share-fill ${swatch}" style="width: ${width}"></div></div></div>`;
 }

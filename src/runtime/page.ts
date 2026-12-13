@@ -11,6 +11,7 @@ import { attempt, Caught } from "@/libs/errors.ts";
 import { applyIntent, INTENT, type Intent } from "@/src/core/apply-intent.ts";
 import { foldAllWorldsBoard } from "@/src/core/fold-all-worlds.ts";
 import { foldAllWorldsLevelBar, foldSnapshotDays, foldWorldLevelBar } from "@/src/core/fold-level-bar.ts";
+import { foldWorldProfessionsBoard } from "@/src/core/fold-world-professions.ts";
 import type { WorldLevels } from "@/src/core/fold-levels.ts";
 import { MargoStatError, PAGE_FAILURE_CODE } from "@/src/core/margostat-error.ts";
 import { encodeAddress, parseAddress, type Dropped } from "@/src/core/page-address.ts";
@@ -18,7 +19,7 @@ import { composeBoardFile, composeNeededFiles, encodePageFilePath, PAGE_FILE, ST
 import { parseLevels, parseWorldLevels, type Levels, type WorldLevelsFile } from "@/src/core/parse-level-files.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { parseTrends, type Trends } from "@/src/core/parse-trends.ts";
-import { TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
+import { SECTION, TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
 import { STREAM, type Console } from "@/src/ports/console.ts";
 import { PublishedFileMalformed, type PublishedFile, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { settle } from "@/src/ports/settle.ts";
@@ -42,6 +43,7 @@ import {
 } from "@/src/ui/document.ts";
 import type { Markup } from "@/src/ui/markup.ts";
 import { composeBar, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
+import { composeWorldProfessionsMarkup } from "@/src/ui/world-professions-board.ts";
 
 export type PageAddress = { readonly hash: string; readonly search: string };
 
@@ -454,6 +456,13 @@ function onFrame(page: Page): void {
         }
       }
       return composeAllWorldsMarkup(foldAllWorldsBoard(manifest.value, levels.value.worlds, worldLevels, page.view), page.view);
+    }
+    assert(boardFile.file === PAGE_FILE.worldLevels, "the board stands on levels.json or on a world's file");
+    const file = assertDefined(page.worldLevels.get(boardFile.world), "a world file read is held");
+    assert(file.status === FILE_STATUS.read, "and was read");
+    assert(file.value.world === boardFile.world, "and holds its world");
+    if (page.view.section === SECTION.professions) {
+      return composeWorldProfessionsMarkup(foldWorldProfessionsBoard(manifest.value, file.value.levels, boardFile.world, page.view), page.view);
     }
     return composeBoardHeadingMarkup(page.view);
   });

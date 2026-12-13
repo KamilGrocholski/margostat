@@ -47,6 +47,7 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   { file: "src/ui/count-text.ts" },
   { file: "src/ui/named-ranges.ts" },
   { file: "src/ui/sticky-bar.ts" },
+  { file: "src/ui/world-professions-board.ts" },
   // Tests pinning the Polish interface, and samples of captured material.
   // This file is on the list because it spells the game's professions and the phrase it holds
   // `web/history.ts` to — a guard exempting itself would be the first thing to go stale.

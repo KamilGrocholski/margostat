@@ -303,6 +303,99 @@ a {
   fill: var(--fall);
 }
 
+/* "Świat → Profesje": each profession's share over time, drawn in its own colour. */
+.share-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.share-chart polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: var(--focus-ring);
+}
+
+.share-leader {
+  stroke-opacity: 0.5;
+}
+
+.share-chart .share-name {
+  fill: var(--text);
+}
+
+.share-line-w {
+  fill: var(--profession-w);
+  stroke: var(--profession-w);
+}
+
+.share-line-m {
+  fill: var(--profession-m);
+  stroke: var(--profession-m);
+}
+
+.share-line-p {
+  fill: var(--profession-p);
+  stroke: var(--profession-p);
+}
+
+.share-line-t {
+  fill: var(--profession-t);
+  stroke: var(--profession-t);
+}
+
+.share-line-b {
+  fill: var(--profession-b);
+  stroke: var(--profession-b);
+}
+
+.share-line-h {
+  fill: var(--profession-h);
+  stroke: var(--profession-h);
+}
+
+.share-chart rect,
+.share-chart text {
+  stroke: none;
+}
+
+/* The new characters: a bar per profession, and a mark at its share among the counted on the same scale. */
+.fresh {
+  display: grid;
+  gap: var(--space-s);
+}
+
+.fresh-row {
+  display: grid;
+  grid-template-columns: 9em minmax(0, 1fr) 7em;
+  align-items: center;
+  gap: var(--space-s);
+}
+
+.fresh-row .number {
+  text-align: right;
+}
+
+.fresh-track {
+  position: relative;
+  height: var(--space-m);
+  border-radius: var(--radius-control);
+  background: var(--track);
+}
+
+.fresh-fill {
+  height: 100%;
+  border-radius: var(--radius-control);
+}
+
+.fresh-mark {
+  position: absolute;
+  top: calc(-1 * var(--space-xs));
+  bottom: calc(-1 * var(--space-xs));
+  width: var(--focus-ring);
+  background: var(--text);
+}
+
 .shares {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
@@ -466,6 +559,7 @@ select {
 }
 
 .swatch {
+  display: inline-block;
   width: var(--space-s);
   height: var(--space-s);
   border-radius: var(--radius-control);

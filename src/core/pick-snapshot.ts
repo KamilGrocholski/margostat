@@ -75,7 +75,8 @@ export function pickBase(days: readonly string[], atIndex: number, base: Readonl
   }
 }
 
-function calculateDayNumber(day: string): number {
+/** The days since 1970-01-01 a UTC day stands at: two of them subtract to the whole days between. */
+export function calculateDayNumber(day: string): number {
   return assertDefined(parseTimestamp(`${day}T00:00:00.000Z`), "a snapshot's day is a UTC day") / MILLISECONDS_PER_DAY;
 }
 
