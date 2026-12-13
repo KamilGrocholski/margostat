@@ -40,6 +40,11 @@ These are the maintainer's calls, `[ASK]`, and none is decided by default:
 
 1. **The filters the live page has and the mockups dropped:** honor, last online, the activity threshold, the scale.
    These either come back in the bar or go. Removing one changes what a shared link means.
+   - **Decided 2026-12-13: the activity threshold stays.** This is the live page's "Próg aktywności"
+     (`thresholdSelect`, `ACTIVITY_THRESHOLDS` in `web/history.ts`). The mockups fix "active" at ≤ 30 days, so
+     `docs/design.md` has to say how a threshold chosen in the bar reaches the boards: one shared setting, or the
+     history charts only.
+   - Still open: honor, last online, the scale.
 2. **The live page's history charts:** population, activity buckets, the change table. These either find a place
    in "Świat" or go.
 3. **`trends.html` and its `prog`/`udzial` links** are a contract with links people already shared (§9.8). They must
@@ -61,6 +66,8 @@ walk missed (§7.6), so the page writes it as "około".
 ## Phase 1b: the author's links on the live page
 
 This is a small change on `main`, in today's code. It closes "Add MargoMeter link" in `TODO.md`.
+
+**Done 2026-12-13 in `b94cb93`.** The links sit at the foot of the rail.
 
 1. **`public/vendor/bmc-button.png`.** Copy `~/Projects/margometer/tools/buy-me-a-coffee.png` (545×153, Buy Me a
    Coffee's own image). It sits under `vendor/` for the same reason Chart.js does (§5).
@@ -86,6 +93,10 @@ This is a small change on `main`, in today's code. It closes "Add MargoMeter lin
 
 `main` keeps scraping and publishing throughout. The documents come first, and the maintainer reviews them before
 any code is written.
+
+**Plan top-down, write code bottom-up** (the maintainer, 2026-12-13). `docs/design.md` starts from what a player
+sees and descends to the signatures in `libs/`. The code is written the other way, in the order of step 3 below, and
+each layer is green before the next starts. The style is TigerBeetle, Carmack and Mat Ryer together, as in MargoMeter.
 
 1. **`docs/design.md`**, in the shape of MargoMeter's:
    - interfaces, signatures, process;
@@ -116,7 +127,9 @@ any code is written.
      for behaviour. It renders once per frame, and the DOM lives in one module.
    - **`tools/`**: each exports `run(arguments, io) → exit code` and answers `--help`. The tasks are `scrape`,
      `scrape:check`, `data:rebuild`, `data:status`, `site:build`, `site:serve`.
-   - **`deno.json`**: `check` = fmt, lint, check, test. The workflows move to `denoland/setup-deno`.
+   - **The runtime stays Bun.** On 2026-12-13 the maintainer weighed Deno (for `@std/async`, `@std/assert`,
+     `@std/cli`) and kept Bun. The rewrite is a restructuring, not a change of runtime: `package.json`, `bun test`,
+     `bun build` and the workflows stay as they are.
 4. **Unchanged** unless the maintainer says otherwise:
    - `SNAPSHOT_SCHEMA` 3, the `.f.json`/`.n.json` pair, `trends.json`, the `prog`/`udzial` query string;
    - every file under `public/worlds/` and `test/fixtures/`. Even a `git mv` of a fixture is `[ASK]`.
