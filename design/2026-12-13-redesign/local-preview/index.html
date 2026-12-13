@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MargoStat — kierunek C (podgląd lokalny)</title>
+<style>
+/* MargoMeter's sheet (margometer@f23bc5a2, src/ui/panel-look.ts SURFACE/TEXT, panel-palette.ts SIGNAL):
+   panel #0f161d, raised #171e25, track #1b232a, border #232b33, text #e3e7ea, quiet #979fa8,
+   caveat #6bb5ff. Controls keep a border of their own, #646e78, for 3:1 against every surface. */
+:root{color-scheme:dark}
+body{margin:0;background:#0f161d;color:#e3e7ea;font:13px/1.5 ui-sans-serif,system-ui,sans-serif}
+a{color:#6bb5ff}a:hover{color:#a6d0ff}
+:where(input,select,button,a):focus-visible{outline:2px solid #6bb5ff;outline-offset:2px}
+.bar{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;align-items:center;gap:6px 16px;padding:0 16px;min-height:48px;background:#171e25;border-bottom:1px solid #232b33}
+.brand{display:flex;align-items:center;gap:8px;margin-right:8px;font-weight:600;letter-spacing:.04em}
+.tab{font:inherit;align-self:stretch;min-height:48px;padding:0 12px;border:0;border-bottom:2px solid transparent;background:transparent;color:#979fa8;cursor:pointer}
+.tab:hover{color:#e3e7ea}
+.tab[aria-current="page"]{color:#e3e7ea;border-bottom-color:#6bb5ff}
+.sub{display:flex;gap:4px;padding:10px 20px 0;max-width:1320px;margin:0 auto}
+.sub[hidden]{display:none}
+.sub .tab{min-height:32px;padding:0 10px;border:1px solid transparent;border-radius:3px}
+.sub .tab[aria-current="page"]{background:#1b232a;border-color:#646e78}
+select{font:inherit;min-height:30px;padding:3px 9px;border-radius:3px;border:1px solid #646e78;background:#1b232a;color:#e3e7ea;cursor:pointer}
+.links{margin-left:auto;display:flex;align-items:center;gap:16px}
+.source{display:inline-flex;align-items:center;gap:8px;color:#e3e7ea;text-decoration:none;font-size:14px}
+footer{margin-top:24px;padding:18px 20px 28px;border-top:1px solid #232b33;display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;color:#979fa8;font-size:14px}
+footer a{color:#6bb5ff}
+.muted{color:#979fa8}
+@media (max-width: 760px){.links{display:none}}
+</style>
+</head>
+<body>
+<header class="bar">
+  <div class="brand"><svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b232a"></rect><rect x="6" y="17" width="4" height="9" fill="#157cd0"></rect><rect x="12" y="12" width="4" height="14" fill="#008e71"></rect><rect x="18" y="7" width="4" height="19" fill="#ed9c00"></rect><rect x="24" y="14" width="4" height="12" fill="#bb4a7f"></rect></svg><strong style="font-size:16px;letter-spacing:.04em">MargoStat</strong></div>
+  <nav aria-label="Widok" style="display:flex;gap:4px">
+    <button class="tab" data-view="all">Wszystkie światy</button>
+    <button class="tab" data-view="world">Świat</button>
+  </nav>
+  <select aria-label="Świat" id="world"><option>aether</option></select>
+  <div class="links">
+    <a class="source" href="https://github.com/KamilGrocholski/chary"><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>Kod źródłowy</span></a>
+    <a href="https://www.buymeacoffee.com/KamilGrocholski" style="display:inline-flex"><img src="bmc-button.png" alt="Buy Me a Coffee" width="109" height="30"></a>
+  </div>
+</header>
+<nav class="sub" id="sub" aria-label="Widok świata" hidden>
+  <button class="tab" data-board="profesje">Profesje</button>
+  <button class="tab" data-board="poziomy">Poziomy</button>
+</nav>
+<div id="board"></div>
+<footer>
+  <a class="source" href="https://github.com/KamilGrocholski/chary"><svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>Kod źródłowy</span></a>
+  <a href="https://www.buymeacoffee.com/KamilGrocholski" style="display:inline-flex"><img src="bmc-button.png" alt="Buy Me a Coffee" width="145" height="40"></a>
+  <p style="margin:0" class="muted">Też ode mnie: <a href="https://kamilgrocholski.github.io/margometer/"><strong>MargoMeter</strong></a> — licznik obrażeń do Margonem.</p>
+  <p style="margin:0 0 0 auto;font-size:12px" class="muted">Dane: publiczny ranking margonem.pl, czytany co kilka dni.</p>
+</footer>
+<script src="dc-runtime.js"></script>
+<script>
+// The address is "#route?od=..&do=..": the route picks the board, the query is the level range every
+// board reads, so switching tabs keeps the levels and a copied link opens on them.
+const boards = { all: '../Wszystkie-swiaty-2.dc.html', profesje: '../Swiat-profesje.dc.html', poziomy: '../Swiat-poziomy.dc.html' };
+const host = document.getElementById('board'), sub = document.getElementById('sub'), world = document.getElementById('world');
+const readQuery = () => { const i = location.hash.indexOf('?'); return i < 0 ? '' : location.hash.slice(i); };
+function show(view, board) {
+  for (const b of document.querySelectorAll('[data-view]')) b.dataset.view === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  for (const b of document.querySelectorAll('[data-board]')) b.dataset.board === board ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current');
+  sub.hidden = view !== 'world';
+  world.style.display = view === 'world' ? '' : 'none';
+  history.replaceState(null, '', '#' + (view === 'world' ? board : 'all') + readQuery());
+  mountBoard(boards[view === 'world' ? board : 'all'], host);
+}
+document.querySelectorAll('[data-view]').forEach((b) => b.addEventListener('click', () => show(b.dataset.view, 'poziomy')));
+document.querySelectorAll('[data-board]').forEach((b) => b.addEventListener('click', () => show('world', b.dataset.board)));
+const start = location.hash.slice(1).replace(/\?.*$/, '');
+show(start === 'profesje' || start === 'poziomy' ? 'world' : 'all', start === 'profesje' ? 'profesje' : 'poziomy');
+</script>
+</body>
+</html>

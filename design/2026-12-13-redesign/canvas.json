@@ -1,0 +1,186 @@
+{
+ "v": 3,
+ "createdOnFiles": {
+  "v": 1,
+  "at": "2026-12-13T10:35:03Z"
+ },
+ "title": "MargoStat — nowe makiety",
+ "launch": {
+  "view": "canvas",
+  "page": "runda2"
+ },
+ "pages": [
+  {
+   "id": "runda2",
+   "name": "Runda 2 (obowiązuje): okresy, profesje, poziomy"
+  },
+  {
+   "id": "propozycja",
+   "name": "Runda 1, zastąpiona: Propozycja"
+  },
+  {
+   "id": "kierunki",
+   "name": "Runda 1, zastąpiona: Kierunki A i B"
+  },
+  {
+   "id": "teraz",
+   "name": "Runda 1: strona live z 2.12"
+  }
+ ],
+ "boards": {
+  "Main.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1640,
+   "title": "C · Dwie karty: Wszystkie światy / Świat, 1440",
+   "page": "propozycja",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Main-390.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 390,
+   "h": 2400,
+   "title": "Ta sama strona przy 390 px",
+   "page": "propozycja",
+   "is_interactive": true
+  },
+  "Kierunek-A.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1180,
+   "title": "A · Konsola+: raport w widoku świata, linki u stóp panelu",
+   "page": "kierunki"
+  },
+  "Kierunek-B.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1100,
+   "title": "B · Raport najpierw: światy jako kafelki, linki pod nagłówkiem",
+   "page": "kierunki"
+  },
+  "Teraz.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1920,
+   "h": 1000,
+   "title": "Dziś: 1440 i 390 px, zrzut z 2026-12-13 (runda 2026-12-02)",
+   "page": "teraz"
+  },
+  "Wszystkie-swiaty-2.dc.html": {
+   "x": 0,
+   "y": 0,
+   "w": 1440,
+   "h": 1700,
+   "title": "Wszystkie światy: przedział poziomów (od–do, jeden poziom, kolosy/tytani/łaźnia/kopalnie/E2), indeks lub liczba, klik w linię",
+   "page": "runda2",
+   "expand": "fill",
+   "is_interactive": true
+  },
+  "Swiat-profesje.dc.html": {
+   "x": 1520,
+   "y": 0,
+   "w": 1440,
+   "h": 1200,
+   "title": "Świat · profesje: przedział poziomów, porównanie z poprzednią / ok. 30 dni / 17 kwietnia, nowe postacie",
+   "page": "runda2",
+   "expand": "fill"
+  },
+  "Swiat-poziomy.dc.html": {
+   "x": 3040,
+   "y": 0,
+   "w": 1440,
+   "h": 3700,
+   "title": "Świat · poziomy: zmiana profesji w przedziale i na jednym poziomie, kolosy, tytani, Łaźnia, kopalnie, Elity II, Otchłań",
+   "page": "runda2",
+   "expand": "fill",
+   "is_interactive": true
+  }
+ },
+ "order": [
+  "Main.dc.html",
+  "Main-390.dc.html",
+  "Kierunek-A.dc.html",
+  "Kierunek-B.dc.html",
+  "Teraz.dc.html",
+  "Wszystkie-swiaty-2.dc.html",
+  "Swiat-profesje.dc.html",
+  "Swiat-poziomy.dc.html"
+ ],
+ "notes": {
+  "propozycja-title": {
+   "x": 0,
+   "y": -300,
+   "text": "Propozycja: przegląd wszystkich światów i widok świata w jednej stronie",
+   "kind": "title1",
+   "maxW": 1440,
+   "page": "propozycja"
+  },
+  "propozycja-dane": {
+   "x": 1990,
+   "y": 0,
+   "w": 390,
+   "text": "Liczby są prawdziwe: trends.json i migawki z rundy 2026-12-02, porównane z rundą 2026-11-21. Widok świata pokazuje aether; w makiecie każdy wiersz tabeli otwiera aether.",
+   "size": "s",
+   "fill": "blue",
+   "page": "propozycja"
+  },
+  "kierunki-title": {
+   "x": 0,
+   "y": -300,
+   "text": "Kierunki odrzucone na rzecz propozycji",
+   "kind": "title1",
+   "maxW": 2960,
+   "page": "kierunki"
+  },
+  "kierunki-koszt": {
+   "x": 3040,
+   "y": 0,
+   "w": 400,
+   "text": "A: najmniej zmian w kodzie (dzisiejszy panel + sekcja Raport), ale przegląd wszystkich światów nie ma swojego miejsca.\n\nB: najlepszy pierwszy ekran dla gracza, ale widok świata z filtrem schodzi o jedno kliknięcie niżej, a linki udostępnione dziś (?world=…) muszą trafiać prosto do świata.\n\nC (propozycja): oba widoki, jeden pasek, linki autora w pasku i w stopce.",
+   "size": "s",
+   "fill": "gray",
+   "page": "kierunki"
+  },
+  "runda2-title": {
+   "x": 0,
+   "y": -300,
+   "text": "Runda 2: światy pobrane w różnym czasie, profesje jednego świata, poziomy po poziomie",
+   "kind": "title1",
+   "maxW": 4480,
+   "page": "runda2"
+  },
+  "runda2-dane": {
+   "x": 0,
+   "y": 1820,
+   "w": 460,
+   "text": "Dane: migawki z 13 grudnia 2026 wobec 2 grudnia. „1 sierpnia” to prawdziwy stan danych z tamtego dnia: pobrany był wtedy tylko brutal, a luvii jeszcze nie śledzono.",
+   "size": "s",
+   "fill": "blue",
+   "page": "runda2"
+  },
+  "runda2-nowe": {
+   "x": 1520,
+   "y": 1140,
+   "w": 460,
+   "text": "„Nowe postacie” liczą się z charId, czyli z pliku .n.json, którego strona dziś nie pobiera (nicki, większy plik). Żeby to pokazać, trzeba albo policzyć to przy przebudowie danych i dopisać do trends.json (zmiana formatu danych), albo dodać mały osobny plik. Do decyzji.",
+   "size": "s",
+   "fill": "yellow",
+   "page": "runda2"
+  },
+  "runda2-przedzialy": {
+   "x": 3040,
+   "y": 2420,
+   "w": 460,
+   "text": "Źródła, odczyt 13.12.2026. Kolosy i tytani: „Dostęp do mapy”, margohelp.pl/kolosi i /tytani. Krwawa Łaźnia: wątek „Dane o Krwawych Łaźniach”, forum.margonem.pl id=492294. Otchłań: brak przedziałów; minimum 40 i reguła doboru z pomoc.margonem.pl, sekcja 4.1 — dolną granicę wyliczam z tej reguły (kto może trafić na mnie), gra jej nie podaje.",
+   "size": "s",
+   "fill": "yellow",
+   "page": "runda2"
+  }
+ },
+ "designSystems": []
+}

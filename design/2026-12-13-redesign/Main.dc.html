@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<title>MargoStat — propozycja</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<style>
+body{margin:0;background:#0d0f12}
+a{color:#4c9aff}a:hover{color:#8cbcff}
+.ms-tab{font:inherit;font-size:14px;min-height:44px;padding:0 16px;border-radius:8px;border:1px solid transparent;background:transparent;color:#8b94a3;cursor:pointer}
+.ms-tab:hover{color:#e6e9ee}
+.ms-row{cursor:pointer}.ms-row:hover td{background:#1b1f26}
+.ms-row td{padding:8px 12px;border-top:1px solid #262b33}
+.ms-in{font:inherit;width:100%;box-sizing:border-box;min-height:36px;padding:0 10px;border-radius:6px;border:1px solid #616b7b;background:#1b1f26;color:#e6e9ee}
+@container (max-width: 760px){.ms-barlinks{display:none!important}.ms-rail{flex:1 1 100%!important;position:static!important;height:auto!important}.ms-hide-phone{display:none}}
+</style>
+</helmet>
+<div style="min-height: 100vh; container-type: inline-size; background: #0d0f12; color: #e6e9ee; font: 14px/1.5 ui-sans-serif, system-ui, 'Segoe UI', sans-serif">
+
+<header style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; padding: 10px 20px; background: #14171c; border-bottom: 1px solid #616b7b">
+  <div style="display: flex; align-items: center; gap: 10px; margin-right: 8px">
+    <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b1f26"></rect><rect x="6" y="17" width="4" height="9" fill="#3987e5"></rect><rect x="12" y="12" width="4" height="14" fill="#199e70"></rect><rect x="18" y="7" width="4" height="19" fill="#c98500"></rect><rect x="24" y="14" width="4" height="12" fill="#d55181"></rect></svg>
+    <strong style="font-size: 16px; letter-spacing: 0.04em">MargoStat</strong>
+  </div>
+  <nav aria-label="Widok" style="display: flex; gap: 4px">
+    <button class="ms-tab" style="{{tabAllStyle}}" onClick="{{showAll}}">Wszystkie światy</button>
+    <button class="ms-tab" style="{{tabWorldStyle}}" onClick="{{showWorld}}">Świat: aether</button>
+  </nav>
+  <div class="ms-barlinks" style="margin-left: auto; display: flex; align-items: center; gap: 16px">
+    <a href="https://github.com/KamilGrocholski/chary" style="display: inline-flex; align-items: center; gap: 8px; color: #e6e9ee; text-decoration: none"><svg width="22" height="22" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>Kod źródłowy</span></a>
+    <a href="https://www.buymeacoffee.com/KamilGrocholski" style="display: inline-flex"><img src="/_blob/85c00f9bdd7eadaa535acf10aff6c76a" alt="Buy Me a Coffee" width="109" height="30"></a>
+  </div>
+</header>
+
+<sc-if value="{{isAll}}" hint-placeholder-val="{{ true }}">
+<main style="max-width: 1180px; margin: 0 auto; padding: 28px 20px 8px; display: flex; flex-direction: column; gap: 20px">
+  <div>
+    <h1 style="margin: 0; font-size: 26px">Wszystkie światy</h1>
+    <p style="margin: 4px 0 0; color: #8b94a3">Runda z 2 grudnia 2026, porównana z rundą z 21 listopada · 21 światów</p>
+  </div>
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px">
+    <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Aktywni w ostatnich 30 dniach</div><div style="font-size: 26px; font-weight: 700">183 215</div><div style="color: #e66767">▼ −8 836 · −4,6%</div></div>
+    <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Rośnie</div><div style="font-size: 26px; font-weight: 700">1 świat</div><div style="color: #2fc28e">▲ majuna +490 · +5,1%</div></div>
+    <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Najmocniej spada</div><div style="font-size: 26px; font-weight: 700">aether</div><div style="color: #e66767">▼ −1 519 · −15,0%</div></div>
+    <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Postaci w rankingach</div><div style="font-size: 26px; font-weight: 700">co najmniej 617 303</div><div style="color: #8b94a3">liczba z przejścia, nie pełna populacja</div></div>
+  </div>
+  <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+    <section style="flex: 999 1 560px; min-width: 0; background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 16px 4px 8px">
+      <h2 style="margin: 0 12px 8px; font-size: 16px">Kto rośnie, kto spada · aktywni ≤ 30 dni</h2>
+      <div style="overflow-x: auto">
+      <table style="width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums">
+        <thead><tr style="color: #8b94a3; font-size: 12px; text-align: left"><th style="padding: 6px 12px; font-weight: 500">Świat</th><th style="padding: 6px 12px; font-weight: 500; text-align: right">Aktywni</th><th style="padding: 6px 12px; font-weight: 500; text-align: right">Zmiana</th><th class="ms-hide-phone" style="padding: 6px 12px; font-weight: 500">12 rund</th><th class="ms-hide-phone" style="padding: 6px 12px; font-weight: 500; text-align: right">Postaci</th></tr></thead>
+        <tbody>
+        <sc-for list="{{worlds}}" as="w" hint-placeholder-count="21">
+          <tr class="ms-row" onClick="{{showWorld}}"><td><button onClick="{{showWorld}}" style="font: inherit; font-weight: 600; min-height: 32px; padding: 0; border: 0; background: none; color: #e6e9ee; cursor: pointer">{{w.name}}</button></td><td style="text-align: right">{{w.active}}</td><td style="text-align: right; white-space: nowrap; color: {{w.color}}">{{w.change}}</td><td class="ms-hide-phone"><svg width="80" height="24" viewBox="0 0 80 24" aria-hidden="true"><polyline points="{{w.points}}" fill="none" stroke="{{w.color}}" stroke-width="1.5"></polyline></svg></td><td class="ms-hide-phone" style="text-align: right; color: #8b94a3">{{w.total}}</td></tr>
+        </sc-for>
+        </tbody>
+      </table>
+      </div>
+    </section>
+    <section style="flex: 1 1 320px; min-width: 0; background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 16px">
+      <h2 style="margin: 0 0 4px; font-size: 16px">Profesje we wszystkich światach</h2>
+      <p style="margin: 0 0 14px; color: #8b94a3; font-size: 12px">Udział wśród wszystkich postaci; zmiana w punktach procentowych od 21 listopada.</p>
+      <div style="display: flex; flex-direction: column; gap: 12px">
+      <sc-for list="{{professions}}" as="p" hint-placeholder-count="6">
+        <div>
+          <div style="display: flex; justify-content: space-between; gap: 8px"><span>{{p.name}}</span><span style="font-variant-numeric: tabular-nums">{{p.share}} <span style="color: {{p.color}}">{{p.change}}</span></span></div>
+          <div style="height: 8px; border-radius: 4px; background: #1b1f26"><div style="height: 8px; border-radius: 4px; width: {{p.width}}; background: {{p.hue}}"></div></div>
+        </div>
+      </sc-for>
+      </div>
+    </section>
+  </div>
+</main>
+</sc-if>
+
+<sc-if value="{{isWorld}}" hint-placeholder-val="{{ false }}">
+<div style="display: flex; flex-wrap: wrap; align-items: flex-start">
+  <aside class="ms-rail" aria-label="Filtry" style="flex: 0 0 272px; box-sizing: border-box; padding: 20px 16px; background: #14171c; border-right: 1px solid #616b7b; display: flex; flex-direction: column; gap: 14px; position: sticky; top: 0">
+    <div style="display: flex; justify-content: space-between; align-items: baseline"><strong>Filtry</strong><a href="#">Resetuj</a></div>
+    <label style="font-size: 12px; color: #8b94a3">Migawka<select class="ms-in" style="margin-top: 4px"><option>2 grudnia 2026, 07:37</option></select></label>
+    <div style="display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px">
+      <label style="font-size: 12px; color: #8b94a3">Poziom od<input class="ms-in" placeholder="np. 1"></label>
+      <label style="font-size: 12px; color: #8b94a3">Poziom do<input class="ms-in" placeholder="np. 400"></label>
+    </div>
+    <label style="font-size: 12px; color: #8b94a3">Ostatnio online, dni<input class="ms-in" value="30"></label>
+    <fieldset style="border: 0; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px"><legend style="font-size: 12px; color: #8b94a3; margin-bottom: 4px">Profesja</legend>
+      <sc-for list="{{professions}}" as="p" hint-placeholder-count="6"><label style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px; border: 1px solid #616b7b; border-radius: 999px; font-size: 12px"><input type="checkbox" checked><span style="width: 8px; height: 8px; border-radius: 2px; background: {{p.hue}}"></span>{{p.name}}</label></sc-for>
+    </fieldset>
+  </aside>
+  <main style="flex: 999 1 560px; min-width: 0; padding: 24px 24px 8px; display: flex; flex-direction: column; gap: 20px">
+    <div>
+      <h1 style="margin: 0; font-size: 26px">aether · raport rundy</h1>
+      <p style="margin: 4px 0 0; color: #8b94a3">2 grudnia 2026 wobec 21 listopada · gracze widziani w ostatnich 30 dniach</p>
+    </div>
+    <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px">
+      <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Aktywni ≤ 30 dni</div><div style="font-size: 26px; font-weight: 700">8 599</div><div style="color: #e66767">▼ −1 519 · −15,0%</div></div>
+      <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Online w ostatniej dobie</div><div style="font-size: 26px; font-weight: 700">3 761</div><div style="color: #8b94a3">z 38 693 postaci w rankingu</div></div>
+      <div style="background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 14px 16px"><div style="color: #8b94a3; font-size: 12px">Miejsce wśród 21 światów</div><div style="font-size: 26px; font-weight: 700">21.</div><div style="color: #8b94a3">największy spadek w tej rundzie</div></div>
+    </div>
+    <div style="display: flex; flex-wrap: wrap; gap: 20px; align-items: flex-start">
+      <section style="flex: 1 1 380px; min-width: 0; background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 12px; font-size: 16px">Przedziały poziomów</h2>
+        <div style="display: flex; flex-direction: column; gap: 8px; font-variant-numeric: tabular-nums">
+        <sc-for list="{{bands}}" as="b" hint-placeholder-count="8">
+          <div style="display: grid; grid-template-columns: 64px minmax(0, 1fr) 96px; gap: 10px; align-items: center"><span style="color: #8b94a3">{{b.label}}</span><div style="position: relative; height: 14px; background: #1b1f26; border-radius: 3px"><div style="position: absolute; inset: 0 auto 0 0; width: {{b.prevWidth}}; border: 1px dashed #616b7b; border-radius: 3px; box-sizing: border-box"></div><div style="height: 14px; width: {{b.width}}; background: #4c9aff; border-radius: 3px"></div></div><span style="text-align: right">{{b.count}} <span style="color: {{b.color}}">{{b.change}}</span></span></div>
+        </sc-for>
+        </div>
+        <p style="margin: 10px 0 0; color: #8b94a3; font-size: 12px">Ramka przerywana: 21 listopada.</p>
+      </section>
+      <section style="flex: 1 1 380px; min-width: 0; background: #14171c; border: 1px solid #616b7b; border-radius: 12px; padding: 16px">
+        <h2 style="margin: 0 0 12px; font-size: 16px">Aktywni ≤ 30 dni, cała historia</h2>
+        <svg viewBox="0 0 600 170" style="width: 100%; height: auto" role="img" aria-label="Aktywni w aether od 17 kwietnia do 2 grudnia 2026: od 10 953 przez szczyt 11 636 do 8 599"><line x1="0" y1="150" x2="600" y2="150" stroke="#262b33"></line><line x1="0" y1="80" x2="600" y2="80" stroke="#262b33"></line><line x1="0" y1="10" x2="600" y2="10" stroke="#262b33"></line><polyline points="0,47 30,57 60,64 90,83 120,93 150,67 180,34 210,24 240,23 270,27 300,28 330,35 360,46 390,57 420,58 450,42 480,49 510,43 540,61 570,76 600,129" fill="none" stroke="#4c9aff" stroke-width="2.5"></polyline><circle cx="600" cy="129" r="4" fill="#4c9aff"></circle><text x="2" y="76" fill="#8b94a3" font-size="11">10 000</text><text x="2" y="146" fill="#8b94a3" font-size="11">8 000</text><text x="2" y="166" fill="#8b94a3" font-size="11">17.04</text><text x="560" y="166" fill="#8b94a3" font-size="11">02.12</text></svg>
+      </section>
+    </div>
+  </main>
+</div>
+</sc-if>
+
+<footer style="margin-top: 24px; padding: 20px; border-top: 1px solid #262b33; background: #14171c; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px">
+  <a href="https://github.com/KamilGrocholski/chary" style="display: inline-flex; align-items: center; gap: 8px; color: #e6e9ee; text-decoration: none"><svg width="28" height="28" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0c4.42 0 8 3.58 8 8a8.013 8.013 0 0 1-5.45 7.59c-.4.08-.55-.17-.55-.38 0-.27.01-1.13.01-2.2 0-.75-.25-1.23-.54-1.48 1.78-.2 3.65-.88 3.65-3.95 0-.88-.31-1.59-.82-2.15.08-.2.36-1.02-.08-2.12 0 0-.67-.22-2.2.82-.64-.18-1.32-.27-2-.27-.68 0-1.36.09-2 .27-1.53-1.03-2.2-.82-2.2-.82-.44 1.1-.16 1.92-.08 2.12-.51.56-.82 1.28-.82 2.15 0 3.06 1.86 3.75 3.64 3.95-.23.2-.44.55-.51 1.07-.46.21-1.61.55-2.33-.66-.15-.24-.6-.83-1.23-.82-.67.01-.27.38.01.53.34.19.73.9.82 1.13.16.45.68 1.31 2.69.94 0 .67.01 1.3.01 1.49 0 .21-.15.45-.55.38A7.995 7.995 0 0 1 0 8c0-4.42 3.58-8 8-8Z"></path></svg><span>Kod źródłowy</span></a>
+  <a href="https://www.buymeacoffee.com/KamilGrocholski" style="display: inline-flex"><img src="/_blob/85c00f9bdd7eadaa535acf10aff6c76a" alt="Buy Me a Coffee" width="145" height="40"></a>
+  <p style="margin: 0; color: #8b94a3">Też ode mnie: <a href="https://kamilgrocholski.github.io/margometer/"><strong>MargoMeter</strong></a> — licznik obrażeń do Margonem.</p>
+  <p style="margin: 0 0 0 auto; color: #8b94a3; font-size: 12px">Dane: publiczny ranking margonem.pl, czytany raz na rundę.</p>
+</footer>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":1640}}'>
+class Component extends DCLogic {
+  renderVals() {
+    const tab = (this.state && this.state.tab) || 'all';
+    const fmt = (n) => n.toLocaleString('pl-PL');
+    const sign = (n, s) => (n > 0 ? '▲ +' : n < 0 ? '▼ −' : '') + s;
+    const up = '#2fc28e', down = '#e66767', flat = '#8b94a3';
+    const tone = (n) => (n > 0 ? up : n < 0 ? down : flat);
+    const rows = [["majuna",10084,490,5.1,33369,"0.0,5.5 7.3,4.8 14.5,5.5 21.8,8.7 29.1,10.9 36.4,11.6 43.6,11.1 50.9,22.0 58.2,15.3 65.5,12.6 72.7,13.8 80.0,2.0"],["nomada",5585,-23,-0.4,18507,"0.0,10.9 7.3,9.0 14.5,2.0 21.8,5.5 29.1,12.2 36.4,11.4 43.6,11.2 50.9,22.0 58.2,9.4 65.5,10.3 72.7,9.1 80.0,10.3"],["fobos",5122,-107,-2.0,23457,"0.0,2.3 7.3,2.0 14.5,4.6 21.8,8.3 29.1,11.7 36.4,13.0 43.6,14.1 50.9,15.9 58.2,13.9 65.5,16.0 72.7,18.8 80.0,22.0"],["zemyna",7118,-148,-2.0,23387,"0.0,14.0 7.3,7.5 14.5,2.0 21.8,7.1 29.1,16.2 36.4,14.3 43.6,8.0 50.9,22.0 58.2,6.2 65.5,6.8 72.7,14.4 80.0,21.9"],["telawel",7545,-169,-2.2,27687,"0.0,3.8 7.3,2.0 14.5,3.9 21.8,10.8 29.1,18.1 36.4,18.2 43.6,15.3 50.9,15.5 58.2,2.1 65.5,9.4 72.7,15.3 80.0,22.0"],["hutena",8353,-227,-2.6,27415,"0.0,22.0 7.3,10.9 14.5,2.0 21.8,10.9 29.1,11.4 36.4,9.9 43.6,6.9 50.9,20.2 58.2,10.2 65.5,7.1 72.7,9.5 80.0,18.9"],["zorza",8861,-233,-2.6,29418,"0.0,8.8 7.3,10.5 14.5,9.1 21.8,15.4 29.1,21.7 36.4,20.0 43.6,12.9 50.9,15.1 58.2,2.0 65.5,7.1 72.7,11.9 80.0,22.0"],["luvia",31435,-950,-2.9,68611,"0.0,2.0 7.3,6.3 14.5,7.3 21.8,7.5 29.1,9.2 36.4,8.8 43.6,13.7 50.9,16.0 58.2,15.2 65.5,17.3 72.7,17.3 80.0,22.0"],["perkun",5658,-192,-3.3,14368,"0.0,22.0 7.3,21.1 14.5,18.4 21.8,19.5 29.1,21.6 36.4,19.9 43.6,16.6 50.9,13.0 58.2,7.3 65.5,2.0 72.7,4.6 80.0,9.1"],["gordion",15891,-616,-3.7,74330,"0.0,2.0 7.3,7.9 14.5,11.0 21.8,14.1 29.1,17.4 36.4,17.4 43.6,17.6 50.9,20.4 58.2,15.8 65.5,16.3 72.7,18.7 80.0,22.0"],["classic",10655,-492,-4.4,33167,"0.0,17.0 7.3,15.6 14.5,15.3 21.8,18.8 29.1,22.0 36.4,21.2 43.6,17.3 50.9,14.2 58.2,2.0 65.5,3.4 72.7,9.6 80.0,20.8"],["tarhuna",9063,-459,-4.8,28845,"0.0,13.8 7.3,11.3 14.5,9.4 21.8,9.6 29.1,7.2 36.4,7.2 43.6,2.0 50.9,7.7 58.2,4.9 65.5,10.2 72.7,10.5 80.0,22.0"],["katahha",10198,-539,-5.0,32297,"0.0,16.6 7.3,14.9 14.5,15.6 21.8,17.2 29.1,18.7 36.4,18.3 43.6,12.2 50.9,12.3 58.2,2.0 65.5,6.6 72.7,11.4 80.0,22.0"],["berufs",4100,-251,-5.8,14657,"0.0,15.4 7.3,12.7 14.5,12.8 21.8,15.9 29.1,21.8 36.4,22.0 43.6,19.3 50.9,16.4 58.2,4.9 65.5,2.0 72.7,9.0 80.0,17.6"],["lelwani",7674,-550,-6.7,25764,"0.0,19.9 7.3,17.5 14.5,15.8 21.8,20.4 29.1,22.0 36.4,20.8 43.6,15.2 50.9,21.8 58.2,12.6 65.5,2.0 72.7,3.8 80.0,19.3"],["tempest",4974,-433,-8.0,19357,"0.0,4.5 7.3,3.9 14.5,3.2 21.8,3.4 29.1,5.4 36.4,5.2 43.6,3.6 50.9,5.2 58.2,2.0 65.5,6.6 72.7,12.7 80.0,22.0"],["jaruna",8753,-769,-8.1,29675,"0.0,2.9 7.3,4.2 14.5,5.5 21.8,11.6 29.1,17.3 36.4,16.9 43.6,10.6 50.9,15.2 58.2,5.4 65.5,2.0 72.7,2.9 80.0,22.0"],["aldous",5120,-553,-9.7,21442,"0.0,4.5 7.3,4.3 14.5,2.0 21.8,3.0 29.1,2.4 36.4,2.1 43.6,2.0 50.9,8.8 58.2,2.7 65.5,5.3 72.7,8.3 80.0,22.0"],["brutal",2164,-249,-10.3,7845,"0.0,12.1 7.3,16.2 14.5,19.5 21.8,20.5 29.1,21.4 36.4,22.0 43.6,18.1 50.9,15.6 58.2,10.2 65.5,4.7 72.7,2.0 80.0,20.0"],["gefion",6263,-847,-11.9,25012,"0.0,6.9 7.3,6.0 14.5,4.7 21.8,5.5 29.1,6.5 36.4,6.1 43.6,6.3 50.9,7.5 58.2,2.0 65.5,4.0 72.7,10.2 80.0,22.0"],["aether",8599,-1519,-15.0,38693,"0.0,2.0 7.3,2.1 14.5,3.5 21.8,5.6 29.1,7.8 36.4,8.0 43.6,4.9 50.9,6.3 58.2,5.1 65.5,8.7 72.7,11.5 80.0,22.0"]];
+    const worlds = rows.map((r) => ({ name: r[0], active: fmt(r[1]), change: sign(r[2], fmt(Math.abs(r[2])) + ' · ' + (r[3] > 0 ? '+' : '') + r[3].toLocaleString('pl-PL') + '%'), color: tone(r[2]), total: fmt(r[4]), points: r[5] }));
+    const prof = [['Wojownik', 26.95, 0.12, '#3987e5'], ['Mag', 21.11, -0.05, '#d55181'], ['Paladyn', 15.59, -0.04, '#199e70'], ['Tropiciel', 14.08, -0.01, '#c98500'], ['Tancerz ostrzy', 8.69, -0.02, '#9085e9'], ['Łowca', 13.58, -0.01, '#e66767']];
+    const professions = prof.map((p) => ({ name: p[0], share: p[1].toLocaleString('pl-PL') + '%', change: (p[2] > 0 ? '+' : '−') + Math.abs(p[2]).toLocaleString('pl-PL') + ' pp', color: tone(p[2]), hue: p[3], width: (p[1] / 30 * 100) + '%' }));
+    const now = [2157, 3068, 1441, 689, 491, 344, 405, 4], prev = [2399, 3916, 1617, 797, 539, 389, 457, 4];
+    const labels = ['1–50', '51–100', '101–150', '151–200', '201–250', '251–300', '301–350', '351+'];
+    const bands = now.map((n, i) => ({ label: labels[i], count: fmt(n), change: n === prev[i] ? '±0' : '−' + fmt(prev[i] - n), color: tone(n - prev[i]), width: (n / 3916 * 100) + '%', prevWidth: (prev[i] / 3916 * 100) + '%' }));
+    const on = 'background: #1b1f26; border-color: #616b7b; color: #e6e9ee';
+    return {
+      isAll: tab === 'all', isWorld: tab === 'world', worlds, professions, bands,
+      tabAllStyle: tab === 'all' ? on : '', tabWorldStyle: tab === 'world' ? on : '',
+      showAll: () => this.setState({ tab: 'all' }), showWorld: () => this.setState({ tab: 'world' }),
+    };
+  }
+}
+</script>
+</body>
+</html>
