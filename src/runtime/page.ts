@@ -9,7 +9,9 @@
 import { assert, assertDefined } from "@/libs/assert.ts";
 import { attempt, Caught } from "@/libs/errors.ts";
 import { applyIntent, INTENT, type Intent } from "@/src/core/apply-intent.ts";
+import { foldAllWorldsBoard } from "@/src/core/fold-all-worlds.ts";
 import { foldAllWorldsLevelBar, foldSnapshotDays, foldWorldLevelBar } from "@/src/core/fold-level-bar.ts";
+import type { WorldLevels } from "@/src/core/fold-levels.ts";
 import { MargoStatError, PAGE_FAILURE_CODE } from "@/src/core/margostat-error.ts";
 import { encodeAddress, parseAddress, type Dropped } from "@/src/core/page-address.ts";
 import { composeBoardFile, composeNeededFiles, encodePageFilePath, PAGE_FILE, START_FILES, type PageFileName } from "@/src/core/page-files.ts";
@@ -21,6 +23,7 @@ import { STREAM, type Console } from "@/src/ports/console.ts";
 import { PublishedFileMalformed, type PublishedFile, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { settle } from "@/src/ports/settle.ts";
 import { PAGE_FAILURE_FATES, PAGE_FATE } from "@/src/runtime/page-failure-fates.ts";
+import { composeAllWorldsMarkup } from "@/src/ui/all-worlds-board.ts";
 import {
   composeBoardHeadingMarkup,
   composeFrameFailedMarkup,
@@ -177,7 +180,7 @@ function onIntent(page: Page, intent: Readonly<Intent>): void {
   }
   // The view changes only once its files can be named, so a gesture that throws is dropped whole.
   const view = applyIntent(page.view, intent);
-  readFiles(page, composeNeededFiles(view));
+  readFiles(page, composeNeededFiles(view, composeSplitWorlds(page)));
   page.view = view;
   markStale(page);
 }
@@ -257,7 +260,7 @@ function onAddressChange(page: Page): void {
   }
   const { hash, search } = page.io.readAddress();
   const reading = parseAddress(hash, search, page.manifest.value);
-  readFiles(page, composeNeededFiles(reading.state));
+  readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page)));
   page.view = reading.state;
   page.dropped = reading.dropped;
   markStale(page);
@@ -311,7 +314,7 @@ async function readPageFile(page: Page, name: Readonly<PageFileName>, path: stri
         // The address is read once the manifest can say which worlds and snapshots it names (design §3.3).
         const { hash, search } = page.io.readAddress();
         const reading = parseAddress(hash, search, manifest);
-        readFiles(page, composeNeededFiles(reading.state));
+        readFiles(page, composeNeededFiles(reading.state, composeSplitWorlds(page)));
         page.view = reading.state;
         page.dropped = reading.dropped;
         page.isAddressRead = true;
@@ -324,6 +327,9 @@ async function readPageFile(page: Page, name: Readonly<PageFileName>, path: stri
     }
     case PAGE_FILE.levels: {
       page.levels = recordFileState(page, path, failure, typeof text === "string" ? parseLevels(text) : null);
+      // levels.json names the worlds whose files a split by profession reads.
+      assert(page.isAddressRead, "levels.json is asked for only by a view read from the address");
+      readFiles(page, composeNeededFiles(page.view, composeSplitWorlds(page)));
       break;
     }
     case PAGE_FILE.worldLevels: {
@@ -353,6 +359,11 @@ function recordFileState<Value>(page: Page, path: string, failure: PublishedFile
     return { status: FILE_STATUS.failed, failure: malformed };
   }
   return { status: FILE_STATUS.read, value };
+}
+
+/** The worlds a split by profession reads the files of: those `levels.json` holds, once it is read. */
+function composeSplitWorlds(page: Readonly<Page>): readonly string[] {
+  return page.levels?.status === FILE_STATUS.read ? [...page.levels.value.worlds.keys()] : [];
 }
 
 function readFileState(page: Readonly<Page>, name: Readonly<PageFileName>): FileState<unknown> | null {
@@ -427,6 +438,22 @@ function onFrame(page: Page): void {
     }
     if (state.status === FILE_STATUS.failed) {
       return composeUndrawnMarkup({ file: boardFile.file, code: state.failure.code });
+    }
+    if (boardFile.file === PAGE_FILE.levels) {
+      const levels = assertDefined(page.levels, "levels.json read is held");
+      assert(levels.status === FILE_STATUS.read, "and was read");
+      // Each world's own file read, `null` for one that failed, and nothing for one on its way
+      const worldLevels = new Map<string, WorldLevels | null>();
+      for (const [world, worldState] of page.worldLevels) {
+        if (worldState.status === FILE_STATUS.read) {
+          worldLevels.set(world, worldState.value.levels);
+        } else if (worldState.status === FILE_STATUS.failed) {
+          worldLevels.set(world, null);
+        } else {
+          // Still on its way: the board counts it as not in yet
+        }
+      }
+      return composeAllWorldsMarkup(foldAllWorldsBoard(manifest.value, levels.value.worlds, worldLevels, page.view), page.view);
     }
     return composeBoardHeadingMarkup(page.view);
   });

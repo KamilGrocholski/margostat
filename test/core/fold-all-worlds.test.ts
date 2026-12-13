@@ -1,8 +1,13 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { parseTimestamp } from "@/libs/timestamp.ts";
-import { foldAllWorlds, MISSING_REASON, SMALL_COUNT, type WorldSeries } from "@/src/core/fold-all-worlds.ts";
+import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries } from "@/src/core/fold-all-worlds.ts";
+import { LEVEL_BAR_GAP } from "@/src/core/fold-level-bar.ts";
+import { foldLevelClasses, type WorldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
+import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { parseTrends, type Trends } from "@/src/core/parse-trends.ts";
-import { BASE_KIND } from "@/src/core/view-state.ts";
+import { tallyWorldLevels } from "@/src/core/tally-levels.ts";
+import { BASE_KIND, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
+import { readPublishedWorld } from "@/test/core/published-world.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const time = (day: string, hour = 8) => parseTimestamp(`${day}T${String(hour).padStart(2, "0")}:00:00.000Z`)!;
@@ -96,5 +101,115 @@ describe("the ranking and its marks", () => {
     expect(small([SMALL_COUNT - 1, SMALL_COUNT])).toBe(false);
     expect(small([SMALL_COUNT, 0])).toBe(false);
     expect(small([0, 0])).toBe(true);
+  });
+});
+
+describe("the board, from levels.json or from every world's own file", () => {
+  let manifest: Manifest;
+  let files: Map<string, WorldLevels>;
+  let levels: Map<string, WorldLevelClasses>;
+  const view = (changes: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, ...changes });
+  const drawn = (board: AllWorldsBoard) => {
+    if (board.kind !== ALL_WORLDS_BOARD.drawn) throw new Error(`the board is ${board.kind}`);
+    return board;
+  };
+  const figures = (board: AllWorldsBoard) => drawn(board).reading.rows.map(({ world, count, baseCount, atDay, baseDay }) => [world, count, baseCount, atDay, baseDay]);
+
+  beforeAll(async () => {
+    manifest = parseManifest(await Bun.file("public/manifest.json").text())!;
+    files = new Map([
+      ["brutal", (await readPublishedWorld("brutal")).levels],
+      ["perkun", (await readPublishedWorld("perkun")).levels],
+    ]);
+    levels = new Map([...files].map(([world, file]) => [world, foldLevelClasses(file)]));
+  });
+
+  test("every level: levels.json counts what trends.json counts, and reads no world's file", () => {
+    const board = drawn(foldAllWorldsBoard(manifest, levels, new Map(), view()));
+    const act = (world: string, fromEnd: number) => {
+      const trend = trends.worlds.get(world)!;
+      return [0, 1, 2].reduce((sum, bucket) => sum + trend.act[bucket]![trend.id.length - fromEnd]!, 0);
+    };
+    expect(board.reading.rows.map(({ world, count, baseCount }) => [world, count, baseCount]).sort()).toEqual([
+      ["brutal", act("brutal", 1), act("brutal", 2)],
+      ["perkun", act("perkun", 1), act("perkun", 2)],
+    ]);
+    expect(board.files).toEqual({ needed: 0, read: 0, unread: [] });
+    expect(board.reading.professions!.reduce((sum, { count }) => sum + count, 0)).toBe(board.reading.total.count);
+  });
+
+  test("a narrowed range: levels.json's table at once, and the same table split by profession once every file is in", () => {
+    const range = { from: 20, to: 60 };
+    const waiting = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!]]), view({ range })));
+    expect(waiting.files).toEqual({ needed: 2, read: 1, unread: [] });
+    expect(waiting.reading.professions).toBeNull();
+    const split = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range })));
+    // The two spellings of one count agree (AGENTS.md C14).
+    expect(figures(split)).toEqual(figures(waiting));
+    expect(split.reading.professions!.reduce((sum, { count }) => sum + count, 0)).toBe(split.reading.total.count);
+    expect(split.reading.total.count).toBeLessThan(drawn(foldAllWorldsBoard(manifest, levels, files, view())).reading.total.count);
+  });
+
+  test("a narrowed range with a file that failed keeps levels.json's table, and the professions stay unknown", () => {
+    const board = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!], ["perkun", null]]), view({ range: { from: 20, to: 60 } })));
+    expect(board.reading.rows).toHaveLength(2);
+    expect(board.reading.professions).toBeNull();
+    expect(board.files).toEqual({ needed: 2, read: 1, unread: ["perkun"] });
+  });
+
+  test("narrowed professions wait for every file, then count only those kept, and name a world whose file failed", () => {
+    const mages = view({ professions: [2] });
+    expect(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!]]), mages)).toEqual({
+      kind: ALL_WORLDS_BOARD.waiting,
+      files: { needed: 2, read: 1, unread: [] },
+    });
+    const board = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!], ["perkun", null]]), mages));
+    const brutal = tallyWorldLevels(files.get("brutal")!, null, 3, [2]).counts;
+    expect(figures(board)).toEqual([["brutal", brutal.at(-1)!, brutal.at(-2)!, "2026-12-13", "2026-12-02"]]);
+    expect(board.reading.missing).toEqual([{ world: "perkun", reason: MISSING_REASON.unread }]);
+    // Shares are of all six professions, whatever the bar keeps (AGENTS.md U10).
+    expect(board.reading.professions!.reduce((sum, { count }) => sum + count, 0)).toBeGreaterThan(board.reading.total.count);
+  });
+
+  test("what the board cannot count is a gap with its reason", () => {
+    expect(foldAllWorldsBoard(manifest, levels, files, view({ days: 14 }))).toEqual({ kind: ALL_WORLDS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
+    const stale = { worlds: manifest.worlds.map((world) => (world.name === "perkun" ? { ...world, entries: world.entries.slice(0, -1) } : world)) };
+    expect(foldAllWorldsBoard(stale, levels, files, view())).toEqual({ kind: ALL_WORLDS_BOARD.gap, gap: LEVEL_BAR_GAP.filesOutOfStep });
+    expect(foldAllWorldsBoard({ worlds: [] }, new Map(), new Map(), view())).toEqual({ kind: ALL_WORLDS_BOARD.gap, gap: LEVEL_BAR_GAP.notTrackedYet });
+  });
+
+  test("the index chart: 100 at each world's first snapshot, on one axis from the first walk to the newest picked", () => {
+    const board = drawn(foldAllWorldsBoard(manifest, levels, files, view({ day: "2026-12-02" })));
+    const chart = board.chart!;
+    for (const line of chart.lines) {
+      expect(line.indexes![0]).toBe(100);
+      expect(line.indexes!.at(-1)).toBeCloseTo((100 * line.counts.at(-1)!) / line.counts[0]!, 9);
+      expect(line.startedAt.at(-1)! <= chart.end).toBe(true);
+    }
+    const startedAt = (world: string) => manifest.worlds.find(({ name }) => name === world)!.entries.map(({ startedAt }) => parseTimestamp(startedAt!)!);
+    expect(chart.start).toBe(Math.min(startedAt("brutal")[0]!, startedAt("perkun")[0]!));
+    expect(chart.end).toBe(Math.max(...chart.lines.map(({ startedAt }) => startedAt.at(-1)!)));
+    expect(chart.end).toBeLessThan(parseTimestamp("2026-12-03T00:00:00.000Z")!);
+    const [first, last] = [board.reading.rows[0]!, board.reading.rows.at(-1)!];
+    expect(chart.riser).toBe(first.percentPerWeek! > 0 ? first.world : null);
+    expect(chart.faller).toBe(last.percentPerWeek! < 0 ? last.world : null);
+  });
+
+  test("a range of a few players names no riser and no faller, and a first snapshot of nobody draws no line", () => {
+    // Read 2026-12-13 over the published snapshots: at level 200 alone perkun went 7 → 6 and brutal 1 → 1,
+    // so a small world moves and still names nothing.
+    const few = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range: { from: 200, to: 200 } })));
+    expect(few.reading.rows.map(({ world, isSmall, change }) => [world, isSmall, change])).toEqual([
+      ["brutal", true, 0],
+      ["perkun", true, -1],
+    ]);
+    expect(few.chart!.riser).toBeNull();
+    expect(few.chart!.faller).toBeNull();
+    // At 499–500 brutal holds nobody in any snapshot, and perkun two at first.
+    const top = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range: { from: 499, to: 500 } })));
+    expect(top.chart!.lines.map(({ world, indexes }) => [world, indexes === null])).toEqual([
+      ["perkun", false],
+      ["brutal", true],
+    ]);
   });
 });

@@ -10,8 +10,7 @@ import { assert, assertDefined } from "@/libs/assert.ts";
 import { encodeIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import type { WorldLevelClasses, WorldLevels } from "@/src/core/fold-levels.ts";
-import { SNAPSHOTS_MAXIMUM } from "@/src/core/encode-snapshot-files.ts";
-import type { Manifest } from "@/src/core/parse-manifest.ts";
+import { pickStartedAt, type Manifest } from "@/src/core/parse-manifest.ts";
 import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { pickBase, pickCommonDay, pickSnapshot } from "@/src/core/pick-snapshot.ts";
 import { pickClassCount } from "@/src/core/tally-levels.ts";
@@ -162,16 +161,5 @@ function calculateTop(levels: readonly number[]): number {
 
 /** The day of each snapshot a level file names, in its order; `null` where the manifest does not know one. */
 function pickWorldDays(manifest: Readonly<Manifest>, world: string, ids: readonly string[]): readonly string[] | null {
-  assert(ids.length <= SNAPSHOTS_MAXIMUM, "a world holds no more snapshots than the bound");
-  const entries = manifest.worlds.find(({ name }) => name === world)?.entries ?? [];
-  const days: string[] = [];
-  for (const id of ids) {
-    const startedAt = entries.find((entry) => entry.id === id)?.startedAt ?? null;
-    const milliseconds = startedAt === null ? null : parseTimestamp(startedAt);
-    if (milliseconds === null) {
-      return null;
-    }
-    days.push(encodeIsoDay(milliseconds));
-  }
-  return days;
+  return pickStartedAt(manifest, world, ids)?.map(encodeIsoDay) ?? null;
 }

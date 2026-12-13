@@ -87,7 +87,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/check-rejected-rows.ts` | whether a page rejected so many rows that the markup changed (**R4**) |
 | `src/core/encode-manifest.ts` | `manifest.json`'s text: every world's snapshots, ordered by when each walk began |
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3, and their file names read back (**D7**) |
-| `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, and the sums over the common day |
+| `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, the sums over the common day, and each world as an index over time, from `levels.json` or every world's own file |
 | `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
 | `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
 | `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
@@ -96,12 +96,12 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
 | `src/core/page-address.ts` | the page's address read into a view state and written back, and an old link translated (design §3.3) |
-| `src/core/page-files.ts` | the files the page reads, the path of each, and which of them a view needs (design §5.1) |
+| `src/core/page-files.ts` | the files the page reads, the path of each, and which of them a view needs, every world's own among them where a split by profession asks (design §5.1, §4.2) |
 | `src/core/parse-count-series.ts` | the aggregates' columns: series of counts, one per snapshot, nested by a closed set |
 | `src/core/parse-filter-file.ts` | a published filter file read whole, or not at all, and the failure that stops the rebuild |
 | `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
 | `src/core/parse-level-files.ts` | `levels.json` and `levels/<world>.json` read by the page, and the game's level cap |
-| `src/core/parse-manifest.ts` | `manifest.json` read by the page, its paths only in the form the rebuild writes |
+| `src/core/parse-manifest.ts` | `manifest.json` read by the page, its paths only in the form the rebuild writes, and when each snapshot a level file names began |
 | `src/core/parse-names-file.ts` | a published names file read for its count and its `charId`, and never its names |
 | `src/core/parse-retry-after.ts` | the ranking's `Retry-After`, seconds or an HTTP-date, in milliseconds |
 | `src/core/parse-scrape-command.ts` | the scraper's command line, and every spelling it accepts |
@@ -127,7 +127,7 @@ What this program does not control, behind an interface (design §7). Asynchrono
 | `src/ports/published-file.ts` | the published files from the browser: one read for one path, and what can fail about it |
 | `src/ports/public-directory.ts` | `public/` on disk for the rebuild: the worlds and their files read, the aggregates and `levels/` written |
 | `src/ports/simulated-ladder.ts` | the ranking replayed from a script, and pages built from the captured one |
-| `src/ports/simulated-published-file.ts` | the published files from a table, each read counted and held until released (**U12**) |
+| `src/ports/simulated-published-file.ts` | the published files from a table, each read counted and held until released, all at once or a round at a time (**U12**) |
 | `src/ports/simulated-snapshot-store.ts` | `public/worlds/` in memory, with a write that can be cut off (**D4**) |
 | `src/ports/simulated-time.ts` | a clock and a timer that move together and never sleep |
 | `src/ports/settle.ts` | the asynchronous twin of `attempt`, the other broad catch (**E4**) |
@@ -152,7 +152,9 @@ The document and nothing else: it writes what core counted and reads a gesture b
 
 | Path | For |
 | --- | --- |
+| `src/ui/all-worlds-board.ts` | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the index chart and the professions |
 | `src/ui/board-status.ts` | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
+| `src/ui/count-text.ts` | counts, changes and percentages as a Polish reader writes them, and a count of worlds with its plural |
 | `src/ui/document.ts` | the only module that touches the document: it writes the boards, the tabs and the bar, paints a drag, and reads a gesture as an intent |
 | `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
 | `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |

@@ -105,6 +105,7 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
 }
 
 const boardText = (harness: Harness) => harness.window.document.getElementById("board")!.textContent!.trim();
+const boardHeading = (harness: Harness) => harness.window.document.querySelector("#board h1")?.textContent ?? null;
 const element = (harness: Harness, selector: string) => harness.window.document.querySelector(selector)!;
 
 describe("a first visit", () => {
@@ -114,7 +115,7 @@ describe("a first visit", () => {
     harness.flushFrames();
     expect(boardText(harness)).toBe("Ładowanie…");
     await harness.settle();
-    expect(boardText(harness)).toBe("Wszystkie światy");
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
     expect([...harness.files.readsByPath]).toEqual([
       ["manifest.json", 1],
       ["trends.json", 1],
@@ -229,7 +230,7 @@ describe("gestures", () => {
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
     (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
     await harness.settle();
-    expect(boardText(harness)).toBe("Wszystkie światy");
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
     expect(harness.address.hash).toBe("#wszystkie");
     expect(harness.files.readsByPath.get("levels/brutal.json")).toBe(1);
     expect(harness.files.readsByPath.get("levels/perkun.json")).toBe(1);
@@ -250,7 +251,7 @@ describe("what the tabs read and show", () => {
     await harness.settle();
     choose(harness, element(harness, "#worldSelect") as unknown as HTMLSelectElement, "");
     await harness.settle();
-    expect(boardText(harness)).toBe("Wszystkie światy");
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
     expect([...harness.window.document.querySelectorAll("[aria-pressed=true]")].map((button) => button.id)).toEqual(["tabAllWorlds"]);
   });
 
@@ -536,5 +537,87 @@ describe("the sticky bar", () => {
     expect((element(harness, "#levelPicker") as unknown as HTMLFieldSetElement).disabled).toBe(true);
     expect(element(harness, "#histogramNote").textContent).toBe("Nie udało się wczytać poziomów.");
     expect(harness.errors).toEqual(["MargoStat/PublishedFileRefused: HTTP 503 for levels.json\n"]);
+  });
+});
+
+describe("every world's board", () => {
+  // The worlds of the test's levels.json, as trends.json counts them: seen within 30 days is the first three buckets.
+  const trendCount = (world: string, fromEnd: number) => {
+    const trend = JSON.parse(published.get("trends.json")!).worlds[world];
+    const snapshot = trend.id.length - fromEnd;
+    return [0, 1, 2].reduce((sum: number, bucket: number) => sum + trend.act[bucket][snapshot], 0);
+  };
+  const rowCells = (harness: Harness) =>
+    [...harness.window.document.querySelectorAll("#board table.ranking tbody tr")].map((row) =>
+      [...row.querySelectorAll("td")].map((cell) => cell.textContent!.replace(/\u00a0/g, " ")),
+    );
+  const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll("#board .share-line > span:first-child")].map((name) => name.textContent!.trim());
+
+  test("ranks each world by its change per week, with counts trends.json agrees with, and reads no world's file", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const rows = rowCells(harness);
+    expect(rows.map(([world]) => world)).toEqual(["brutal", "perkun"]);
+    expect(rows.map(([, count]) => Number(count))).toEqual([trendCount("brutal", 1), trendCount("perkun", 1)]);
+    const change = trendCount("perkun", 1) - trendCount("perkun", 2);
+    expect(rows[1]![2]).toBe(`${change < 0 ? "▼ −" : "▲ +"}${Math.abs(change)}`);
+    expect(rows[1]![4]).toBe("02.12 → 13.12");
+    expect(professionNames(harness)).toHaveLength(6);
+    expect(harness.window.document.querySelectorAll("#board .index-chart polyline")).toHaveLength(2);
+    expect([...harness.files.readsByPath.keys()].filter((path) => path.startsWith("levels/"))).toEqual([]);
+  });
+
+  test("a narrowed range keeps levels.json's table, and its professions wait for every world's file, read once each", async () => {
+    const harness = openPage("#wszystkie?od=20&do=60");
+    startPage(harness.page);
+    await harness.files.releaseRound();
+    await harness.files.releaseRound();
+    harness.flushFrames();
+    // The world files were asked for once levels.json named its worlds, and have not answered yet.
+    expect(rowCells(harness).map(([world]) => world).sort()).toEqual(["brutal", "perkun"]);
+    expect(boardText(harness)).toContain("Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 0 z 2.");
+    await harness.settle();
+    expect(boardText(harness)).not.toContain("Wczytywanie");
+    expect(professionNames(harness)).toHaveLength(6);
+    expect(harness.files.readsByPath.get("levels/brutal.json")).toBe(1);
+    expect(harness.files.readsByPath.get("levels/perkun.json")).toBe(1);
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("narrowed professions count nothing until every world's file is in, then count only those kept", async () => {
+    const harness = openPage("#wszystkie?prof=2");
+    startPage(harness.page);
+    await harness.files.releaseRound();
+    await harness.files.releaseRound();
+    harness.flushFrames();
+    expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
+    expect(boardText(harness)).toContain("0 z 2.");
+    await harness.settle();
+    const brutal = JSON.parse(published.get("levels/brutal.json")!);
+    const last = brutal.id.length - 1;
+    // Mag is the second profession; seen within 30 days is the first three classes, summed over every level.
+    const mages = [0, 1, 2].reduce((sum: number, activity: number) => sum + brutal.byProfessionClass[1][activity].reduce((levels: number, series: number[]) => levels + series[last]!, 0), 0);
+    expect(rowCells(harness).find(([world]) => world === "brutal")![1]).toBe(`${mages}`);
+    expect(professionNames(harness)).toEqual(["Mag"]);
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
+    expect(boardText(harness)).toContain("Gracze online ≤ 30 dni, Mag");
+  });
+
+  test("a world file that fails under narrowed professions leaves that world out, named", async () => {
+    const harness = openPage("#wszystkie?prof=2", "", [["levels/perkun.json", new PublishedFileRefused("levels/perkun.json", 404)]]);
+    startPage(harness.page);
+    await harness.settle();
+    expect(rowCells(harness)).toEqual([[...rowCells(harness)[0]!], ["perkun", "nie udało się wczytać jego poziomów"]]);
+    expect(rowCells(harness)[0]![0]).toBe("brutal");
+    expect(harness.errors).toEqual(["MargoStat/PublishedFileRefused: HTTP 404 for levels/perkun.json\n"]);
+  });
+
+  test("a number of days between the presets is said, not counted", async () => {
+    const harness = openPage("#wszystkie?dni=14");
+    startPage(harness.page);
+    await harness.settle();
+    expect(boardText(harness)).toContain("„Wszystkie światy” liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
+    expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
   });
 });

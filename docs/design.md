@@ -230,6 +230,9 @@ For scale:
   **narrowed** level range, and a **narrowed profession filter**. Either one fetches those files and shows the price in the status line before it spends it, as §9.6 does for a filtered history.
   The alternative was to make I the one all-worlds file. Rejected: it would put 1.46 MB on every first visit, against
   19.5 KB today.
+  **Found at step 8c: no published file states a world file's size**, so nothing can be priced before it is spent.
+  The board counts the files as they come in ("3 z 21"). A size per world in `levels.json` would price them, and that
+  changes the data contract (`AGENTS.md` **D7**). It is put to the maintainer.
 - Both files carry `schema`, `kind` and `builtAt`. They are folded by `data:rebuild` from the `.f.json` files, and
   from `.n.json` for new characters, which never leave the build. Only the counts are published (`NOTICE.md`).
 - **Historia from the world file: it holds, measured at step 6.** I carries every snapshot by level, profession and
@@ -483,6 +486,8 @@ tallyLevelRows(world: WorldLevels, range: LevelRange | null, classCount: number,
 foldComparison(counts: readonly number[], startedAt: readonly number[], atIndex: number, baseIndex: number): Comparison
 foldProfessionShares(counts: readonly number[], baseCounts: readonly number[] | null): readonly ProfessionShare[]
 foldAllWorlds(worlds: readonly WorldSeries[], at: string, base: Base): AllWorldsReading
+foldAllWorldsBoard(manifest: Manifest, levels: ReadonlyMap<string, WorldLevelClasses>, worldLevels: ReadonlyMap<string, WorldLevels | null>, view: ViewState): AllWorldsBoard   // a gap, a wait for every world's file, or the reading and its index chart
+pickStartedAt(manifest: Manifest, world: string, ids: readonly string[]): readonly number[] | null   // null: the level file names a snapshot the manifest does not
 isUnfiltered(filter: Filter): boolean                                          // the default path
 foldTrendHistory(trend: WorldTrend): HistoryTrend
 foldLevelsHistory(world: WorldLevels, filter: Filter): HistoryTrend            // a preset of dni
@@ -517,6 +522,10 @@ Where core departs from the mockups, by decision:
   newer one when most worlds' walks of the newest round are missing.
 - **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
   **U10**). Shares of the kept ones alone would sum to 100%.
+- **The index chart names one riser and one faller, the fastest per week among the worlds counting `SMALL_COUNT` or
+  more** (step 8c). The mockups gave each of 21 worlds a hue of its own, and none of those is a token (`DESIGN.md`,
+  the Token Rule). The rest are drawn quiet and named at their end. A world under `SMALL_COUNT` is marked `*` in the
+  table, and a percentage of a few players does not make a trend.
 
 Historia, held against `web/history.ts` and `web/filters.ts`:
 - **The default path is `trends.json` as it stands, for every world.**

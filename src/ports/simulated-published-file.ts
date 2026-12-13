@@ -16,6 +16,8 @@ export type SimulatedPublishedFile = PublishedFile & {
   readonly readsByPath: ReadonlyMap<string, number>;
   /** Answers every read still waiting, in the order they were made. */
   release(): Promise<void>;
+  /** Answers the reads waiting now, and none they start: the moment one file is in and those it named are not. */
+  releaseRound(): Promise<void>;
 };
 
 export function initSimulatedPublishedFile(files: ReadonlyMap<string, string | PublishedFileFailure>): SimulatedPublishedFile {
@@ -37,12 +39,15 @@ export function initSimulatedPublishedFile(files: ReadonlyMap<string, string | P
         if (waiting.length === 0) {
           return;
         }
-        for (const answer of waiting.splice(0, waiting.length)) {
-          answer();
-        }
-        await new Promise((resolve) => setTimeout(resolve, 0));
+        await this.releaseRound();
       }
       assert(waiting.length === 0, "a page's reads come to an end");
+    },
+    async releaseRound(): Promise<void> {
+      for (const answer of waiting.splice(0, waiting.length)) {
+        answer();
+      }
+      await new Promise((resolve) => setTimeout(resolve, 0));
     },
   };
 }

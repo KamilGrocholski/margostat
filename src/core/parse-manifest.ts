@@ -5,6 +5,7 @@
  * another address (AGENTS.md, _Never_). Read whole or not at all.
  */
 
+import { assert } from "@/libs/assert.ts";
 import { Caught } from "@/libs/errors.ts";
 import { isJsonRecord, parseJson, type JsonValue } from "@/libs/json-text.ts";
 import { parseTimestamp } from "@/libs/timestamp.ts";
@@ -43,6 +44,25 @@ export function parseManifest(text: string): Manifest | null {
     worlds.push(world);
   }
   return { worlds };
+}
+
+/**
+ * When the walk of each snapshot a level file names began, in the file's order; `null` where the
+ * manifest does not know one: one of the two files was published after the other.
+ */
+export function pickStartedAt(manifest: Readonly<Manifest>, world: string, ids: readonly string[]): readonly number[] | null {
+  assert(ids.length <= SNAPSHOTS_MAXIMUM, "a world holds no more snapshots than the bound");
+  const entries = manifest.worlds.find(({ name }) => name === world)?.entries ?? [];
+  const startedAt: number[] = [];
+  for (const id of ids) {
+    const text = entries.find((entry) => entry.id === id)?.startedAt ?? null;
+    const milliseconds = text === null ? null : parseTimestamp(text);
+    if (milliseconds === null) {
+      return null;
+    }
+    startedAt.push(milliseconds);
+  }
+  return startedAt;
 }
 
 function parseManifestWorld(value: JsonValue): ManifestWorld | null {

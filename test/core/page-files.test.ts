@@ -23,7 +23,7 @@ describe("where each file stands", () => {
 
 describe("what a view needs", () => {
   test("every world needs levels.json; a world, its own file whatever the section", () => {
-    expect(composeNeededFiles(VIEW_STATE_DEFAULT)).toEqual([...START_FILES, { file: PAGE_FILE.levels, world: null }]);
+    expect(composeNeededFiles(VIEW_STATE_DEFAULT, ["aether"])).toEqual([...START_FILES, { file: PAGE_FILE.levels, world: null }]);
     for (const section of Object.values(SECTION)) {
       const view = { ...VIEW_STATE_DEFAULT, tab: TAB.world, world: "aether", section };
       expect(composeBoardFile(view)).toEqual({ file: PAGE_FILE.worldLevels, world: "aether" });

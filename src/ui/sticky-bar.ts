@@ -11,6 +11,7 @@ import type { ProfessionId } from "@/libs/vocabulary.ts";
 import { LEVEL_BAR_GAP, type LevelBar, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
 import { ADDRESS_KEY, DAYS_EVERYONE, DROP_REASON, OLD_KEY, type DropReason, type Dropped } from "@/src/core/page-address.ts";
 import { BASE_KIND, DAYS_DEFAULT, TAB, type ViewState } from "@/src/core/view-state.ts";
+import { formatCount } from "@/src/ui/count-text.ts";
 import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
 
 export type BarOption = { readonly value: string; readonly text: string };
@@ -323,7 +324,7 @@ function composeSummary(view: Readonly<ViewState>, levelBar: Readonly<LevelBar> 
     }
     return level <= view.range.to ? sum + levelCount : sum;
   }, 0);
-  const who = view.days === null ? `${formatInteger(count)} postaci` : `${formatInteger(count)} postaci ${formatDaysWords(view.days)}`;
+  const who = view.days === null ? `${formatCount(count)} postaci` : `${formatCount(count)} postaci ${formatDaysWords(view.days)}`;
   // levels.json sums the professions by level, so on every world a narrowed bar is not what this counts.
   return levelBar.isProfessionSplit ? who : `${who}, wszystkie profesje`;
 }
@@ -345,7 +346,8 @@ function composePeriodLine(view: Readonly<ViewState>, levelBar: Readonly<LevelBa
   return `Migawka z ${formatLongDay(atDay)} wobec ${formatLongDay(levelBar.baseDay)}.`;
 }
 
-function formatDaysWords(days: number): string {
+/** "online dziś", "online ≤ 7 dni": who "Ostatnio online" counts. */
+export function formatDaysWords(days: number): string {
   return days === 0 ? "online dziś" : `online ≤ ${formatInteger(days)} dni`;
 }
 

@@ -42,7 +42,9 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   { file: "src/snapshot.ts" },
   { file: "src/core/check-population.ts" },
   // The rewritten page's copy: every Polish string a player reads lives in src/ui/ (design §10).
+  { file: "src/ui/all-worlds-board.ts" },
   { file: "src/ui/board-status.ts" },
+  { file: "src/ui/count-text.ts" },
   { file: "src/ui/named-ranges.ts" },
   { file: "src/ui/sticky-bar.ts" },
   // Tests pinning the Polish interface, and samples of captured material.

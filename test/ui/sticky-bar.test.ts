@@ -98,6 +98,8 @@ describe("the bar composed", () => {
     expect(typed.daysValue).toBe("14");
     expect(composeBar(view({ days: null }), levelBar(), DAYS, []).summary).toBe("144 postaci");
     expect(composeBar(view({ days: 0 }), levelBar(), DAYS, []).summary).toBe("144 postaci online dziś");
+    // Every world's bar counts past ten thousand, grouped as a Polish reader groups them.
+    expect(composeBar(view({ days: null }), levelBar({ counts: [180_000, 9] }), DAYS, []).summary).toBe("180\u00a0009 postaci");
   });
 
   test("what an old link asked for and the page dropped, in a player's words, once per reason", () => {

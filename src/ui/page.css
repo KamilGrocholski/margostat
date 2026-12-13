@@ -127,6 +127,209 @@ a {
   font-size: var(--text-size-title);
 }
 
+.board h2 {
+  margin: 0 0 var(--space-s);
+  font-size: var(--text-size-title);
+}
+
+/* A part of a board: the table, the chart, the professions, each under a quiet divider. */
+.part {
+  margin-top: var(--space-l);
+  padding-top: var(--space-m);
+  border-top: var(--line) solid var(--border);
+}
+
+/* A change, with its sign beside the colour (the Colour Never Alone Rule). */
+.rise {
+  color: var(--rise);
+}
+
+.fall {
+  color: var(--fall);
+}
+
+.suspect {
+  color: var(--suspect);
+}
+
+/* "Wszystkie światy": the sum over the worlds of the common day, and those left out of it. */
+.summary {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-s) var(--space-xl);
+  margin: var(--space-m) 0;
+}
+
+.summary > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-xs);
+}
+
+.summary .small {
+  flex: 1 1 100%;
+}
+
+.summary strong {
+  font-size: var(--text-size-title);
+}
+
+.notice {
+  flex: 1 1 100%;
+  margin: 0;
+  padding: var(--space-s) var(--space-m);
+  border: var(--line) solid var(--suspect);
+  border-radius: var(--radius-control);
+}
+
+.notice strong {
+  color: var(--suspect);
+  font-size: var(--text-size);
+}
+
+/* The table and the chart side by side where both fit, the chart taking what the table leaves. */
+.columns {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: var(--space-l) var(--space-xl);
+}
+
+.column {
+  flex: 1 1 30em;
+  min-width: 0;
+}
+
+.column-wide {
+  flex: 999 1 36em;
+}
+
+/* Wide tables scroll inside themselves, so a phone never scrolls the page sideways. */
+.table-scroll {
+  overflow-x: auto;
+}
+
+.ranking {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+.ranking th {
+  padding: var(--space-xs) var(--space-s);
+  color: var(--text-quiet);
+  font-size: var(--text-size-small);
+  font-weight: normal;
+  text-align: left;
+  white-space: nowrap;
+}
+
+.ranking td {
+  padding: var(--space-xs) var(--space-s);
+  border-top: var(--line) solid var(--border);
+  white-space: nowrap;
+}
+
+.ranking .number {
+  text-align: right;
+}
+
+.ranking .world {
+  font-weight: bold;
+}
+
+.ranking .period {
+  font-size: var(--text-size-small);
+  white-space: normal;
+}
+
+.nowrap {
+  white-space: nowrap;
+}
+
+.index-chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--border);
+}
+
+.chart-text {
+  fill: var(--text-quiet);
+}
+
+.index-line polyline {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-width: var(--focus-ring);
+}
+
+.index-leader {
+  stroke-opacity: 0.5;
+}
+
+.index-line-quiet polyline,
+.index-line-quiet .index-leader {
+  stroke: var(--text-quiet);
+  stroke-opacity: 0.4;
+}
+
+.index-line-quiet circle,
+.index-line-quiet text {
+  fill: var(--text-quiet);
+}
+
+.index-line-rise polyline,
+.index-line-rise .index-leader {
+  stroke: var(--rise);
+}
+
+.index-line-rise circle,
+.index-line-rise text {
+  fill: var(--rise);
+}
+
+.index-line-fall polyline,
+.index-line-fall .index-leader {
+  stroke: var(--fall);
+}
+
+.index-line-fall circle,
+.index-line-fall text {
+  fill: var(--fall);
+}
+
+.shares {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+  gap: var(--space-m) var(--space-xl);
+}
+
+.share-line {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--space-s);
+  margin-bottom: var(--space-xs);
+}
+
+.share-line > span:last-child {
+  margin-left: auto;
+}
+
+.share-track {
+  height: var(--space-s);
+  border-radius: var(--radius-control);
+  background: var(--track);
+}
+
+.share-fill {
+  height: var(--space-s);
+}
+
 .quiet {
   color: var(--text-quiet);
 }

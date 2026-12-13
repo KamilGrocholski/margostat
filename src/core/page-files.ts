@@ -1,10 +1,12 @@
 /**
  * The published files the page reads, where each one stands, and which of them a view needs
  * (design §5.1). The manifest and the trends are read at start, whatever the view; the level
- * files follow the tab, so a visitor who never opens a world never pays for one.
+ * files follow the tab, so a visitor who never opens a world never pays for one, unless every
+ * world is split by profession (design §4.2).
  */
 
 import { assert } from "@/libs/assert.ts";
+import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import { isWorldName } from "@/src/core/world-name.ts";
 import { TAB, type ViewState } from "@/src/core/view-state.ts";
 
@@ -36,8 +38,23 @@ export const START_FILES: readonly PageFileName[] = [
   { file: PAGE_FILE.trends, world: null },
 ];
 
-export function composeNeededFiles(view: Readonly<ViewState>): readonly PageFileName[] {
-  return [...START_FILES, composeBoardFile(view)];
+/** `levelsWorlds`: the worlds `levels.json` holds once it is read, whose files a split needs. */
+export function composeNeededFiles(view: Readonly<ViewState>, levelsWorlds: readonly string[]): readonly PageFileName[] {
+  const isSplit = view.tab === TAB.allWorlds ? isProfessionSplitNeeded(view) : false;
+  const worldFiles = isSplit ? levelsWorlds.map((world) => ({ file: PAGE_FILE.worldLevels, world })) : [];
+  return [...START_FILES, composeBoardFile(view), ...worldFiles];
+}
+
+/**
+ * Whether every world's counts must be split by profession: `levels.json` sums the professions by
+ * level, so it can answer neither a narrowed profession filter nor the professions of a narrowed
+ * range (design §4.2).
+ */
+export function isProfessionSplitNeeded(view: Readonly<ViewState>): boolean {
+  if (view.range !== null) {
+    return true;
+  }
+  return view.professions.length < PROFESSIONS.length;
 }
 
 /** The file the visible board stands on: a world's level file on "Świat", `levels.json` on every world. */
