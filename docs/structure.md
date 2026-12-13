@@ -68,6 +68,7 @@ The bottom layer: it knows nothing of the ranking, the scraper or the document (
 | Path | For |
 | --- | --- |
 | `libs/assert.ts` | `assert` and `assertDefined`, and `AssertionFailure` outside both error hierarchies |
+| `libs/byte-size.ts` | the binary size ladder, `1024` and its powers, spelled once (**C12**) |
 | `libs/errors.ts` | `Caught` and `attempt`, the one broad catch (**E4**) |
 | `libs/json-text.ts` | JSON read and written, and what `JSON.parse` and `JSON.stringify` invent (**C12**) |
 | `libs/number-text.ts` | numbers read out of text and written back, and what `Number()` invents (**C12**) |

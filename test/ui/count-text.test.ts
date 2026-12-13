@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, formatWorldCount } from "@/src/ui/count-text.ts";
+import { formatBytes, formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, formatWorldCount } from "@/src/ui/count-text.ts";
 
 describe("counts as a Polish reader writes them", () => {
   test("thousands are grouped from five digits on, with a space that does not break, as toLocaleString writes them", () => {
@@ -21,6 +21,17 @@ describe("counts as a Polish reader writes them", () => {
       "±0,0",
       "±0,00",
       "+0,01",
+    ]);
+  });
+
+  test("a transfer in whole kilobytes, rounded up, and in megabytes from 1024 of them", () => {
+    expect([formatBytes(1), formatBytes(1024), formatBytes(1025), formatBytes(1024 * 1024 - 1), formatBytes(1024 * 1024), formatBytes(1.46 * 1024 * 1024)]).toEqual([
+      "1 KB",
+      "1 KB",
+      "2 KB",
+      "1024 KB",
+      "1,0 MB",
+      "1,5 MB",
     ]);
   });
 

@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, test } from "bun:test";
 import { parseTimestamp } from "@/libs/timestamp.ts";
 import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries } from "@/src/core/fold-all-worlds.ts";
 import { LEVEL_BAR_GAP } from "@/src/core/fold-level-bar.ts";
-import { foldLevelClasses, type WorldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
+import { foldLevelClasses, type PublishedLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { parseTrends, type Trends } from "@/src/core/parse-trends.ts";
 import { tallyWorldLevels } from "@/src/core/tally-levels.ts";
@@ -107,7 +107,7 @@ describe("the ranking and its marks", () => {
 describe("the board, from levels.json or from every world's own file", () => {
   let manifest: Manifest;
   let files: Map<string, WorldLevels>;
-  let levels: Map<string, WorldLevelClasses>;
+  let levels: Map<string, PublishedLevelClasses>;
   const view = (changes: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, ...changes });
   const drawn = (board: AllWorldsBoard) => {
     if (board.kind !== ALL_WORLDS_BOARD.drawn) throw new Error(`the board is ${board.kind}`);
@@ -121,7 +121,8 @@ describe("the board, from levels.json or from every world's own file", () => {
       ["brutal", (await readPublishedWorld("brutal")).levels],
       ["perkun", (await readPublishedWorld("perkun")).levels],
     ]);
-    levels = new Map([...files].map(([world, file]) => [world, foldLevelClasses(file)]));
+    // The prices are made up: what the board does with them is the subject, not what they measure.
+    levels = new Map([...files].map(([world, file]) => [world, { ...foldLevelClasses(file), bytes: world === "brutal" ? 30_000 : 40_000 }]));
   });
 
   test("every level: levels.json counts what trends.json counts, and reads no world's file", () => {
@@ -134,14 +135,16 @@ describe("the board, from levels.json or from every world's own file", () => {
       ["brutal", act("brutal", 1), act("brutal", 2)],
       ["perkun", act("perkun", 1), act("perkun", 2)],
     ]);
-    expect(board.files).toEqual({ needed: 0, read: 0, unread: [] });
+    expect(board.files).toEqual({ needed: 0, read: 0, unread: [], remainingBytes: 0 });
     expect(board.reading.professions!.reduce((sum, { count }) => sum + count, 0)).toBe(board.reading.total.count);
   });
 
   test("a narrowed range: levels.json's table at once, and the same table split by profession once every file is in", () => {
     const range = { from: 20, to: 60 };
     const waiting = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!]]), view({ range })));
-    expect(waiting.files).toEqual({ needed: 2, read: 1, unread: [] });
+    // Only perkun's file is still to come, so only its price is.
+    expect(waiting.files).toEqual({ needed: 2, read: 1, unread: [], remainingBytes: 40_000 });
+    expect(drawn(foldAllWorldsBoard(manifest, levels, new Map(), view({ range }))).files.remainingBytes).toBe(70_000);
     expect(waiting.reading.professions).toBeNull();
     const split = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range })));
     // The two spellings of one count agree (AGENTS.md C14).
@@ -154,14 +157,15 @@ describe("the board, from levels.json or from every world's own file", () => {
     const board = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!], ["perkun", null]]), view({ range: { from: 20, to: 60 } })));
     expect(board.reading.rows).toHaveLength(2);
     expect(board.reading.professions).toBeNull();
-    expect(board.files).toEqual({ needed: 2, read: 1, unread: ["perkun"] });
+    // A file that failed is no longer coming, and costs nothing more.
+    expect(board.files).toEqual({ needed: 2, read: 1, unread: ["perkun"], remainingBytes: 0 });
   });
 
   test("narrowed professions wait for every file, then count only those kept, and name a world whose file failed", () => {
     const mages = view({ professions: [2] });
     expect(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!]]), mages)).toEqual({
       kind: ALL_WORLDS_BOARD.waiting,
-      files: { needed: 2, read: 1, unread: [] },
+      files: { needed: 2, read: 1, unread: [], remainingBytes: 40_000 },
     });
     const board = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!], ["perkun", null]]), mages));
     const brutal = tallyWorldLevels(files.get("brutal")!, null, 3, [2]).counts;

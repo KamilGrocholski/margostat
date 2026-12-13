@@ -124,7 +124,9 @@ levels by activity class, plus professions by class. `public/levels/<world>.json
 profession and class, plus its new characters. _Avoid_: histogram (that is what a board draws from it)
 
 **`bytes`**: In the aggregate, the gzip size of a world's newest filter file: what one snapshot costs a visitor. One
-number per world, not per snapshot. _Avoid_: size
+number per world, not per snapshot. In `levels.json`, the gzip size of the world's own `levels/<world>.json`: what a
+split by profession on "Wszystkie światy" costs for that world. Both are measured over the file, never estimated.
+_Avoid_: size
 
 ## Activity
 

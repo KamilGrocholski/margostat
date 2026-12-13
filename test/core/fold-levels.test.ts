@@ -194,8 +194,17 @@ describe("the files' text", () => {
   const levels = foldWorldLevels([{ id: "a", filters: FIRST, charIds: null }]);
 
   test("levels.json: schema, kind, builtAt, then the worlds in the order given", () => {
-    const text = encodeLevels("2026-12-13T12:00:00.000Z", new Map([["zorza", foldLevelClasses(levels)], ["aether", foldLevelClasses(levels)]]));
+    const text = encodeLevels("2026-12-13T12:00:00.000Z", new Map([["zorza", { ...foldLevelClasses(levels), bytes: 120 }], ["aether", { ...foldLevelClasses(levels), bytes: 130 }]]));
     expect(text).toStartWith('{"schema":1,"kind":"levels","builtAt":"2026-12-13T12:00:00.000Z","worlds":{"zorza":{"id":["a"],"level":[10,20],"byClass":');
+    // Each world carries the price of its own file, last, as trends.json carries `bytes`.
+    expect(text).toContain(',"bytes":120},"aether":');
+    expect(text).toEndWith(',"bytes":130}}}');
+  });
+
+  test("levels.json refuses a price no gzip has", () => {
+    for (const bytes of [0, -1, 1.5]) {
+      expect(() => encodeLevels("2026-12-13T12:00:00.000Z", new Map([["aether", { ...foldLevelClasses(levels), bytes }]]))).toThrow(AssertionFailure);
+    }
   });
 
   test("a world's file names its world, and new characters stay null, never 0", () => {

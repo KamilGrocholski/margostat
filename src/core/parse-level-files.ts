@@ -10,7 +10,7 @@ import { isJsonRecord, parseJson, type JsonRecord } from "@/libs/json-text.ts";
 import { parseIntegerValue } from "@/libs/number-text.ts";
 import { parseTimestamp } from "@/libs/timestamp.ts";
 import { ACTIVITY_CLASS_COUNT, PROFESSIONS } from "@/libs/vocabulary.ts";
-import { LEVEL_FILE_KIND, LEVELS_SCHEMA, type WorldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
+import { LEVEL_FILE_KIND, LEVELS_SCHEMA, type PublishedLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
 import { parseCountSeries, parseNullableCountSeries, parseSeriesTable } from "@/src/core/parse-count-series.ts";
 import { parseSnapshotIds } from "@/src/core/parse-trends.ts";
 import { WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
@@ -19,7 +19,7 @@ import { isWorldName } from "@/src/core/world-name.ts";
 export type Levels = {
   readonly builtAt: string;
   /** In the file's order. */
-  readonly worlds: ReadonlyMap<string, WorldLevelClasses>;
+  readonly worlds: ReadonlyMap<string, PublishedLevelClasses>;
 };
 
 export type WorldLevelsFile = {
@@ -53,7 +53,7 @@ export function parseLevels(text: string): Levels | null {
     return null;
   }
 
-  const worlds = new Map<string, WorldLevelClasses>();
+  const worlds = new Map<string, PublishedLevelClasses>();
   for (const [world, worldValue] of entries) {
     if (!isWorldName(world)) {
       return null;
@@ -78,7 +78,14 @@ export function parseLevels(text: string): Levels | null {
     if (byProfession === null) {
       return null;
     }
-    worlds.set(world, { id, level, byClass, byProfession });
+    const bytes = parseIntegerValue(worldValue["bytes"]);
+    if (bytes === null) {
+      return null;
+    }
+    if (bytes < 1) {
+      return null;
+    }
+    worlds.set(world, { id, level, byClass, byProfession, bytes });
   }
   return { builtAt: value.builtAt, worlds };
 }

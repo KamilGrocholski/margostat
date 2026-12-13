@@ -5,6 +5,7 @@
  * `toLocaleString("pl-PL")`, whose output is whatever locale data the browser ships (AGENTS.md C12).
  */
 
+import { BYTES_IN_KILOBYTE, BYTES_IN_MEGABYTE } from "@/libs/byte-size.ts";
 import { formatDecimal, formatInteger } from "@/libs/number-text.ts";
 
 // Polish groups thousands from 10 000 on: "8291" but "180 009", as `toLocaleString("pl-PL")` writes them.
@@ -42,6 +43,17 @@ export function formatSignedFraction(value: number, places: number): string {
     return `±${text}`;
   }
   return value > 0 ? `+${text}` : `${MINUS}${text}`;
+}
+
+/**
+ * A transfer as the person paying for it reads it: under a megabyte in whole kilobytes, rounded
+ * up, since "0,4 MB" says less than "360 KB" to somebody watching it arrive (`web/format.ts`).
+ */
+export function formatBytes(bytes: number): string {
+  if (bytes >= BYTES_IN_MEGABYTE) {
+    return `${formatFraction(bytes / BYTES_IN_MEGABYTE, 1)} MB`;
+  }
+  return `${formatCount(Math.ceil(bytes / BYTES_IN_KILOBYTE))} KB`;
 }
 
 /** "13.12", a UTC day as a column of dates abbreviates it. */

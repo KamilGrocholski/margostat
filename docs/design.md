@@ -230,9 +230,10 @@ For scale:
   **narrowed** level range, and a **narrowed profession filter**. Either one fetches those files and shows the price in the status line before it spends it, as §9.6 does for a filtered history.
   The alternative was to make I the one all-worlds file. Rejected: it would put 1.46 MB on every first visit, against
   19.5 KB today.
-  **Found at step 8c: no published file states a world file's size**, so nothing can be priced before it is spent.
-  The board counts the files as they come in ("3 z 21"). A size per world in `levels.json` would price them, and that
-  changes the data contract (`AGENTS.md` **D7**). It is put to the maintainer.
+  **Each world in `levels.json` carries `bytes`**, the gzip size of its `levels/<world>.json` as the rebuild writes
+  it, so the board can price what a split still has to fetch ("3 z 21, zostało ~1,2 MB"). Nothing published stated
+  that size before. Decided 2026-12-13 by the maintainer, at step 8c, before any level file was published, so
+  `schema` stays 1. The price carries a `~`: Pages compresses on its own.
 - Both files carry `schema`, `kind` and `builtAt`. They are folded by `data:rebuild` from the `.f.json` files, and
   from `.n.json` for new characters, which never leave the build. Only the counts are published (`NOTICE.md`).
 - **Historia from the world file: it holds, measured at step 6.** I carries every snapshot by level, profession and
@@ -259,7 +260,8 @@ files).
     "id":           ["…"],              // = trends.json's id for the world, same order; no startedAt (U8)
     "level":        [1, 2, …, 392],     // every level a counted character stood on in any snapshot, ascending
     "byClass":      [[[…]]],            // [class 4][level][snapshot]
-    "byProfession": [[[…]]] } } }       // [profession 6][class 4][snapshot], all levels
+    "byProfession": [[[…]]],            // [profession 6][class 4][snapshot], all levels
+    "bytes":        31337 } } }         // the gzip size of levels/<world>.json as written: its price (U14)
 
 // public/levels/<world>.json
 { "schema": 1, "kind": "world-levels", "world": "<world>", "builtAt": "…",

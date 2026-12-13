@@ -79,7 +79,10 @@ describe("against the reference, over every published snapshot", () => {
     expect(Object.keys(levels.worlds)).toEqual(worlds);
     const trends = JSON.parse(committedTrends);
     expect(levels.builtAt).toBe(trends.builtAt);
-    const aether = JSON.parse(await Bun.file(path.join(directory, "levels", "aether.json")).text());
+    const aetherText = await Bun.file(path.join(directory, "levels", "aether.json")).text();
+    // levels.json prices each world's file by the gzip of the text written beside it.
+    expect(levels.worlds.aether.bytes).toBe(Bun.gzipSync(new TextEncoder().encode(aetherText)).length);
+    const aether = JSON.parse(aetherText);
     expect([aether.schema, aether.kind, aether.world]).toEqual([1, "world-levels", "aether"]);
     expect(aether.id).toEqual(trends.worlds.aether.id);
   }, 60_000);

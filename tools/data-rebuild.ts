@@ -71,8 +71,7 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
 
   const manifestWorlds: ManifestWorld[] = [];
   const trendByWorld = new Map<string, WorldTrend>();
-  const levelsByWorld = new Map<string, WorldLevels>();
-  const levelClassesByWorld = new Map<string, WorldLevelClasses>();
+  const foldedByWorld = new Map<string, { levels: WorldLevels; classes: WorldLevelClasses }>();
   let snapshotCount = 0;
   let undatedCount = 0;
   const namesAlone: string[] = [];
@@ -157,20 +156,26 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
     const worldLevels = foldWorldLevels(snapshots);
     const levelClasses = foldLevelClasses(worldLevels);
     verifyLevelsAgainstTrend(levelClasses, trend);
-    levelsByWorld.set(world, worldLevels);
-    levelClassesByWorld.set(world, levelClasses);
+    foldedByWorld.set(world, { levels: worldLevels, classes: levelClasses });
   }
 
-  // Every aggregate, each atomically, in this order
+  // Every aggregate, each atomically, in this order. A world's file is written out first, so
+  // levels.json can carry its price: the gzip of the text itself, as for trends.json's `bytes`.
   const builtAt = encodeIsoTime(io.clock.readNowMilliseconds());
+  const worldFiles = [...foldedByWorld].map(([world, { levels, classes }]) => ({
+    world,
+    classes,
+    relativePath: `${WORLD_LEVELS_DIRECTORY_NAME}/${world}.json`,
+    text: encodeWorldLevels(world, builtAt, levels),
+  }));
+  const pricedClassesByWorld = new Map(
+    worldFiles.map(({ world, classes, text }) => [world, { ...classes, bytes: Bun.gzipSync(new TextEncoder().encode(text)).length }]),
+  );
   const files = [
     { relativePath: MANIFEST_FILE_NAME, text: encodeManifest(manifestWorlds) },
     { relativePath: TRENDS_FILE_NAME, text: encodeTrends(builtAt, trendByWorld) },
-    { relativePath: LEVELS_FILE_NAME, text: encodeLevels(builtAt, levelClassesByWorld) },
-    ...[...levelsByWorld].map(([world, levels]) => ({
-      relativePath: `${WORLD_LEVELS_DIRECTORY_NAME}/${world}.json`,
-      text: encodeWorldLevels(world, builtAt, levels),
-    })),
+    { relativePath: LEVELS_FILE_NAME, text: encodeLevels(builtAt, pricedClassesByWorld) },
+    ...worldFiles.map(({ relativePath, text }) => ({ relativePath, text })),
   ];
   for (const [index, { relativePath, text }] of files.entries()) {
     const written = await io.publicDirectory.writeFile(relativePath, text);
@@ -183,7 +188,7 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
 
   io.console.write(
     STREAM.out,
-    `${MANIFEST_FILE_NAME}: ${formatInteger(manifestWorlds.length)} worlds, ${formatInteger(snapshotCount)} snapshots\n${TRENDS_FILE_NAME}: ${formatInteger(trendByWorld.size)} worlds\n${LEVELS_FILE_NAME} and ${WORLD_LEVELS_DIRECTORY_NAME}/: ${formatInteger(levelsByWorld.size)} worlds\n`,
+    `${MANIFEST_FILE_NAME}: ${formatInteger(manifestWorlds.length)} worlds, ${formatInteger(snapshotCount)} snapshots\n${TRENDS_FILE_NAME}: ${formatInteger(trendByWorld.size)} worlds\n${LEVELS_FILE_NAME} and ${WORLD_LEVELS_DIRECTORY_NAME}/: ${formatInteger(foldedByWorld.size)} worlds\n`,
   );
   if (undatedCount > 0) {
     io.console.write(STREAM.out, `left out of ${TRENDS_FILE_NAME} and the level files: ${formatInteger(undatedCount)} snapshots with no startedAt, which have no place on a time axis\n`);

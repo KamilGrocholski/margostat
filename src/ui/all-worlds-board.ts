@@ -25,6 +25,7 @@ import type { ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
 import { BASE_KIND, type ViewState } from "@/src/core/view-state.ts";
 import {
+  formatBytes,
   formatCount,
   formatFraction,
   formatShortDay,
@@ -134,9 +135,13 @@ function composeRangeWords(view: Readonly<ViewState>): string {
   return `poziomy ${formatInteger(range.from)}–${formatInteger(range.to)}`;
 }
 
-/** The files still to come while every world is split by profession. Their size is not published, so the line counts files. */
+/**
+ * The files still to come while every world is split by profession, and their price (AGENTS.md
+ * U14). It carries a `~`: levels.json prices each file by our gzip, and Pages compresses on its own.
+ */
 function composeFilesProgressMarkup(files: Readonly<WorldFilesProgress>): Markup {
-  return composeMarkup`<p class="quiet">Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: ${formatCount(files.read + files.unread.length)} z ${formatCount(files.needed)}.</p>`;
+  const remaining = files.remainingBytes > 0 ? `, zostało ~${formatBytes(files.remainingBytes)}` : "";
+  return composeMarkup`<p class="quiet">Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: ${formatCount(files.read + files.unread.length)} z ${formatCount(files.needed)}${remaining}.</p>`;
 }
 
 function composeToneClass(change: number): string {

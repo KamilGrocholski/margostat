@@ -14,7 +14,7 @@ beforeAll(async () => {
 
 describe("level files folded from published snapshots", () => {
   test("levels.json is read back as it was folded, and written again it is the same bytes", () => {
-    const classes = new Map([...levelsByWorld].map(([world, levels]) => [world, foldLevelClasses(levels)]));
+    const classes = new Map([...levelsByWorld].map(([world, levels], index) => [world, { ...foldLevelClasses(levels), bytes: 1000 + index }]));
     const text = encodeLevels(BUILT_AT, classes);
     const levels = parseLevels(text);
     expect(levels).not.toBeNull();
@@ -58,6 +58,7 @@ const LEVELS_FILE = {
       level: [1, 2],
       byClass: Array.from({ length: 4 }, () => [[1], [0]]),
       byProfession: Array.from({ length: 6 }, () => Array.from({ length: 4 }, () => [1])),
+      bytes: 1,
     },
   },
 };
@@ -93,6 +94,10 @@ describe("a level file is read whole or not at all", () => {
     ["a class one level short", encodeAll({ byClass: Array.from({ length: 4 }, () => [[1]]) })],
     ["a profession one class short", encodeAll({ byProfession: Array.from({ length: 6 }, () => Array.from({ length: 3 }, () => [1])) })],
     ["a null count, which only new characters hold", encodeAll({ byClass: Array.from({ length: 4 }, () => [[null], [0]]) })],
+    ["no price for the world's file", encodeAll({ bytes: undefined })],
+    ["a price of nothing, which no gzip is", encodeAll({ bytes: 0 })],
+    ["a price that is text", encodeAll({ bytes: "1000" })],
+    ["a price in part of a byte", encodeAll({ bytes: 1.5 })],
   ])("levels.json with %s is null", (_, text) => {
     expect(parseLevels(text)).toBeNull();
   });

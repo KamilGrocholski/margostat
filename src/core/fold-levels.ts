@@ -41,6 +41,15 @@ export type WorldLevelClasses = {
   readonly byProfession: readonly (readonly (readonly number[])[])[];
 };
 
+/** One world of `levels.json` as published: its classes, and what its own file costs a visitor. */
+export type PublishedLevelClasses = WorldLevelClasses & {
+  /**
+   * The gzip size of `levels/<world>.json` as the rebuild writes it: what a split by profession
+   * pays for this world (AGENTS.md U14). Measured over the file, as `trends.json`'s `bytes` is.
+   */
+  readonly bytes: number;
+};
+
 export const LEVELS_SCHEMA = 1;
 
 export const LEVEL_FILE_KIND = { levels: "levels", worldLevels: "world-levels" } as const;
@@ -170,7 +179,11 @@ export function verifyLevelsAgainstTrend(levels: Readonly<WorldLevelClasses>, tr
   }
 }
 
-export function encodeLevels(builtAt: string, levelsByWorld: ReadonlyMap<string, WorldLevelClasses>): string {
+export function encodeLevels(builtAt: string, levelsByWorld: ReadonlyMap<string, PublishedLevelClasses>): string {
+  for (const { bytes } of levelsByWorld.values()) {
+    assert(Number.isSafeInteger(bytes), "a file's size is counted in whole bytes");
+    assert(bytes > 0, "and a gzip of any text holds some");
+  }
   // In the map's order, which is the order the worlds were folded in.
   return encodeJson({ schema: LEVELS_SCHEMA, kind: LEVEL_FILE_KIND.levels, builtAt, worlds: Object.fromEntries(levelsByWorld) }, 0);
 }

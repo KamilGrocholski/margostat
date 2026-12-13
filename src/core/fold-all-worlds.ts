@@ -14,7 +14,7 @@ import { compareText } from "@/libs/text-order.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import { foldComparison, foldProfessionShares, type Comparison, type ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { foldSnapshotDays, LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
-import type { WorldLevelClasses, WorldLevels } from "@/src/core/fold-levels.ts";
+import type { PublishedLevelClasses, WorldLevels } from "@/src/core/fold-levels.ts";
 import { isProfessionSplitNeeded } from "@/src/core/page-files.ts";
 import { pickStartedAt, type Manifest } from "@/src/core/parse-manifest.ts";
 import { pickBase, pickCommonDay, pickSnapshot } from "@/src/core/pick-snapshot.ts";
@@ -84,8 +84,14 @@ export type IndexChart = {
   readonly faller: string | null;
 };
 
-/** The world files a split board stands on: how many it needs, how many came, and which failed. */
-export type WorldFilesProgress = { readonly needed: number; readonly read: number; readonly unread: readonly string[] };
+/** The world files a split board stands on: how many it needs, how many came, which failed, and the price of the rest. */
+export type WorldFilesProgress = {
+  readonly needed: number;
+  readonly read: number;
+  readonly unread: readonly string[];
+  /** The gzip size of the files still on their way, as `levels.json` prices each one (AGENTS.md U14). */
+  readonly remainingBytes: number;
+};
 
 export const ALL_WORLDS_BOARD = { gap: "gap", waiting: "waiting", drawn: "drawn" } as const;
 
@@ -115,7 +121,7 @@ export const SMALL_COUNT = 50;
  */
 export function foldAllWorldsBoard(
   manifest: Readonly<Manifest>,
-  levels: ReadonlyMap<string, WorldLevelClasses>,
+  levels: ReadonlyMap<string, PublishedLevelClasses>,
   worldLevels: ReadonlyMap<string, WorldLevels | null>,
   view: Readonly<ViewState>,
 ): AllWorldsBoard {
@@ -137,6 +143,7 @@ export function foldAllWorldsBoard(
     needed: names.length,
     read: names.filter((name) => (worldLevels.get(name) ?? null) !== null).length,
     unread: names.filter((name) => worldLevels.get(name) === null),
+    remainingBytes: names.reduce((sum, name) => (worldLevels.has(name) ? sum : sum + assertDefined(levels.get(name), "a name is levels.json's").bytes), 0),
   };
   const isEveryFileIn = files.read + files.unread.length === files.needed;
   if (isProfessionFiltered) {

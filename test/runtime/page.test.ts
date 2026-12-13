@@ -1,6 +1,6 @@
 import { afterEach, beforeAll, describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { encodeLevels, encodeWorldLevels, foldLevelClasses } from "@/src/core/fold-levels.ts";
+import { encodeLevels, encodeWorldLevels, foldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
 import { STREAM } from "@/src/ports/console.ts";
 import { PublishedFileRefused, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { initSimulatedPublishedFile, type SimulatedPublishedFile } from "@/src/ports/simulated-published-file.ts";
@@ -8,6 +8,11 @@ import { initPage, markStale, PageMarkupIncomplete, startPage, type Page } from 
 import { readPublishedWorld } from "@/test/core/published-world.ts";
 
 const BUILT_AT = "2026-12-13T12:00:00.000Z";
+// A world's classes and the gzip of its own file, as data:rebuild writes them into levels.json.
+const priced = (world: string, levels: WorldLevels) => ({
+  ...foldLevelClasses(levels),
+  bytes: Bun.gzipSync(new TextEncoder().encode(encodeWorldLevels(world, BUILT_AT, levels))).length,
+});
 const markup = await Bun.file("src/ui/index.html").text();
 let published: Map<string, string>;
 
@@ -17,7 +22,7 @@ beforeAll(async () => {
   published = new Map([
     ["manifest.json", await Bun.file("public/manifest.json").text()],
     ["trends.json", await Bun.file("public/trends.json").text()],
-    ["levels.json", encodeLevels(BUILT_AT, new Map([["brutal", foldLevelClasses(brutal.levels)], ["perkun", foldLevelClasses(perkun.levels)]]))],
+    ["levels.json", encodeLevels(BUILT_AT, new Map([["brutal", priced("brutal", brutal.levels)], ["perkun", priced("perkun", perkun.levels)]]))],
     ["levels/brutal.json", encodeWorldLevels("brutal", BUILT_AT, brutal.levels)],
     ["levels/perkun.json", encodeWorldLevels("perkun", BUILT_AT, perkun.levels)],
   ]);
@@ -551,6 +556,9 @@ describe("every world's board", () => {
     [...harness.window.document.querySelectorAll("#board table.ranking tbody tr")].map((row) =>
       [...row.querySelectorAll("td")].map((cell) => cell.textContent!.replace(/\u00a0/g, " ")),
     );
+  // The price of both world files, measured over the files the page is handed.
+  const bothFilesPrice = () =>
+    `~${Math.ceil(["levels/brutal.json", "levels/perkun.json"].reduce((sum, path) => sum + Bun.gzipSync(new TextEncoder().encode(published.get(path)!)).length, 0) / 1024)} KB`;
   const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll("#board .share-line > span:first-child")].map((name) => name.textContent!.trim());
 
   test("ranks each world by its change per week, with counts trends.json agrees with, and reads no world's file", async () => {
@@ -576,7 +584,7 @@ describe("every world's board", () => {
     harness.flushFrames();
     // The world files were asked for once levels.json named its worlds, and have not answered yet.
     expect(rowCells(harness).map(([world]) => world).sort()).toEqual(["brutal", "perkun"]);
-    expect(boardText(harness)).toContain("Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 0 z 2.");
+    expect(boardText(harness)).toContain(`Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 0 z 2, zostało ${bothFilesPrice()}.`);
     await harness.settle();
     expect(boardText(harness)).not.toContain("Wczytywanie");
     expect(professionNames(harness)).toHaveLength(6);
@@ -592,7 +600,7 @@ describe("every world's board", () => {
     await harness.files.releaseRound();
     harness.flushFrames();
     expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
-    expect(boardText(harness)).toContain("0 z 2.");
+    expect(boardText(harness)).toContain(`0 z 2, zostało ${bothFilesPrice()}.`);
     await harness.settle();
     const brutal = JSON.parse(published.get("levels/brutal.json")!);
     const last = brutal.id.length - 1;

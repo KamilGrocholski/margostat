@@ -34,7 +34,7 @@ const board = (rows: WorldRow[]): AllWorldsBoard => ({
     professions: null,
   },
   chart: null,
-  files: { needed: 2, read: 1, unread: [] },
+  files: { needed: 2, read: 1, unread: [], remainingBytes: 40_000 },
 });
 
 function draw(drawn: AllWorldsBoard) {
@@ -60,7 +60,7 @@ describe("the table's marks", () => {
     ]);
     expect(text).toContain("* Mniej niż 50 graczy");
     // The professions wait for the world files, counted as they come.
-    expect(text).toContain("Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 1 z 2.");
+    expect(text).toContain("Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 1 z 2, zostało ~40 KB.");
   });
 
   test("what cannot be counted is said in the board's place", () => {
