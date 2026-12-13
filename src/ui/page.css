@@ -36,6 +36,7 @@
   --space-m: 12px;
   --space-l: 16px;
   --space-xl: 24px;
+  --histogram-height: 60px;
   color-scheme: dark;
 }
 
@@ -137,4 +138,162 @@ a {
   border: var(--line) dashed var(--border-control);
   border-radius: var(--radius-control);
   color: var(--text-quiet);
+}
+
+.small {
+  margin: 0;
+  color: var(--text-quiet);
+  font-size: var(--text-size-small);
+}
+
+/* The sticky bar: everything that decides what is counted, in one copy (U16). */
+.bar {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-s);
+  margin: var(--space-l) var(--space-xl) 0;
+  padding: var(--space-m) var(--space-m) var(--space-xs);
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-card);
+}
+
+/* On a phone a bar that covers half the screen hides what it controls. */
+@media (max-width: 56em) {
+  .bar {
+    position: static;
+  }
+}
+
+.bar-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--space-s) var(--space-m);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  min-width: 0;
+}
+
+.bar-title {
+  display: flex;
+  flex-direction: column;
+  margin-right: auto;
+}
+
+.bar-title strong {
+  font-size: var(--text-size-title);
+}
+
+.stacked {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-xs);
+  color: var(--text-quiet);
+  font-size: var(--text-size-small);
+}
+
+.level {
+  width: 7ch;
+}
+
+select {
+  max-width: 100%;
+}
+
+.histogram {
+  display: block;
+  width: 100%;
+  height: var(--histogram-height);
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+}
+
+.histogram-bars {
+  stroke: var(--text-quiet);
+}
+
+.histogram-shade {
+  fill: var(--surface-raised);
+  fill-opacity: 0.72;
+}
+
+.histogram-selection {
+  fill: var(--accent);
+  fill-opacity: 0.16;
+  stroke: var(--accent);
+  stroke-width: var(--focus-ring);
+  vector-effect: non-scaling-stroke;
+}
+
+.histogram-axis {
+  stroke: var(--border);
+  vector-effect: non-scaling-stroke;
+}
+
+.ticks {
+  position: relative;
+  height: var(--space-l);
+  color: var(--text-quiet);
+  font-size: var(--text-size-small);
+}
+
+.ticks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.ticks span:first-child {
+  transform: none;
+}
+
+.ticks span:last-child {
+  transform: translateX(-100%);
+}
+
+.profession {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.swatch {
+  width: var(--space-s);
+  height: var(--space-s);
+  border-radius: var(--radius-control);
+}
+
+.swatch-w {
+  background: var(--profession-w);
+}
+
+.swatch-m {
+  background: var(--profession-m);
+}
+
+.swatch-p {
+  background: var(--profession-p);
+}
+
+.swatch-t {
+  background: var(--profession-t);
+}
+
+.swatch-b {
+  background: var(--profession-b);
+}
+
+.swatch-h {
+  background: var(--profession-h);
+}
+
+/* What an old link asked for and the page dropped, said under the bar (design §3.3). */
+.dropped {
+  margin: 0;
+  color: var(--suspect);
 }

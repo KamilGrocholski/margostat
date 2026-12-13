@@ -6,16 +6,17 @@
  * test drives the whole page over a document of its own.
  */
 
-import { assertDefined } from "@/libs/assert.ts";
+import { assert, assertDefined } from "@/libs/assert.ts";
 import { attempt, Caught } from "@/libs/errors.ts";
-import { applyIntent, type Intent } from "@/src/core/apply-intent.ts";
+import { applyIntent, INTENT, type Intent } from "@/src/core/apply-intent.ts";
+import { foldAllWorldsLevelBar, foldSnapshotDays, foldWorldLevelBar } from "@/src/core/fold-level-bar.ts";
 import { MargoStatError, PAGE_FAILURE_CODE } from "@/src/core/margostat-error.ts";
 import { encodeAddress, parseAddress, type Dropped } from "@/src/core/page-address.ts";
 import { composeBoardFile, composeNeededFiles, encodePageFilePath, PAGE_FILE, START_FILES, type PageFileName } from "@/src/core/page-files.ts";
 import { parseLevels, parseWorldLevels, type Levels, type WorldLevelsFile } from "@/src/core/parse-level-files.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { parseTrends, type Trends } from "@/src/core/parse-trends.ts";
-import { VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
+import { TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
 import { STREAM, type Console } from "@/src/ports/console.ts";
 import { PublishedFileMalformed, type PublishedFile, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { settle } from "@/src/ports/settle.ts";
@@ -26,8 +27,18 @@ import {
   composeLoadingMarkup,
   composeUndrawnMarkup,
 } from "@/src/ui/board-status.ts";
-import { listenGestures, readMissingElementIds, renderBoard, renderTabs } from "@/src/ui/document.ts";
+import {
+  DRAG_PHASE,
+  listenGestures,
+  paintRange,
+  readMissingElementIds,
+  renderBar,
+  renderBoard,
+  renderTabs,
+  type DragPhase,
+} from "@/src/ui/document.ts";
 import type { Markup } from "@/src/ui/markup.ts";
+import { composeBar, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
 
 export type PageAddress = { readonly hash: string; readonly search: string };
 
@@ -41,7 +52,23 @@ export type PageIo = {
   /** Replaces the address with this hash and no query, adding no history entry. */
   writeAddress(hash: string): void;
   listenAddress(onAddressChange: () => void): void;
+  /** The browser's `setTimeout`: the typing's pause and the drag's rest. */
+  startTimer(milliseconds: number, onTimer: () => void): number;
+  stopTimer(timer: number): void;
 };
+
+/** A drag across the histogram: where it was pressed, the level under the hand, and the last range it asked for. */
+export type Drag = { readonly start: number; last: number; readonly top: number; applied: number | null };
+
+/** Typing applies once the hand pauses this long, and only a value that already makes a range (DESIGN.md). */
+export const TYPING_PAUSE_MILLISECONDS = 350;
+
+/**
+ * A drag asks for its range once the hand rests this long, and on release. One redraw of the levels
+ * board took 40 ms at the median and 66 ms at worst in Chrome, measured 2026-12-13 on the mockups
+ * (design T8), over the 16 ms a frame has; painting the selection costs nothing worth timing.
+ */
+export const DRAG_REST_MILLISECONDS = 150;
 
 /** The markup lacks an element the page writes into: the two shipped out of step. */
 export class PageMarkupIncomplete extends MargoStatError {
@@ -72,6 +99,11 @@ export type Page = {
   readonly worldLevels: Map<string, FileState<WorldLevelsFile>>;
   isStale: boolean;
   isFrameRequested: boolean;
+  /** A field holds typing that is not an intent yet; a frame leaves the focused field alone. */
+  isTyping: boolean;
+  typingTimer: number | null;
+  drag: Drag | null;
+  dragTimer: number | null;
   /** One console entry per kind of failure and file, never one per frame (AGENTS.md E9). */
   readonly reported: Set<string>;
 };
@@ -88,6 +120,10 @@ export function initPage(io: PageIo): Page {
     worldLevels: new Map(),
     isStale: false,
     isFrameRequested: false,
+    isTyping: false,
+    typingTimer: null,
+    drag: null,
+    dragTimer: null,
     reported: new Set(),
   };
 }
@@ -102,7 +138,13 @@ export function startPage(page: Page): null | PageMarkupIncomplete {
       return failure;
     }
   }
-  listenGestures(page.io.document, (intent) => onIntent(page, intent), (caught) => reportCaught(page, "gesture", caught));
+  listenGestures(page.io.document, {
+    onIntent: (intent) => onIntent(page, intent),
+    onTyping: (intent) => onTyping(page, intent),
+    onRestore: () => onRestore(page),
+    onDrag: (phase, level, top) => onDrag(page, phase, level, top),
+    onCaught: (caught) => reportCaught(page, "gesture", caught),
+  });
   page.io.listenAddress(() => onAddressChange(page));
   readFiles(page, START_FILES);
   markStale(page);
@@ -126,6 +168,10 @@ export function markStale(page: Page): void {
 }
 
 function onIntent(page: Page, intent: Readonly<Intent>): void {
+  // Whatever was being typed is now either this intent or left behind by it
+  stopTimer(page, page.typingTimer);
+  page.typingTimer = null;
+  page.isTyping = false;
   if (!page.isAddressRead) {
     return;
   }
@@ -134,6 +180,75 @@ function onIntent(page: Page, intent: Readonly<Intent>): void {
   readFiles(page, composeNeededFiles(view));
   page.view = view;
   markStale(page);
+}
+
+/** A field typed into: the intent waits for the hand to pause, and a newer key starts the wait again. */
+function onTyping(page: Page, intent: Readonly<Intent> | null): void {
+  stopTimer(page, page.typingTimer);
+  page.typingTimer = intent === null ? null : startTimer(page, TYPING_PAUSE_MILLISECONDS, () => onIntent(page, intent));
+  page.isTyping = true;
+}
+
+function onRestore(page: Page): void {
+  stopTimer(page, page.typingTimer);
+  page.typingTimer = null;
+  page.isTyping = false;
+  markStale(page);
+}
+
+/** A drag paints the range on every level it crosses and asks for it once the hand rests, and on release. */
+function onDrag(page: Page, phase: DragPhase, level: number, top: number): void {
+  if (phase === DRAG_PHASE.start) {
+    stopTimer(page, page.dragTimer);
+    page.dragTimer = null;
+    page.drag = { start: level, last: level, top, applied: null };
+    paintRange(page.io.document, level, level, top);
+    return;
+  }
+  const drag = page.drag;
+  if (drag === null) {
+    return;
+  }
+  if (phase === DRAG_PHASE.end) {
+    stopTimer(page, page.dragTimer);
+    page.dragTimer = null;
+    page.drag = null;
+    drag.last = level;
+    onDragRest(page, drag);
+    return;
+  }
+  if (level === drag.last) {
+    return;
+  }
+  drag.last = level;
+  paintRange(page.io.document, drag.start, level, drag.top);
+  stopTimer(page, page.dragTimer);
+  page.dragTimer = startTimer(page, DRAG_REST_MILLISECONDS, () => onDragRest(page, drag));
+}
+
+/** The range a drag reached, asked for once however often the hand rests on it. */
+function onDragRest(page: Page, drag: Drag): void {
+  if (drag.applied === drag.last) {
+    return;
+  }
+  drag.applied = drag.last;
+  onIntent(page, { kind: INTENT.setRange, from: drag.start, to: drag.last, top: drag.top });
+}
+
+/** A timer whose callback is guarded at the handover (AGENTS.md E10). */
+function startTimer(page: Page, milliseconds: number, onTimer: () => void): number {
+  return page.io.startTimer(milliseconds, () => {
+    const outcome = attempt(onTimer);
+    if (outcome instanceof Caught) {
+      reportCaught(page, "timer", outcome);
+    }
+  });
+}
+
+function stopTimer(page: Page, timer: number | null): void {
+  if (timer !== null) {
+    page.io.stopTimer(timer);
+  }
 }
 
 function onAddressChange(page: Page): void {
@@ -262,9 +377,33 @@ function onFrame(page: Page): void {
   const document = page.io.document;
   const manifest = page.manifest;
 
-  // The tabs, once the manifest says which worlds there are
+  // The tabs and the bar, once the manifest says which worlds and days there are
   if (manifest?.status === FILE_STATUS.read) {
     renderTabs(document, page.view, manifest.value.worlds.map(({ name }) => name));
+    const view = page.view;
+    const days = foldSnapshotDays(manifest.value, view.tab === TAB.world ? view.world : null);
+    const bar = attempt(() => {
+      const boardFile = composeBoardFile(view);
+      const state = readFileState(page, boardFile);
+      if (state?.status !== FILE_STATUS.read) {
+        const fileState = state?.status === FILE_STATUS.failed ? LEVEL_FILE_STATE.failed : LEVEL_FILE_STATE.reading;
+        return composeBar(view, fileState, days, page.dropped);
+      }
+      if (boardFile.file === PAGE_FILE.worldLevels) {
+        const file = assertDefined(page.worldLevels.get(boardFile.world), "a world file read is held");
+        assert(file.status === FILE_STATUS.read, "and was read");
+        return composeBar(view, foldWorldLevelBar(manifest.value, file.value.levels, boardFile.world, view), days, page.dropped);
+      }
+      const levels = assertDefined(page.levels, "levels.json read is held");
+      assert(levels.status === FILE_STATUS.read, "and was read");
+      return composeBar(view, foldAllWorldsLevelBar(manifest.value, levels.value.worlds, view), days, page.dropped);
+    });
+    if (bar instanceof Caught) {
+      reportCaught(page, "bar", bar);
+      renderBar(document, composeBar(view, LEVEL_FILE_STATE.failed, days, page.dropped), page.isTyping);
+    } else {
+      renderBar(document, bar, page.isTyping);
+    }
   }
 
   // The visible board, or what stands in its place; a throw undraws it and the next frame tries again

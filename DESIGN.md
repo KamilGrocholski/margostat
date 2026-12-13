@@ -164,6 +164,10 @@ being sticky, because a bar that covers half of a 390 px screen hides what it co
 - A named range that reaches past a board's top level is cut to it, and its label says so:
   "Krwawej Pychy · 300–395 (mapa 300–500)".
 
+| Token | Value | Use |
+| --- | --- | --- |
+| `--histogram-height` | `60px` | The histogram's height, the mockups' `.ms-hist`: 56 units of bars over the axis and its marks. |
+
 **Tooltips**, like the live page's. A heading in `--accent`. One row per series, with its swatch and its numbers. A
 total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the
 document, so hovering redraws nothing. It keeps 8 px from every edge and stays below the sticky bar.

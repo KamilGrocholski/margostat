@@ -1,14 +1,25 @@
 /**
- * The document, and the only module that touches it (design §10). It writes what the boards
- * compose and reads a gesture back as an intent; it decides nothing about what is counted. A
+ * The document, and the only module that touches it (design §10). It writes what the boards and the
+ * bar compose and reads a gesture back as an intent; it decides nothing about what is counted. A
  * listener it hands the browser is guarded at the handover (AGENTS.md E10), so a throw out of one
  * reaches the page's console as a mark instead of vanishing into the browser's dispatch loop.
  */
 
 import { attempt, Caught } from "@/libs/errors.ts";
+import { formatInteger, parseInteger } from "@/libs/number-text.ts";
+import { parseIsoDay } from "@/libs/timestamp.ts";
+import { PROFESSIONS } from "@/libs/vocabulary.ts";
 import { INTENT, type Intent } from "@/src/core/apply-intent.ts";
+import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/src/core/page-address.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
-import type { Markup } from "@/src/ui/markup.ts";
+import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
+import {
+  composeRangeTitle,
+  composeSelection,
+  type Bar,
+  type BarOption,
+  type BarOptionGroup,
+} from "@/src/ui/sticky-bar.ts";
 
 /** Every element the page writes into or listens on; the markup must hold each one. */
 export const ELEMENT_ID = {
@@ -16,7 +27,56 @@ export const ELEMENT_ID = {
   worldSelect: "worldSelect",
   sections: "sections",
   board: "board",
+  levelPicker: "levelPicker",
+  rangeTitle: "rangeTitle",
+  rangeSummary: "rangeSummary",
+  levelFrom: "levelFrom",
+  levelTo: "levelTo",
+  levelSingle: "levelSingle",
+  namedRange: "namedRange",
+  allLevels: "allLevels",
+  levelHistogram: "levelHistogram",
+  histogramTicks: "histogramTicks",
+  histogramNote: "histogramNote",
+  daySelect: "daySelect",
+  baseSelect: "baseSelect",
+  daysSelect: "daysSelect",
+  daysTyped: "daysTyped",
+  periodLine: "periodLine",
+  professions: "professions",
+  droppedLine: "droppedLine",
 } as const;
+
+export const DRAG_PHASE = { start: "start", move: "move", end: "end" } as const;
+
+export type DragPhase = (typeof DRAG_PHASE)[keyof typeof DRAG_PHASE];
+
+/** What a gesture hands the page. */
+export type GestureListeners = {
+  onIntent(intent: Intent): void;
+  /** A field typed into; the intent it will make once the hand rests, or `null` while it makes none yet. */
+  onTyping(intent: Intent | null): void;
+  /** A field left holding what reads as nothing, or a last profession unticked: the bar is drawn again from the view. */
+  onRestore(): void;
+  /** The histogram pressed, dragged across or let go, at a level of a board whose top is `top`. */
+  onDrag(phase: DragPhase, level: number, top: number): void;
+  onCaught(caught: Caught): void;
+};
+
+// The fields of the level picker, and which end of the range each one moves.
+const LEVEL_FIELD = { from: "from", to: "to", single: "single" } as const;
+
+type LevelField = (typeof LEVEL_FIELD)[keyof typeof LEVEL_FIELD];
+
+const LEVEL_FIELD_BY_ID: Readonly<Record<string, LevelField>> = {
+  [ELEMENT_ID.levelFrom]: LEVEL_FIELD.from,
+  [ELEMENT_ID.levelTo]: LEVEL_FIELD.to,
+  [ELEMENT_ID.levelSingle]: LEVEL_FIELD.single,
+};
+
+// ↑ and ↓ step a level field by one, and by ten with Shift (DESIGN.md, the level picker).
+const STEP_BY_KEY: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 };
+const SHIFT_STEP_FACTOR = 10;
 
 /** The ids of `ELEMENT_ID` the document does not hold: the markup and the code out of step. */
 export function readMissingElementIds(document: Document): readonly string[] {
@@ -44,66 +104,491 @@ export function renderTabs(document: Document, view: Readonly<ViewState>, worlds
     }
   }
 
-  // The options are replaced only when the worlds change, and the value is set after them: a
-  // browser picks the first option when its list is replaced (AGENTS.md U13). The select is
-  // checked against its own window's constructor, because a test hands in a document of its own.
-  const window = document.defaultView;
-  const select = document.getElementById(ELEMENT_ID.worldSelect);
-  if (window === null) {
-    return;
-  }
-  if (select instanceof window.HTMLSelectElement) {
-    const values = [...select.options].map(({ value }) => value);
-    const wanted = ["", ...worlds];
-    if (values.join("\n") !== wanted.join("\n")) {
-      select.replaceChildren(
-        ...wanted.map((world) => {
-          const option = document.createElement("option");
-          option.value = world;
-          option.textContent = world === "" ? "—" : world;
-          return option;
-        }),
-      );
-    }
+  const select = readSelect(document, ELEMENT_ID.worldSelect);
+  if (select !== null) {
+    renderOptions(document, select, [{ label: "", options: ["", ...worlds].map((world) => ({ value: world, text: world === "" ? "—" : world })) }]);
     select.value = isWorld ? (view.world ?? "") : "";
   }
 }
 
-/** A click or a choice on the tabs, read as the intent it asks for. */
-export function listenGestures(document: Document, onIntent: (intent: Intent) => void, onCaught: (caught: Caught) => void): void {
-  const onGesture = (event: Event) => {
+/**
+ * The bar as composed. A field the hand is typing into keeps what it holds until the typing
+ * becomes an intent or is left, so a frame for a file that arrived meanwhile does not undo a key.
+ */
+export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: boolean): void {
+  const window = document.defaultView;
+  if (window === null) {
+    return;
+  }
+  const writeField = (id: string, text: string) => {
+    const field = document.getElementById(id);
+    if (field instanceof window.HTMLInputElement) {
+      if (isTyping) {
+        if (document.activeElement === field) {
+          return;
+        }
+      }
+      field.value = text;
+    }
+  };
+  const writeText = (id: string, text: string) => {
+    const node = document.getElementById(id);
+    if (node !== null) {
+      node.textContent = text;
+    }
+  };
+
+  // The level picker: waiting until its board's top is known, since every range is cut to it
+  const picker = document.getElementById(ELEMENT_ID.levelPicker);
+  if (picker instanceof window.HTMLFieldSetElement) {
+    picker.disabled = bar.top === null;
+    picker.setAttribute("data-top", bar.top === null ? "" : formatInteger(bar.top));
+    picker.setAttribute("data-from", formatInteger(bar.from));
+    picker.setAttribute("data-to", Number.isFinite(bar.to) ? formatInteger(bar.to) : "");
+  }
+  writeText(ELEMENT_ID.rangeTitle, bar.title);
+  writeText(ELEMENT_ID.rangeSummary, bar.summary);
+  writeField(ELEMENT_ID.levelFrom, bar.fromText);
+  writeField(ELEMENT_ID.levelTo, bar.toText);
+  writeField(ELEMENT_ID.levelSingle, bar.singleText);
+  const named = readSelect(document, ELEMENT_ID.namedRange);
+  if (named !== null) {
+    renderOptions(document, named, bar.presetGroups);
+    named.value = bar.presetValue;
+  }
+  const allLevels = document.getElementById(ELEMENT_ID.allLevels);
+  if (allLevels !== null) {
+    allLevels.hidden = !bar.isNarrowed;
+  }
+
+  // The histogram, or the note standing in its place
+  const histogram = document.getElementById(ELEMENT_ID.levelHistogram);
+  const ticks = document.getElementById(ELEMENT_ID.histogramTicks);
+  const note = document.getElementById(ELEMENT_ID.histogramNote);
+  if (histogram !== null) {
+    histogram.toggleAttribute("hidden", bar.histogram === null);
+  }
+  if (note !== null) {
+    note.hidden = bar.histogramNote === "";
+    note.textContent = bar.histogramNote;
+  }
+  if (bar.histogram === null) {
+    if (ticks !== null) {
+      ticks.innerHTML = "";
+    }
+  } else {
+    const bars = histogram?.querySelector('[data-part="bars"]');
+    bars?.setAttribute("d", bar.histogram.path);
+    bars?.setAttribute("stroke-width", bar.histogram.barWidth);
+    histogram?.setAttribute("aria-label", bar.histogram.label);
+    paintSelection(document, bar.histogram.from, bar.histogram.to, bar.histogram.top);
+    if (ticks !== null) {
+      ticks.innerHTML = composeMarkup`${bar.histogram.ticks.map(({ left, label }) => composeMarkup`<span style="left: ${left}">${label}</span>`)}`.html;
+    }
+  }
+
+  // The day, the comparison and "Ostatnio online"
+  const day = readSelect(document, ELEMENT_ID.daySelect);
+  if (day !== null) {
+    renderOptions(document, day, [{ label: "", options: bar.dayOptions }]);
+    day.value = bar.dayValue;
+    day.setAttribute("data-newest", bar.newestDay);
+  }
+  const base = readSelect(document, ELEMENT_ID.baseSelect);
+  if (base !== null) {
+    renderOptions(document, base, [{ label: "", options: bar.baseOptions }]);
+    base.value = bar.baseValue;
+  }
+  const days = readSelect(document, ELEMENT_ID.daysSelect);
+  if (days !== null) {
+    renderOptions(document, days, [{ label: "", options: bar.daysOptions }]);
+    days.value = bar.daysValue;
+  }
+  writeField(ELEMENT_ID.daysTyped, "");
+  writeText(ELEMENT_ID.periodLine, bar.periodLine);
+
+  // The professions, and what an old link asked for that the page dropped
+  for (const box of document.querySelectorAll(`#${ELEMENT_ID.professions} [data-profession]`)) {
+    if (box instanceof window.HTMLInputElement) {
+      box.checked = bar.professions.some((id) => formatInteger(id) === box.getAttribute("data-profession"));
+    }
+  }
+  const dropped = document.getElementById(ELEMENT_ID.droppedLine);
+  if (dropped !== null) {
+    dropped.hidden = bar.droppedLine === "";
+    dropped.textContent = bar.droppedLine;
+  }
+}
+
+/**
+ * A range painted straight into the document, recomputing nothing: the selection, the fields, the
+ * title and the range the next gesture starts from. A drag paints on every level it crosses, and a
+ * key on every press, while the board follows once a frame (AGENTS.md U15).
+ */
+export function paintRange(document: Document, from: number, to: number, top: number): void {
+  const low = Math.min(from, to);
+  const high = Math.max(from, to);
+  paintSelection(document, low, high, top);
+  const window = document.defaultView;
+  if (window === null) {
+    return;
+  }
+  const picker = document.getElementById(ELEMENT_ID.levelPicker);
+  picker?.setAttribute("data-from", formatInteger(low));
+  picker?.setAttribute("data-to", formatInteger(high));
+  for (const [id, text] of [
+    [ELEMENT_ID.levelFrom, formatInteger(low)],
+    [ELEMENT_ID.levelTo, formatInteger(high)],
+    [ELEMENT_ID.levelSingle, low === high ? formatInteger(low) : ""],
+  ] as const) {
+    const field = document.getElementById(id);
+    if (field instanceof window.HTMLInputElement) {
+      field.value = text;
+    }
+  }
+  const title = document.getElementById(ELEMENT_ID.rangeTitle);
+  if (title !== null) {
+    title.textContent = composeRangeTitle(low, high, top);
+  }
+}
+
+/** The shades and the selection over the histogram, `from` ≤ `to`. */
+function paintSelection(document: Document, from: number, to: number, top: number): void {
+  const selection = composeSelection(from, to, top);
+  const histogram = document.getElementById(ELEMENT_ID.levelHistogram);
+  const place = (part: string, x: string, width: string) => {
+    const node = histogram?.querySelector(`[data-part="${part}"]`);
+    node?.setAttribute("x", x);
+    node?.setAttribute("width", width);
+  };
+  place("left", "0", selection.leftWidth);
+  place("right", selection.rightX, selection.rightWidth);
+  place("selection", selection.x, selection.width);
+}
+
+/** A click, a choice, a key, typing or a drag, read as what it asks for. */
+export function listenGestures(document: Document, listeners: Readonly<GestureListeners>): void {
+  const guard = (onEvent: (event: Event) => void) => (event: Event) => {
     // A callback handed to the browser is guarded at the handover (AGENTS.md E10).
-    const outcome = attempt(() => {
-      const window = document.defaultView;
-      const target = event.target;
-      if (window === null) {
-        return;
+    const outcome = attempt(() => onEvent(event));
+    if (outcome instanceof Caught) {
+      listeners.onCaught(outcome);
+    }
+  };
+
+  const onClick = (event: Event) => {
+    const window = document.defaultView;
+    const target = event.target;
+    if (window === null) {
+      return;
+    }
+    if (!(target instanceof window.Element)) {
+      return;
+    }
+    if (target.closest(`#${ELEMENT_ID.tabAllWorlds}`) !== null) {
+      listeners.onIntent({ kind: INTENT.openAllWorlds });
+      return;
+    }
+    if (target.closest(`#${ELEMENT_ID.allLevels}`) !== null) {
+      const levels = readLevelPicker(document);
+      if (levels !== null) {
+        listeners.onIntent({ kind: INTENT.setRange, from: 1, to: levels.top, top: levels.top });
       }
-      if (!(target instanceof window.Element)) {
-        return;
-      }
-      if (event.type === "change") {
-        if (target instanceof window.HTMLSelectElement) {
-          if (target.id === ELEMENT_ID.worldSelect) {
-            onIntent(target.value === "" ? { kind: INTENT.openAllWorlds } : { kind: INTENT.openWorld, world: target.value });
-          }
+      return;
+    }
+    const sectionText = target.closest("[data-section]")?.getAttribute("data-section");
+    const section = Object.values(SECTION).find((value) => value === sectionText);
+    if (section !== undefined) {
+      listeners.onIntent({ kind: INTENT.openSection, section });
+    }
+  };
+
+  const onChange = (event: Event) => {
+    const window = document.defaultView;
+    const target = event.target;
+    if (window === null) {
+      return;
+    }
+    if (target instanceof window.HTMLInputElement) {
+      // A field left or confirmed: what it holds now, or the view drawn again over what reads as nothing
+      if (target.type === "checkbox") {
+        const ids = PROFESSIONS.map(({ id }) => id).filter((id) => {
+          const box = document.querySelector(`#${ELEMENT_ID.professions} [data-profession="${formatInteger(id)}"]`);
+          return box instanceof window.HTMLInputElement ? box.checked : false;
+        });
+        if (ids.length === 0) {
+          listeners.onRestore();
+        } else {
+          listeners.onIntent({ kind: INTENT.setProfessions, professions: ids });
         }
         return;
       }
-      if (target.closest(`#${ELEMENT_ID.tabAllWorlds}`) !== null) {
-        onIntent({ kind: INTENT.openAllWorlds });
+      const intent = readTypedIntent(document, target, true);
+      if (intent === null) {
+        listeners.onRestore();
+      } else {
+        listeners.onIntent(intent);
+      }
+      return;
+    }
+    if (!(target instanceof window.HTMLSelectElement)) {
+      return;
+    }
+    const value = target.value;
+    switch (target.id) {
+      case ELEMENT_ID.worldSelect: {
+        listeners.onIntent(value === "" ? { kind: INTENT.openAllWorlds } : { kind: INTENT.openWorld, world: value });
         return;
       }
-      const sectionText = target.closest("[data-section]")?.getAttribute("data-section");
-      const section = Object.values(SECTION).find((value) => value === sectionText);
-      if (section !== undefined) {
-        onIntent({ kind: INTENT.openSection, section });
+      case ELEMENT_ID.namedRange: {
+        const [fromText, toText] = value.split("-");
+        const from = parseInteger(fromText ?? "");
+        const to = parseInteger(toText ?? "");
+        const levels = readLevelPicker(document);
+        if (from === null) {
+          return;
+        }
+        if (to === null) {
+          return;
+        }
+        if (levels !== null) {
+          listeners.onIntent({ kind: INTENT.setRange, from, to, top: levels.top });
+        }
+        return;
       }
-    });
-    if (outcome instanceof Caught) {
-      onCaught(outcome);
+      case ELEMENT_ID.daySelect: {
+        const day = parseIsoDay(value);
+        const newestDay = parseIsoDay(target.getAttribute("data-newest") ?? "");
+        if (day === null) {
+          return;
+        }
+        if (newestDay !== null) {
+          listeners.onIntent({ kind: INTENT.setDay, day, newestDay });
+        }
+        return;
+      }
+      case ELEMENT_ID.baseSelect: {
+        const base = parseBase(value);
+        if (base !== null) {
+          listeners.onIntent({ kind: INTENT.setBase, base });
+        }
+        return;
+      }
+      case ELEMENT_ID.daysSelect: {
+        const days = value === DAYS_EVERYONE ? null : parseInteger(value);
+        if (value === DAYS_EVERYONE) {
+          listeners.onIntent({ kind: INTENT.setDays, days: null });
+        } else if (days !== null) {
+          listeners.onIntent({ kind: INTENT.setDays, days });
+        } else {
+          // An option this module did not write
+        }
+        return;
+      }
     }
   };
-  document.addEventListener("click", onGesture);
-  document.addEventListener("change", onGesture);
+
+  const onInput = (event: Event) => {
+    const window = document.defaultView;
+    const target = event.target;
+    if (window === null) {
+      return;
+    }
+    if (target instanceof window.HTMLInputElement) {
+      if (target.type !== "checkbox") {
+        listeners.onTyping(readTypedIntent(document, target, false));
+      }
+    }
+  };
+
+  const onKeyDown = (event: Event) => {
+    const window = document.defaultView;
+    const target = event.target;
+    if (window === null) {
+      return;
+    }
+    if (!(event instanceof window.KeyboardEvent)) {
+      return;
+    }
+    if (!(target instanceof window.HTMLInputElement)) {
+      return;
+    }
+    const field = LEVEL_FIELD_BY_ID[target.id];
+    const step = STEP_BY_KEY[event.key];
+    const levels = readLevelPicker(document);
+    if (field === undefined) {
+      return;
+    }
+    if (step === undefined) {
+      return;
+    }
+    if (levels === null) {
+      return;
+    }
+    event.preventDefault();
+    const delta = event.shiftKey ? step * SHIFT_STEP_FACTOR : step;
+    const { from, to, top } = levels;
+    const clamp = (level: number, low: number, high: number) => Math.max(low, Math.min(high, level));
+    const range = {
+      [LEVEL_FIELD.from]: { from: clamp(from + delta, 1, to), to },
+      [LEVEL_FIELD.to]: { from, to: clamp(to + delta, from, top) },
+      [LEVEL_FIELD.single]: { from: clamp(from + delta, 1, top), to: clamp(from + delta, 1, top) },
+    }[field];
+    listeners.onIntent({ kind: INTENT.setRange, ...range, top });
+    // Painted at once, so a second press before the frame steps from where the first one left
+    paintRange(document, range.from, range.to, top);
+  };
+
+  // A press on the histogram starts a drag; the hand may then move anywhere and let go anywhere
+  const onPointer = (event: Event) => {
+    const window = document.defaultView;
+    const histogram = document.getElementById(ELEMENT_ID.levelHistogram);
+    const levels = readLevelPicker(document);
+    if (window === null) {
+      return;
+    }
+    if (!(event instanceof window.PointerEvent)) {
+      return;
+    }
+    if (histogram === null) {
+      return;
+    }
+    if (levels === null) {
+      return;
+    }
+    const box = histogram.getBoundingClientRect();
+    const level =
+      box.width > 0 ? Math.max(1, Math.min(levels.top, Math.floor(((event.clientX - box.left) * levels.top) / box.width) + 1)) : 1;
+    if (event.type === "pointerdown") {
+      if (event.target instanceof window.Element) {
+        if (histogram.contains(event.target)) {
+          event.preventDefault();
+          listeners.onDrag(DRAG_PHASE.start, level, levels.top);
+        }
+      }
+      return;
+    }
+    listeners.onDrag(event.type === "pointerup" ? DRAG_PHASE.end : DRAG_PHASE.move, level, levels.top);
+  };
+
+  document.addEventListener("click", guard(onClick));
+  document.addEventListener("change", guard(onChange));
+  document.addEventListener("input", guard(onInput));
+  document.addEventListener("keydown", guard(onKeyDown));
+  document.addEventListener("pointerdown", guard(onPointer));
+  document.addEventListener("pointermove", guard(onPointer));
+  document.addEventListener("pointerup", guard(onPointer));
+}
+
+/**
+ * What a field asks for. Typing asks only once the value already makes a range, so "8" on the way
+ * to "85" does not turn the range upside down; leaving the field takes whatever it holds, cut to
+ * the board.
+ */
+function readTypedIntent(document: Document, field: HTMLInputElement, isCommit: boolean): Intent | null {
+  const typed = parseInteger(field.value.trim());
+  if (field.id === ELEMENT_ID.daysTyped) {
+    if (typed === null) {
+      return null;
+    }
+    return { kind: INTENT.setDays, days: Math.min(DAYS_MAXIMUM, typed) };
+  }
+  const which = LEVEL_FIELD_BY_ID[field.id];
+  const levels = readLevelPicker(document);
+  if (which === undefined) {
+    return null;
+  }
+  if (levels === null) {
+    return null;
+  }
+  if (typed === null) {
+    return null;
+  }
+  if (typed < 1) {
+    return null;
+  }
+  const level = Math.min(levels.top, typed);
+  const { from, to, top } = levels;
+  switch (which) {
+    case LEVEL_FIELD.from: {
+      if (!isCommit) {
+        if (level > to) {
+          return null;
+        }
+      }
+      return { kind: INTENT.setRange, from: level, to, top };
+    }
+    case LEVEL_FIELD.to: {
+      if (!isCommit) {
+        if (level < from) {
+          return null;
+        }
+      }
+      return { kind: INTENT.setRange, from, to: level, top };
+    }
+    case LEVEL_FIELD.single: {
+      return { kind: INTENT.setRange, from: level, to: level, top };
+    }
+  }
+}
+
+/** The range and the top the bar was last drawn with; `null` while the top is not known. */
+function readLevelPicker(document: Document): { from: number; to: number; top: number } | null {
+  const picker = document.getElementById(ELEMENT_ID.levelPicker);
+  const top = parseInteger(picker?.getAttribute("data-top") ?? "");
+  const from = parseInteger(picker?.getAttribute("data-from") ?? "");
+  const to = parseInteger(picker?.getAttribute("data-to") ?? "");
+  if (top === null) {
+    return null;
+  }
+  if (from === null) {
+    return null;
+  }
+  if (to === null) {
+    return null;
+  }
+  return { from, to, top };
+}
+
+/**
+ * A select's options, replaced only when they change, and its value set after by the caller: a
+ * browser picks the first option when its list is replaced (AGENTS.md U13). A group with no label
+ * stands as bare options.
+ */
+function renderOptions(document: Document, select: HTMLSelectElement, groups: readonly BarOptionGroup[]): void {
+  const wanted = groups.map(({ label, options }) => `${label}\u0000${options.map(({ value, text }) => `${value}\u0001${text}`).join("\u0002")}`).join("\u0003");
+  if (select.getAttribute("data-options") === wanted) {
+    return;
+  }
+  select.setAttribute("data-options", wanted);
+  const composeOption = ({ value, text }: BarOption) => {
+    const option = document.createElement("option");
+    option.value = value;
+    option.textContent = text;
+    return option;
+  };
+  select.replaceChildren(
+    ...groups.flatMap(({ label, options }) => {
+      if (label === "") {
+        return options.map(composeOption);
+      }
+      const group = document.createElement("optgroup");
+      group.label = label;
+      group.replaceChildren(...options.map(composeOption));
+      return [group];
+    }),
+  );
+}
+
+/**
+ * A select of the document, checked against its own window's constructor, because a test hands in
+ * a document of its own.
+ */
+function readSelect(document: Document, id: string): HTMLSelectElement | null {
+  const window = document.defaultView;
+  const select = document.getElementById(id);
+  if (window === null) {
+    return null;
+  }
+  return select instanceof window.HTMLSelectElement ? select : null;
 }

@@ -90,6 +90,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, and the sums over the common day |
 | `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
 | `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
+| `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
 | `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
@@ -152,10 +153,12 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | Path | For |
 | --- | --- |
 | `src/ui/board-status.ts` | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
-| `src/ui/document.ts` | the only module that touches the document: it writes the boards and the tabs and reads a gesture as an intent |
+| `src/ui/document.ts` | the only module that touches the document: it writes the boards, the tabs and the bar, paints a drag, and reads a gesture as an intent |
 | `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
 | `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |
+| `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
+| `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 
 ## `tools/`
 

@@ -43,6 +43,8 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   { file: "src/core/check-population.ts" },
   // The rewritten page's copy: every Polish string a player reads lives in src/ui/ (design §10).
   { file: "src/ui/board-status.ts" },
+  { file: "src/ui/named-ranges.ts" },
+  { file: "src/ui/sticky-bar.ts" },
   // Tests pinning the Polish interface, and samples of captured material.
   // This file is on the list because it spells the game's professions and the phrase it holds
   // `web/history.ts` to — a guard exempting itself would be the first thing to go stale.

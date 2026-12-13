@@ -61,7 +61,8 @@ export type AddressReading = { readonly state: ViewState; readonly dropped: read
 /** "N dni temu" runs to 9999 in the ranking; 10 000 and past is its spelling of never online. */
 export const DAYS_MAXIMUM = NEVER_ONLINE_DAYS - 1;
 
-const DAYS_EVERYONE = "wszyscy";
+/** "Ostatnio online" counting every character, as the address spells it. */
+export const DAYS_EVERYONE = "wszyscy";
 
 // The old page wrote `maxDays=all` for no limit (`web/filters.ts`, NO_LIMIT_PARAM).
 const OLD_DAYS_EVERYONE = "all";
@@ -324,7 +325,8 @@ function parseThreshold(text: string): Threshold | null {
   return threshold === undefined ? null : threshold.key;
 }
 
-function parseBase(text: string): Base | null {
+/** `prev`, `month`, `first` or a day, as the address and the bar's list spell a comparison. */
+export function parseBase(text: string): Base | null {
   if (text === BASE_KIND.previous) {
     return { kind: BASE_KIND.previous };
   }

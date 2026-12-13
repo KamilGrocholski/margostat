@@ -4,7 +4,7 @@ import { encodeLevels, encodeWorldLevels, foldLevelClasses } from "@/src/core/fo
 import { STREAM } from "@/src/ports/console.ts";
 import { PublishedFileRefused, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { initSimulatedPublishedFile, type SimulatedPublishedFile } from "@/src/ports/simulated-published-file.ts";
-import { initPage, PageMarkupIncomplete, startPage, type Page } from "@/src/runtime/page.ts";
+import { initPage, markStale, PageMarkupIncomplete, startPage, type Page } from "@/src/runtime/page.ts";
 import { readPublishedWorld } from "@/test/core/published-world.ts";
 
 const BUILT_AT = "2026-12-13T12:00:00.000Z";
@@ -28,10 +28,13 @@ type Harness = {
   page: Page;
   files: SimulatedPublishedFile;
   frames: (() => void)[];
+  timers: Map<number, { milliseconds: number; onTimer: () => void }>;
   address: { hash: string; search: string };
   writes: string[];
   errors: string[];
   flushFrames(): void;
+  /** Fires every timer started, in the order started. */
+  fireTimers(): void;
   settle(): Promise<void>;
   changeAddress(hash: string): void;
 };
@@ -47,6 +50,8 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
   window.document.write(html.replace(/<script\b[\s\S]*?<\/script>/g, ""));
   const files = initSimulatedPublishedFile(new Map<string, string | PublishedFileFailure>([...published, ...overrides]));
   const frames: (() => void)[] = [];
+  const timers = new Map<number, { milliseconds: number; onTimer: () => void }>();
+  let nextTimer = 1;
   const address = { hash, search };
   const writes: string[] = [];
   const errors: string[] = [];
@@ -63,17 +68,29 @@ function openPage(hash: string, search = "", overrides: [string, string | Publis
       address.search = "";
     },
     listenAddress: (listener) => (onAddressChange = listener),
+    startTimer: (milliseconds, onTimer) => {
+      timers.set(nextTimer, { milliseconds, onTimer });
+      return nextTimer++;
+    },
+    stopTimer: (timer) => void timers.delete(timer),
   });
   const harness: Harness = {
     window,
     page,
     files,
     frames,
+    timers,
     address,
     writes,
     errors,
     flushFrames: () => {
       for (const frame of frames.splice(0)) frame();
+    },
+    fireTimers: () => {
+      for (const [timer, { onTimer }] of [...timers]) {
+        timers.delete(timer);
+        onTimer();
+      }
     },
     settle: async () => {
       await files.release();
@@ -314,5 +331,210 @@ describe("what fails is replaced in place, and said once", () => {
     expect(failure).toBeInstanceOf(PageMarkupIncomplete);
     expect(harness.files.readsByPath.size).toBe(0);
     expect(harness.errors).toEqual(["MargoStat/PageMarkupIncomplete: the markup has no #board\n"]);
+  });
+});
+
+describe("the sticky bar", () => {
+  const input = (harness: Harness, id: string) => element(harness, `#${id}`) as unknown as HTMLInputElement;
+  const select = (harness: Harness, id: string) => element(harness, `#${id}`) as unknown as HTMLSelectElement;
+  const fire = (harness: Harness, target: Element, type: string) =>
+    target.dispatchEvent(new harness.window.Event(type, { bubbles: true }) as unknown as Event);
+  const type = (harness: Harness, id: string, text: string) => {
+    const field = input(harness, id);
+    field.focus();
+    field.value = text;
+    fire(harness, field, "input");
+  };
+  const choose = (harness: Harness, id: string, value: string) => {
+    select(harness, id).value = value;
+    fire(harness, select(harness, id), "change");
+  };
+  const brutalTop = () => JSON.parse(published.get("levels/brutal.json")!).level.at(-1) as number;
+  const openBrutal = async (hash = "#swiat/brutal/poziomy", search = "") => {
+    const harness = openPage(hash, search);
+    startPage(harness.page);
+    await harness.settle();
+    return harness;
+  };
+
+  test("waits for its board's file, then carries the board's top, its histogram and its days", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    harness.flushFrames();
+    expect((element(harness, "#levelPicker") as unknown as HTMLFieldSetElement).disabled).toBe(true);
+    await harness.settle();
+    const top = brutalTop();
+    expect((element(harness, "#levelPicker") as unknown as HTMLFieldSetElement).disabled).toBe(false);
+    expect(element(harness, "#levelPicker").getAttribute("data-top")).toBe(`${top}`);
+    expect(element(harness, "#rangeTitle").textContent).toBe(`Wszystkie (1–${top})`);
+    expect(element(harness, "#levelHistogram").hasAttribute("hidden")).toBe(false);
+    expect(element(harness, '#levelHistogram [data-part="bars"]').getAttribute("d")).toStartWith("M");
+    expect((element(harness, "#histogramNote") as unknown as HTMLElement).hidden).toBe(true);
+    const brutalDays = new Set(JSON.parse(published.get("manifest.json")!).worlds.find(({ name }: { name: string }) => name === "brutal").files.map(({ startedAt }: { startedAt: string }) => startedAt.slice(0, 10)));
+    expect(select(harness, "daySelect").options.length).toBe(brutalDays.size);
+    expect(select(harness, "daySelect").value).toBe("2026-12-13");
+    expect([...harness.window.document.querySelectorAll("[data-profession]")].every((box) => (box as unknown as HTMLInputElement).checked)).toBe(true);
+    expect((element(harness, "#droppedLine") as unknown as HTMLElement).hidden).toBe(true);
+  });
+
+  test("typing waits for the hand to pause, a frame meanwhile leaves the field alone, and a value that makes no range yet asks nothing", async () => {
+    const harness = await openBrutal("#swiat/brutal/poziomy?od=22&do=61");
+    type(harness, "levelTo", "8");
+    expect(harness.timers.size).toBe(0);
+    type(harness, "levelTo", "85");
+    expect([...harness.timers.values()].map(({ milliseconds }) => milliseconds)).toEqual([350]);
+    markStale(harness.page);
+    harness.flushFrames();
+    expect(input(harness, "levelTo").value).toBe("85");
+    expect(harness.page.view.range).toEqual({ from: 22, to: 61 });
+    harness.fireTimers();
+    harness.flushFrames();
+    expect(harness.page.view.range).toEqual({ from: 22, to: 85 });
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=22&do=85");
+    expect(element(harness, "#rangeTitle").textContent).toBe("22–85");
+  });
+
+  test("leaving a field takes what it holds, cut to the board; what reads as nothing is drawn back from the view", async () => {
+    const harness = await openBrutal("#swiat/brutal/poziomy?od=22&do=61");
+    type(harness, "levelTo", "9999");
+    fire(harness, input(harness, "levelTo"), "change");
+    harness.flushFrames();
+    expect(harness.page.view.range).toEqual({ from: 22, to: brutalTop() });
+    expect(harness.timers.size).toBe(0);
+    type(harness, "levelFrom", "abc");
+    fire(harness, input(harness, "levelFrom"), "change");
+    harness.flushFrames();
+    expect(input(harness, "levelFrom").value).toBe("22");
+  });
+
+  test("↑ steps a field by one, and by ten with Shift", async () => {
+    const harness = await openBrutal("#swiat/brutal/poziomy?od=22&do=61");
+    const key = (shiftKey: boolean) =>
+      input(harness, "levelFrom").dispatchEvent(new harness.window.KeyboardEvent("keydown", { key: "ArrowUp", shiftKey, bubbles: true, cancelable: true }) as unknown as Event);
+    key(false);
+    key(true);
+    expect(harness.page.view.range).toEqual({ from: 33, to: 61 });
+  });
+
+  test("a named range is chosen by its levels and titled by its name", async () => {
+    const harness = await openBrutal();
+    choose(harness, "namedRange", "22-61");
+    harness.flushFrames();
+    expect(harness.page.view.range).toEqual({ from: 22, to: 61 });
+    expect(element(harness, "#rangeTitle").textContent).toBe("Mamlambo · 22–61");
+    expect(select(harness, "namedRange").value).toBe("22-61");
+    expect((element(harness, "#allLevels") as unknown as HTMLElement).hidden).toBe(false);
+    (element(harness, "#allLevels") as unknown as HTMLElement).click();
+    expect(harness.page.view.range).toBeNull();
+  });
+
+  test("a drag paints the range and draws nothing until the hand rests, then asks once, and once more on release", async () => {
+    const harness = await openBrutal();
+    const top = brutalTop();
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: top }) as DOMRect;
+    // One unit of width per level: a pointer at x stands on level x + 1.
+    const point = (target: Element, kind: string, level: number) =>
+      target.dispatchEvent(new harness.window.PointerEvent(kind, { clientX: level - 1, bubbles: true, cancelable: true }) as unknown as Event);
+    point(histogram as unknown as Element, "pointerdown", 100);
+    point(harness.window.document.body as unknown as Element, "pointermove", 150);
+    point(harness.window.document.body as unknown as Element, "pointermove", 200);
+    expect(harness.frames.length).toBe(0);
+    expect(harness.page.view.range).toBeNull();
+    expect([input(harness, "levelFrom").value, input(harness, "levelTo").value, element(harness, "#rangeTitle").textContent]).toEqual(["100", "200", "100–200"]);
+    expect(element(harness, '#levelHistogram [data-part="selection"]').getAttribute("x")).not.toBe("0");
+    expect([...harness.timers.values()].map(({ milliseconds }) => milliseconds)).toEqual([150]);
+    harness.fireTimers();
+    expect(harness.page.view.range).toEqual({ from: 100, to: 200 });
+    point(harness.window.document.body as unknown as Element, "pointermove", 250);
+    point(harness.window.document.body as unknown as Element, "pointerup", 250);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 250 });
+    expect(harness.timers.size).toBe(0);
+    point(harness.window.document.body as unknown as Element, "pointermove", 300);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 250 });
+  });
+
+  test("a release where the hand rested asks for nothing new, so the board is not drawn twice", async () => {
+    const harness = await openBrutal();
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: brutalTop() }) as DOMRect;
+    const point = (kind: string, level: number) =>
+      histogram.dispatchEvent(new harness.window.PointerEvent(kind, { clientX: level - 0.5, bubbles: true }));
+    point("pointerdown", 100);
+    point("pointermove", 200);
+    harness.fireTimers();
+    harness.flushFrames();
+    point("pointerup", 200);
+    expect(harness.frames.length).toBe(0);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 200 });
+  });
+
+  test("a press without a move picks one level", async () => {
+    const harness = await openBrutal();
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: brutalTop() }) as DOMRect;
+    histogram.dispatchEvent(new harness.window.PointerEvent("pointerdown", { clientX: 63, bubbles: true }));
+    histogram.dispatchEvent(new harness.window.PointerEvent("pointerup", { clientX: 63, bubbles: true }));
+    harness.flushFrames();
+    expect(harness.page.view.range).toEqual({ from: 64, to: 64 });
+    expect(element(harness, "#rangeTitle").textContent).toBe("Tylko poziom 64");
+    expect(input(harness, "levelSingle").value).toBe("64");
+  });
+
+  test("the day, the comparison and \"Ostatnio online\" go into the view and the address", async () => {
+    const harness = await openBrutal();
+    choose(harness, "daySelect", "2026-12-02");
+    choose(harness, "baseSelect", "first");
+    choose(harness, "daysSelect", "7");
+    harness.flushFrames();
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?dni=7&na=2026-12-02&wobec=first");
+    expect(element(harness, "#periodLine").textContent).toBe("Migawka z 2 grudnia 2026 wobec 17 kwietnia 2026.");
+    choose(harness, "daySelect", "2026-12-13");
+    choose(harness, "daysSelect", "wszyscy");
+    harness.flushFrames();
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?dni=wszyscy&wobec=first");
+  });
+
+  test("a typed number of days becomes an option of its own, and the histogram says it cannot count it", async () => {
+    const harness = await openBrutal();
+    type(harness, "daysTyped", "14");
+    fire(harness, input(harness, "daysTyped"), "change");
+    harness.flushFrames();
+    expect(harness.page.view.days).toBe(14);
+    expect(select(harness, "daysSelect").value).toBe("14");
+    expect(input(harness, "daysTyped").value).toBe("");
+    expect(element(harness, "#levelHistogram").hasAttribute("hidden")).toBe(true);
+    expect(element(harness, "#histogramNote").textContent).toStartWith("Wykres poziomów liczy tylko");
+  });
+
+  test("the professions: one unticked leaves the address, and the last one cannot be", async () => {
+    const harness = await openBrutal();
+    const box = (id: number) => element(harness, `[data-profession="${id}"]`) as unknown as HTMLInputElement;
+    for (const id of [1, 2, 3, 4, 5]) {
+      box(id).checked = false;
+      fire(harness, box(id), "change");
+    }
+    harness.flushFrames();
+    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?prof=6");
+    box(6).checked = false;
+    fire(harness, box(6), "change");
+    harness.flushFrames();
+    expect(harness.page.view.professions).toEqual([6]);
+    expect(box(6).checked).toBe(true);
+  });
+
+  test("what an old link asked for and the page dropped is said under the bar", async () => {
+    const harness = await openBrutal("", "?world=brutal&udzial=1&minHonor=5");
+    expect((element(harness, "#droppedLine") as unknown as HTMLElement).hidden).toBe(false);
+    expect(element(harness, "#droppedLine").textContent).toBe("Ten link zawierał coś, czego strona już nie ma: udział procentowy, filtr honoru.");
+  });
+
+  test("levels.json that does not arrive leaves every world's level picker waiting, and says why", async () => {
+    const harness = openPage("", "", [["levels.json", new PublishedFileRefused("levels.json", 503)]]);
+    startPage(harness.page);
+    await harness.settle();
+    expect((element(harness, "#levelPicker") as unknown as HTMLFieldSetElement).disabled).toBe(true);
+    expect(element(harness, "#histogramNote").textContent).toBe("Nie udało się wczytać poziomów.");
+    expect(harness.errors).toEqual(["MargoStat/PublishedFileRefused: HTTP 503 for levels.json\n"]);
   });
 });

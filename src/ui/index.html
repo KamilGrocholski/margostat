@@ -20,6 +20,46 @@
       <button type="button" data-section="poziomy" aria-pressed="false">Poziomy</button>
       <button type="button" data-section="historia" aria-pressed="false">Historia</button>
     </nav>
+    <section class="bar" id="bar" aria-label="Co jest liczone">
+      <fieldset class="bar-row" id="levelPicker" aria-label="Wliczane poziomy" disabled>
+        <div class="bar-title">
+          <span class="small">Wliczane poziomy</span>
+          <strong id="rangeTitle">Wszystkie poziomy</strong>
+          <span class="small" id="rangeSummary"></span>
+        </div>
+        <label class="stacked">Od<input id="levelFrom" class="level" type="text" inputmode="numeric" autocomplete="off" aria-label="Poziom od" /></label>
+        <label class="stacked">Do<input id="levelTo" class="level" type="text" inputmode="numeric" autocomplete="off" aria-label="Poziom do" /></label>
+        <label class="stacked">Jeden poziom<input id="levelSingle" class="level" type="text" inputmode="numeric" autocomplete="off" placeholder="np. 64" /></label>
+        <label class="stacked">Gotowy przedział<select id="namedRange"></select></label>
+        <button type="button" id="allLevels" hidden>✕ Wszystkie poziomy</button>
+      </fieldset>
+      <svg id="levelHistogram" class="histogram" viewBox="0 0 1000 64" preserveAspectRatio="none" role="img" aria-label="Postaci na każdym poziomie" hidden>
+        <path class="histogram-bars" data-part="bars" d="" />
+        <rect class="histogram-shade" data-part="left" x="0" y="0" width="0" height="56" />
+        <rect class="histogram-shade" data-part="right" x="0" y="0" width="0" height="56" />
+        <rect class="histogram-selection" data-part="selection" x="0" y="0" width="0" height="56" />
+        <line class="histogram-axis" x1="0" y1="56.5" x2="1000" y2="56.5" />
+      </svg>
+      <div class="ticks" id="histogramTicks" aria-hidden="true"></div>
+      <p class="small" id="histogramNote">Ładowanie…</p>
+      <div class="bar-row">
+        <label class="field">Stan z dnia<select id="daySelect"></select></label>
+        <label class="field">Porównaj z<select id="baseSelect"></select></label>
+        <label class="field">Ostatnio online<select id="daysSelect"></select></label>
+        <label class="field">albo dni<input id="daysTyped" class="level" type="text" inputmode="numeric" autocomplete="off" placeholder="np. 14" /></label>
+        <span class="small" id="periodLine"></span>
+      </div>
+      <fieldset class="bar-row" id="professions">
+        <legend class="small">Profesje</legend>
+        <label class="profession"><input type="checkbox" data-profession="1" checked /><span class="swatch swatch-w"></span>Wojownik</label>
+        <label class="profession"><input type="checkbox" data-profession="2" checked /><span class="swatch swatch-m"></span>Mag</label>
+        <label class="profession"><input type="checkbox" data-profession="3" checked /><span class="swatch swatch-p"></span>Paladyn</label>
+        <label class="profession"><input type="checkbox" data-profession="4" checked /><span class="swatch swatch-t"></span>Tropiciel</label>
+        <label class="profession"><input type="checkbox" data-profession="5" checked /><span class="swatch swatch-b"></span>Tancerz ostrzy</label>
+        <label class="profession"><input type="checkbox" data-profession="6" checked /><span class="swatch swatch-h"></span>Łowca</label>
+      </fieldset>
+      <p class="dropped" id="droppedLine" hidden></p>
+    </section>
     <main class="board" id="board" aria-live="polite">
       <p class="quiet">Ładowanie…</p>
     </main>
