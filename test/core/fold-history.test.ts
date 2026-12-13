@@ -160,13 +160,13 @@ describe("the filtered paths, against the reference's filtered trend over aether
   });
 
   test("never online is out under every limit of days, and in where there is none (AGENTS.md U9)", () => {
-    const file = { count: 2, level: [10, 10], profession: [1, 1], days: [null, 0], startedAt: null, isSuspect: false };
+    const file = { count: 2, level: [10, 10], profession: [1, 1], days: [null, 0], startedAt: null, isSuspect: false, overlapRows: null };
     expect([0, 1].map((index) => isMatch(file, index, { range: null, days: 0, professions: ALL }))).toEqual([false, true]);
     expect([0, 1].map((index) => isMatch(file, index, { range: null, days: null, professions: ALL }))).toEqual([true, true]);
   });
 
   test("a row with no level, or no profession of the six, is never counted, as trends.json counts", () => {
-    const file = { count: 4, level: [0, 10, 10, 1], profession: [1, 0, 7, 1], days: [0, 0, 0, 0], startedAt: null, isSuspect: false };
+    const file = { count: 4, level: [0, 10, 10, 1], profession: [1, 0, 7, 1], days: [0, 0, 0, 0], startedAt: null, isSuspect: false, overlapRows: null };
     expect([0, 1, 2, 3].map((index) => isMatch(file, index, { range: null, days: null, professions: ALL }))).toEqual([false, false, false, true]);
     expect(foldFilteredHistory([file], { range: null, days: 14, professions: ALL }).total).toEqual([1]);
   });

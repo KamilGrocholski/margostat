@@ -17,7 +17,7 @@
     "serve": "bun run build && bun src/server.ts",
     "site:build": "bun tools/site-build.ts",
     "site:serve": "bun tools/site-serve.ts",
-    "data:status": "bun src/data-status.ts",
+    "data:status": "bun tools/data-status.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

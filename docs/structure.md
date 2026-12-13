@@ -97,6 +97,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
+| `src/core/format-data-status.ts` | what `data:status` prints, laid out from the measurements, in the reference tree's words |
 | `src/core/ladder-bounds.ts` | the ranking's page size, the longest walk and the never-online days, apart from the parser, so the page bundles no `cheerio` |
 | `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
@@ -180,6 +181,7 @@ Each a `run(arguments, io)` answering an exit code (**E12**).
 
 | Path | For |
 | --- | --- |
+| `tools/data-status.ts` | `data:status`: the worlds, snapshots, artefact, a filtered history's price and the rows fetched twice, measured now |
 | `tools/data-rebuild.ts` | every snapshot pair folded into `manifest.json`, `trends.json` and the level files; a file it cannot read stops it |
 | `tools/scrape.ts` | a round: every world named or tracked, walked in turn, or checked with `--check` |
 | `tools/site-build.ts` | `site:build`: the page's markup, stylesheet and bundle, put together in `dist/site/` |
@@ -209,6 +211,7 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/core/published-world.ts` | one world's published snapshots folded as the rebuild folds them, for the tests that need real level files |
 | `test/runtime/` | the tests of `src/runtime/`: a walk replayed over the simulated ladder and store, the page driven over `happy-dom` |
 | `test/ui/` | the tests of `src/ui/`, and the guard holding `page.css` to `DESIGN.md`'s tokens and contrast figures |
+| `test/tools/data-status.test.ts` | the report, byte for byte against `src/data-status.ts` over `public/`, and what it refuses |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
 | `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |
 | `test/tools/site-build.test.ts` | the site built for real into a temporary directory, no package in the bundle, and what the build refuses |

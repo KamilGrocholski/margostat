@@ -8,7 +8,7 @@ import { buildWorldTrend, readFilterFile, summarizeSnapshot } from "@/src/trends
 const WORLDS = "public/worlds";
 
 function compose(fields: Partial<FilterFile>): FilterFile {
-  return { count: 0, level: [], profession: [], days: [], startedAt: "2026-12-13T08:29:29.885Z", isSuspect: false, ...fields };
+  return { count: 0, level: [], profession: [], days: [], startedAt: "2026-12-13T08:29:29.885Z", isSuspect: false, overlapRows: null, ...fields };
 }
 
 describe("against the reference, every published world", () => {

@@ -21,6 +21,8 @@ export type FilterFile = {
   /** `null` where the file states none: such a snapshot has no place on a time axis. */
   readonly startedAt: string | null;
   readonly isSuspect: boolean;
+  /** Rows the walk fetched twice and dropped; `null` in a file written before anything counted them (CONTEXT.md). */
+  readonly overlapRows: number | null;
 };
 
 /** A file under `public/worlds/` this program cannot read as what its name says it is. */
@@ -113,7 +115,10 @@ export function parseFilterFile(text: string): FilterFile | null {
   // set is read as set, so a snapshot it marked stays marked.
   const isSuspect = isSet(value["suspect"]);
 
-  return { count, level, profession, days, startedAt: startedAt === "" ? null : startedAt, isSuspect };
+  // Absent is not zero: a file written before anything counted repeats says nothing about how many it had.
+  const overlapRows = parseIntegerValue(value["overlapRows"]);
+
+  return { count, level, profession, days, startedAt: startedAt === "" ? null : startedAt, isSuspect, overlapRows };
 }
 
 /** JavaScript's truthiness, spelled out for a JSON value: what the reference tree's `? 1 : 0` took as set. */

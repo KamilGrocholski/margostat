@@ -101,7 +101,7 @@ describe("against the files themselves, every published world", () => {
 });
 
 function compose(fields: Partial<FilterFile>): FilterFile {
-  return { count: 0, level: [], profession: [], days: [], startedAt: "2026-12-13T08:29:29.885Z", isSuspect: false, ...fields };
+  return { count: 0, level: [], profession: [], days: [], startedAt: "2026-12-13T08:29:29.885Z", isSuspect: false, overlapRows: null, ...fields };
 }
 
 const FIRST = compose({ count: 3, level: [10, 10, 20], profession: [1, 2, 1], days: [0, 8, null], startedAt: "2026-12-01T00:00:00.000Z" });

@@ -39,6 +39,7 @@ describe("against every published filter file", () => {
       expect(parsed!.days).toEqual(expected!.days);
       expect(parsed!.startedAt).toBe(expected!.startedAt ?? null);
       expect(parsed!.isSuspect).toBe(Boolean(expected!.suspect));
+      expect(parsed!.overlapRows).toBe(JSON.parse(text).overlapRows ?? null);
     }
   });
 });
@@ -52,7 +53,15 @@ describe("a file is read whole or not at all", () => {
       days: [0, null, 9999],
       startedAt: "2026-12-13T08:29:29.885Z",
       isSuspect: false,
+      overlapRows: null,
     });
+  });
+
+  test("overlapRows: absent is unknown, never zero; zero and more are read as written", () => {
+    expect(parseFilterFile(encode({}))?.overlapRows).toBeNull();
+    expect(parseFilterFile(encode({ overlapRows: 0 }))?.overlapRows).toBe(0);
+    expect(parseFilterFile(encode({ overlapRows: 1 }))?.overlapRows).toBe(1);
+    expect(parseFilterFile(encode({ overlapRows: 52 }))?.overlapRows).toBe(52);
   });
 
   test("a count at the bound of a walk is read, one past it is not", () => {
