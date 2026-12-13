@@ -24,6 +24,7 @@ Starting work on the project? Read [`../AGENTS.md`](../AGENTS.md) first, not thi
 | [`2026-09-16-redesign-rail.md`](2026-09-16-redesign-rail.md) | The world view redrawn from three directions: the filter moves into a permanent rail, so the **961 px** between it and the first chart stops being a distance at all. What it overturns in the filter-bar spec, the palettes solved for 3:1 rather than picked, the page **1050 px** shorter at 1440, and a date-label collision older than the redesign. |
 
 | [`2026-09-16-activity-default.md`](2026-09-16-activity-default.md) | "Ostatnio online" opens at **30 days**. Why `maxDays=all` had to be invented, why every link shared before today now means something else, and what a first visit costs once the aggregate can no longer answer: **2.59 MB** for gordion, **1.01 MB** for the median world. |
+| [`2026-12-13-plan-links-and-rewrite.md`](2026-12-13-plan-links-and-rewrite.md) | **Start here for the next round.** The plan after the design round: the author's links on the live page first, then the Deno rewrite on `rewrite/2026-12`, documents first. What the mockups settled, the four calls they leave to the maintainer, and the data they need that is not published today (**498 KB gzip** across all worlds, measured). |
 
 Filenames: `YYYY-MM-DD-<topic>.md`. Add a new note to the table above — this index is what
 [`../AGENTS.md`](../AGENTS.md) points at, so a note missing here is a note nobody will find.
