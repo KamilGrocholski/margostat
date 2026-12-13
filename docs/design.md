@@ -348,7 +348,7 @@ a value or a failure.
 ```ts
 // The ranking
 parseLadderPage(text: string, world: WorldName, page: number): LadderTable | LadderPageFailure
-stitchPages(pages: readonly (readonly LadderRow[])[]): { rows: LadderRow[]; overlapRows: number }
+stitchPages(pages: readonly (readonly LadderRow[])[]): { rows; overlapRows; shiftedBoundaries }  // shiftedBoundaries: the reference logs it
 checkPopulation(count: number, previousCount: number | null, threshold: number): PopulationDrop | null
 composeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: FilterFile; names: NamesFile }
 
@@ -431,9 +431,12 @@ silent clamp.
 Each step merges into the branch with `bun run check` green. Code that has no consumer yet waits for the step that
 uses it (`AGENTS.md` **C7**).
 
-1. `libs/`, moved and extended (§9), with their tests carried over.
-2. `src/core/` ranking: `parseLadderPage` against `test/fixtures/` (today's parser is the reference, row for row),
-   `stitchPages`, `checkPopulation`, `composeSnapshotFiles`.
+1. and 2., together: `src/core/` ranking — `stitchPages`, `parseLadderPage` against `test/fixtures/` (today's parser
+   is the reference, row for row), `checkPopulation`, `composeSnapshotFiles` — and the `libs/` they read (§9). A
+   `libs/` module lands in the commit of its first consumer in core, with its tests carried over, as MargoMeter's did
+   (`margometer@8bdab707`, "feat(libs,core)"). Copying the whole of `libs/` first would leave code with no consumer
+   (`AGENTS.md` **C7**). `src/lib/` cannot move either, because the reference tree imports it until step 9. Decided
+   2026-12-13 by the maintainer.
 3. `src/ports/` ladder and store, real and simulated. The simulator replays a world walk with injected faults.
 4. `src/runtime/walk.ts` and `tools/scrape.ts`. `scrape:check` is green against the live ranking, run once by hand.
 5. Folding: `foldSnapshot`, `foldWorldTrend` and `tools/data-rebuild.ts`. They write `manifest.json` and

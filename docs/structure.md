@@ -61,6 +61,22 @@ hold.
 | `design/2026-12-13-redesign/gen/` | the level picker's generator, pasted into each board; the reference for its behaviour |
 | `design/2026-12-13-redesign/local-preview/` | the shell the boards were shown in, outside the canvas |
 
+## `libs/`
+
+The bottom layer: it knows nothing of the ranking, the scraper or the document (design §9).
+
+| Path | For |
+| --- | --- |
+| `libs/assert.ts` | `assert` and `assertDefined`, and `AssertionFailure` outside both error hierarchies |
+
+## `src/core/`
+
+Pure: no clock, no disk, no network, no `async` (design §8).
+
+| Path | For |
+| --- | --- |
+| `src/core/stitch-pages.ts` | the pages of one walk stitched into one list, and the page and walk bounds |
+
 ## `public/`
 
 What Pages serves. Everything in it but the bundle is committed.
@@ -80,6 +96,8 @@ What Pages serves. Everything in it but the bundle is committed.
 | Path | For |
 | --- | --- |
 | `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
+| `test/libs/` | the tests of `libs/`, one file per module |
+| `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
 
 ## The reference tree
 

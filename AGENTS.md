@@ -68,8 +68,9 @@ The old tree stays on this branch as a **reference** until the new one replaces 
 `package.json` tasks that run them.
 
 - **It is bound by `main:AGENTS.md`, not by this file.** A `§N` cited in it is read against `main:AGENTS.md`.
-- **It is never edited; it is deleted.** Each file goes in the commit of the design §11 step that replaces it, and
-  none is left after step 9. Editing one for any other reason is `[ASK]`.
+- **It is never edited; it is deleted.** A file goes once its replacement has landed **and** no other file of the
+  reference tree imports it. So `src/lib/` stays until the last of its importers goes, and none is left after step 9.
+  Editing one for any other reason is `[ASK]`.
 - **What it computes is the expectation** (**W8**). The new code is tested against it side by side, in the gate.
 - Its tests and guards run in the gate until it is gone. A red one is a finding about the change that turned it
   red, never a reason to edit the reference.
@@ -597,6 +598,8 @@ finding its subject, and only the second catches one that finds too much.
 | `deploy.yml`: the gate before every publish | **W1** on `main` |
 
 **The reference tree's guards** hold `main:AGENTS.md` over the reference tree and are not this file's:
-`test/tools/source-layout.test.ts`, `test/tools/type-agreement.test.ts` and `test/language.test.ts`. Their globs
-reach `src/**` and `test/**`, so a new file under either meets the old rules too until they are narrowed, and
-narrowing them is `[ASK]`.
+`test/tools/source-layout.test.ts` and `test/tools/type-agreement.test.ts`. `source-layout` reaches `src/**` and
+`test/**`, so a new file there meets the old rules too. The maintainer agreed on 2026-12-13 to narrow it to the
+reference tree, in the commit whose new file it first flags. `test/language.test.ts` holds the same boundary as
+**L1**–**L2** and reaches `src/**/*.ts`, `web/*.ts` and `test/*.ts`: that takes in `src/core/`, but not `libs/` or the
+new test directories.
