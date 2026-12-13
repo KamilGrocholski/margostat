@@ -8,6 +8,9 @@
 
 import { assert } from "@/libs/assert.ts";
 
+/** JavaScript's time value counts no leap seconds, so every UTC day is exactly this long. */
+export const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
+
 // `YYYY-MM-DD`, the head of every time `toISOString` writes between the years 0 and 9999.
 const ISO_DAY_LENGTH = 10;
 

@@ -7,11 +7,9 @@
  */
 
 import { assert, assertDefined } from "@/libs/assert.ts";
-import { parseTimestamp } from "@/libs/timestamp.ts";
+import { MILLISECONDS_PER_DAY, parseTimestamp } from "@/libs/timestamp.ts";
 import { BASE_KIND, type Base } from "@/src/core/view-state.ts";
 import { SNAPSHOTS_MAXIMUM } from "@/src/core/encode-snapshot-files.ts";
-
-const MILLISECONDS_PER_DAY = 24 * 60 * 60 * 1000;
 
 // "Sprzed ok. 30 dni": the snapshot whose day lies nearest this many days back.
 const MONTH_DAYS = 30;

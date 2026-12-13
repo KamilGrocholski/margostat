@@ -89,6 +89,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3, and their file names read back (**D7**) |
 | `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, and the sums over the common day |
 | `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
+| `src/core/fold-history.ts` | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |

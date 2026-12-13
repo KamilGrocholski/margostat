@@ -5,6 +5,7 @@
  */
 
 import { assert, assertDefined } from "@/libs/assert.ts";
+import { MILLISECONDS_PER_DAY } from "@/libs/timestamp.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
 
 export type Comparison = {
@@ -26,7 +27,7 @@ export type ProfessionShare = {
   readonly sharePoints: number | null;
 };
 
-const MILLISECONDS_PER_WEEK = 7 * 24 * 60 * 60 * 1000;
+const MILLISECONDS_PER_WEEK = 7 * MILLISECONDS_PER_DAY;
 
 export function foldComparison(
   counts: readonly number[],

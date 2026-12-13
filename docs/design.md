@@ -483,7 +483,15 @@ tallyLevelRows(world: WorldLevels, range: LevelRange | null, classCount: number,
 foldComparison(counts: readonly number[], startedAt: readonly number[], atIndex: number, baseIndex: number): Comparison
 foldProfessionShares(counts: readonly number[], baseCounts: readonly number[] | null): readonly ProfessionShare[]
 foldAllWorlds(worlds: readonly WorldSeries[], at: string, base: Base): AllWorldsReading
-isMatch(filters: FilterFile, index: number, filter: Filter): boolean          // the filtered path; never-online before the threshold
+isUnfiltered(filter: Filter): boolean                                          // the default path
+foldTrendHistory(trend: WorldTrend): HistoryTrend
+foldLevelsHistory(world: WorldLevels, filter: Filter): HistoryTrend            // a preset of dni
+foldFilteredHistory(files: readonly (FilterFile | null)[], filter: Filter): HistoryTrend   // dni between the presets
+isMatch(file: FilterFile, index: number, filter: Filter): boolean              // never-online before the threshold
+pickUsableThresholds(days: number | null): readonly Threshold[]
+pickThreshold(threshold: Threshold, days: number | null): Threshold | null
+foldChangeRows(total: readonly number[], startedAt: readonly number[]): readonly ChangeRow[]
+foldHistorySummary(total: readonly number[], startedAt: readonly number[]): HistorySummary | null
 ```
 
 The level and day logic in `design/2026-12-13-redesign/gen/picker.py` and each board's `renderVals` are the
@@ -509,6 +517,20 @@ Where core departs from the mockups, by decision:
   newer one when most worlds' walks of the newest round are missing.
 - **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
   **U10**). Shares of the kept ones alone would sum to 100%.
+
+Historia, held against `web/history.ts` and `web/filters.ts`:
+- **The default path is `trends.json` as it stands, for every world.**
+- **A preset is read out of the world file, and a `dni` between the presets out of the filter files.** Both agree
+  with the reference's filtered trend over aether, under 3 ranges × 3 profession sets × each `dni`, with every third
+  snapshot left unread for the second. The two spellings agree with each other wherever both can answer (**C14**).
+- **`isMatch` agrees with the reference's row by row**, honor aside: the bar has none.
+
+Where it departs from `web/`:
+- **The summary's percentage from a first point of nobody is `null`.** The reference wrote 0, a measurement nobody
+  took (**U6**).
+- **The professions are counted all six apart on every path**, as the world file holds them. The reference counted
+  only the kept ones.
+- **No share mode.** `udzial` is retired (§3.3), so no population travels beside the counts.
 
 ## 9. Foundation: `libs/`
 
