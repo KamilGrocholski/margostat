@@ -1,0 +1,88 @@
+# Structure
+
+The tree, one row per file, and one per directory for `public/worlds/`, `test/fixtures/`, `design/` and the reference
+tree. What a file is for is its own docblock's to say (`AGENTS.md` **C4**). A row here is the way to it, and a file
+joins this map in the commit that creates it. The rules are `AGENTS.md`'s. This map stands apart from them because a
+session reads the rules every time, and the map only when a file comes or goes.
+
+A hand-kept tree went stale once already: `main:AGENTS.md` §8 was removed for it on 2026-08-28
+(`docs/2026-08-28-simplification.md`). This one gets its guard in step 1 of design §11, when there is a new tree to
+hold.
+
+## The root
+
+| Path | For |
+| --- | --- |
+| `.github/FUNDING.yml` | the Sponsor button GitHub shows: the author's Buy Me a Coffee |
+| `.github/workflows/ci.yml` | the gate on a pull request |
+| `.github/workflows/deploy.yml` | the gate, then the publish of `public/` to Pages, on a push to `main` |
+| `.gitignore` | what git never carries: the built bundle, logs, installs |
+| `AGENTS.md` | the rules every change binds to, and the register of the guards that hold them |
+| `CLAUDE.md` | points Claude Code at `AGENTS.md` |
+| `CONTEXT.md` | the canonical terms, what each field of the data means, and the spellings each term forbids |
+| `DESIGN.md` | the page's look: its tokens and the rules they satisfy |
+| `LICENSE` | the MIT licence, covering the code only |
+| `NOTICE.md` | what in this repository and on its page is somebody else's, and on what basis |
+| `PRODUCT.md` | what MargoStat is for, and what it never does |
+| `README.md` | the manual, for a human |
+| `bun.lockb` | the lock of the packages `package.json` names |
+| `package.json` | the tasks (`check` is the gate), the one runtime dependency and the development ones |
+| `tsconfig.json` | the compiler's settings, its strict flags (**C16**) and the `@/` root (**C5**) |
+
+## `docs/`
+
+| Path | For |
+| --- | --- |
+| `docs/README.md` | the index of the dated notes below, with what each one found |
+| `docs/design.md` | the rewrite's architecture: layers, ports, types, process, failure map, formats, bounds, build order |
+| `docs/structure.md` | this map |
+| `docs/2026-08-01-audit.md` | audit 1: whether the data is real, what was broken, deleted, missing |
+| `docs/2026-08-01-audit-2.md` | audit 2: what held after the fixes, the debt ahead, the charId seam |
+| `docs/2026-08-01-size-budget.md` | how many rounds fit under the Pages limit, and what to do when they run out |
+| `docs/2026-08-04-audit-3.md` | audit 3: the bugs the tests did not catch, and a DOM stub gentler than a browser |
+| `docs/2026-08-04-spec-filter-bar.md` | the spec for the pinned filter bar |
+| `docs/2026-08-04-spec-trends.md` | the spec for one world's history, `trends.json`, and the traps in "last online" |
+| `docs/2026-08-04-spec-world-view.md` | the spec for one view per world, filtering the whole history on the client |
+| `docs/2026-08-05-audit-ui-ux.md` | audit 4, the interface: border contrast, chips clipped to 0 px, lost focus |
+| `docs/2026-08-26-spec-history-budget.md` | a filtered history's ceiling in bytes, superseded but for the time axis |
+| `docs/2026-08-27-page-boundary-overlap.md` | why a walk fetched rows twice and missed others, and why `charId` can tell |
+| `docs/2026-08-27-spec-rewrite.md` | the August rewrite: rules with scopes, the value readers, two error hierarchies |
+| `docs/2026-08-28-history-without-a-budget.md` | the transfer ceiling removed, and the price put in the status line |
+| `docs/2026-08-28-simplification.md` | four cuts: the rulebook, the build step, `happy-dom`, the view split |
+| `docs/2026-09-16-activity-default.md` | why "Ostatnio online" opens at 30 days, and what a first visit then costs |
+| `docs/2026-09-16-redesign-rail.md` | the world view redrawn around a permanent rail |
+| `docs/2026-12-13-plan-links-and-rewrite.md` | the plan from the author's links to this rewrite, and the calls the mockups left |
+
+## `design/`
+
+| Path | For |
+| --- | --- |
+| `design/2026-12-13-redesign/` | the mockups of 2026-12-13, the boards this rewrite draws; its `README.md` says what each one settled |
+| `design/2026-12-13-redesign/gen/` | the level picker's generator, pasted into each board; the reference for its behaviour |
+| `design/2026-12-13-redesign/local-preview/` | the shell the boards were shown in, outside the canvas |
+
+## `public/`
+
+What Pages serves. Everything in it but the bundle is committed.
+
+| Path | For |
+| --- | --- |
+| `public/.nojekyll` | tells Pages to serve the directory as it is |
+| `public/manifest.json` | the manifest: every world's snapshots and when each began (`CONTEXT.md`) |
+| `public/trends.json` | the aggregate: every world's history, one row per snapshot |
+| `public/vendor/chart.umd.min.js` | Chart.js, vendored (`NOTICE.md`) |
+| `public/vendor/LICENSE.chartjs` | Chart.js's licence |
+| `public/vendor/bmc-button.png` | Buy Me a Coffee's button, vendored (`NOTICE.md`) |
+| `public/worlds/` | the snapshots, one directory per world: evidence, never edited (**D1**) |
+
+## `test/`
+
+| Path | For |
+| --- | --- |
+| `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
+
+## The reference tree
+
+| Path | For |
+| --- | --- |
+| `src/*.ts`, `src/lib/`, `web/`, `test/*.ts`, `test/tools/`, `public/index.html`, `public/trends.html`, `public/404.html` | `main`'s code, the expectation the new code is tested against; deleted step by step, never edited (`AGENTS.md`, _The reference tree_) |

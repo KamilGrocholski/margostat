@@ -1,0 +1,158 @@
+# Design system: a quiet page of counts
+
+## What this document is
+
+**A specification, not a description.** The tokens below are what the rewritten page's stylesheet will hold, and the
+rules are what the page has to satisfy. Nothing here is evidence that anything is drawn: a rule the page does not meet
+is a finding in one of the two. A guard will hold the stylesheet's `:root` to this document from the commit that
+writes it (design §11, step 8).
+
+The look comes from the mockups in `design/2026-12-13-redesign/`, which wear MargoMeter's sheet
+(`margometer@f23bc5a2`; `NOTICE.md`). The live page on `main` keeps its own look and `main:AGENTS.md` §9.7 until this
+branch replaces it.
+
+## North star
+
+The page is **an instrument for reading a population**: dark, dense, still. A player comes to answer one question —
+is this world alive, is this profession rare, how many are at my level — and the answer should be legible at a glance
+without anything being loud.
+
+The visual system has one job ordinary design systems do not: **it has to show doubt**. A count from a walk that may
+be short has to look different from one that is not, without the page shouting, and without colour being the only
+thing that says so.
+
+## Named rules
+
+- **The Token Rule.** A raw hex, pixel size or radius in a CSS rule is a bug, and so is a raw hex in TypeScript, which
+  is the same bug one file to the left. In `main`, 24 colour literals in `web/app.ts` were exact copies of the 13
+  tokens in `:root`, so changing `--muted` repainted the page and left every chart, tooltip and legend on the old grey,
+  with nothing to say so (`main:AGENTS.md` §9.7). Two ways down from `:root`, neither a second copy:
+  - markup this repository writes keeps `var(--token)` in its `style`;
+  - Chart.js, which takes a concrete colour, is handed the tokens read once from the document.
+
+  A token that does not resolve is a defect, and the chart it was for is undrawn (`AGENTS.md` **U2**). It never
+  falls back to a colour of its own. One exemption: `<meta name="theme-color">` cannot hold a `var()`, so a test holds
+  it equal to `--surface`.
+- **The Colour Never Alone Rule.** Colour never carries meaning by itself. It always comes with a label, a sign, a
+  number or a shape: a rise is `+` as well as green.
+- **The Zero Is Not Unknown Rule.** Zero happened and measured nothing; unknown could not be read. They never share a
+  glyph, a colour or a column (`AGENTS.md` **U6**).
+- **The Suspect Is Adjacent Rule.** A mark sits next to the figure it concerns, never in a banner over the page. A
+  `suspect` snapshot marks its own point (**U5**).
+- **The Quiet Page Rule.** Nothing animates, flashes or pulses, and **nothing interrupts**: no `alert`, `confirm`,
+  `prompt`, modal or stolen focus (**U3**).
+- **The Section Is Its Own Size Rule.** A failure replaces its own board in place. It never blanks the page and never
+  resizes what still drew (**U4**).
+- **The Reachable Is Visible Rule.** Nothing a keyboard can reach is clipped. In `main`, `overflow: hidden` left the
+  filter chips a measured 0 px between 721 and 1100 px wide, so three chips and their close buttons were invisible.
+  They scroll instead (`docs/2026-08-05-audit-ui-ux.md`).
+
+## Colour
+
+Dark only, as the mockups are. Whether the light theme `main` carries comes over is open (_Open_, below).
+
+### Surfaces
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--surface` | `#0f161d` | The page body. |
+| `--surface-raised` | `#171e25` | A card, the sticky bar, anything standing above the body. |
+| `--track` | `#1b232a` | The unfilled part of a bar, the histogram's ground. |
+| `--border` | `#232b33` | Cards and dividers. Never a shadow where a border will do. |
+| `--border-control` | `#646e78` | The edge of anything a hand or a keyboard operates. |
+
+**Two border tokens, and the split is load-bearing.** Cards take the quiet `--border` (1.17:1) and stand apart by
+surface, which is what MargoMeter's whole look rests on. Controls take `--border-control`, which clears 3:1 on every
+surface, 3.06:1 on `--track` at worst (measured 2026-12-13, `design/2026-12-13-redesign/README.md`). WCAG 2.2 SC 1.4.11
+asks 3:1 of a component's boundary, not of a container's. Decided by the maintainer on 2026-12-13 (`docs/design.md`
+§13, call 7), against `main:AGENTS.md` §9.7, which asked 3:1 of cards too. The split itself is older: one shared value
+measured 1.48:1 in `main`, and a form field could not be told from the card behind it.
+
+### Text
+
+| Token | Value | Use |
+| --- | --- | --- |
+| `--text` | `#e3e7ea` | Figures and names. |
+| `--text-quiet` | `#979fa8` | Labels, units, denominators: everything the eye skips. |
+
+### Signals
+
+| Token | Value | Means |
+| --- | --- | --- |
+| `--rise` | `#00d083` | A count or a share that went up against the comparison. Always with its `+`. |
+| `--fall` | `#ff8685` | One that went down. Always with its `−`. |
+| `--suspect` | `#ed9c00` | A figure from material that may be short, and "inny okres". |
+| `--accent` | `#6bb5ff` | The focus ring, a tooltip's heading, a link, the selection on the histogram. |
+
+`--rise` and `--fall` are not good and bad. A world shrinking is a fact about the world, and the page takes no view on
+whether a reader should be pleased about it.
+
+### The professions
+
+Six hues, one per profession and spent on nothing else. Each is assigned by the ranking's own letter (`CONTEXT.md`,
+**Profession**), so a profession is the same colour here and in MargoMeter:
+
+| Token | Value | Profession |
+| --- | --- | --- |
+| `--profession-w` | `#c2502b` | 1 Wojownik |
+| `--profession-m` | `#157cd0` | 2 Mag |
+| `--profession-p` | `#bb4a7f` | 3 Paladyn |
+| `--profession-t` | `#9d6f00` | 4 Tropiciel |
+| `--profession-b` | `#008e71` | 5 Tancerz ostrzy |
+| `--profession-h` | `#3f8e2b` | 6 Łowca |
+
+Each clears 3.3:1 as a line on every surface. None reaches 4.5:1 as 11 px text: `h` is 4.1:1 on a card (measured
+2026-12-13, the redesign README). So **a legend is plain `--text` beside a swatch**, never text in the hue.
+
+**Contrast is checked by a test, not by eye.** A figure quoted here is the measurement it was taken from, and the
+guard of step 8 measures it again over the stylesheet.
+
+## Typography
+
+The system font stack at 13 px, as MargoMeter. The boards also spell 11, 12, 16 and 26 px. Each becomes a token with
+its first use in `src/ui/`, named for its role, and not before (`AGENTS.md` **C7**).
+
+Figures use tabular numerals, so a column of counts lines up digit by digit.
+
+## Shape
+
+- A card's radius is 8 px, and anything inside one is 3 px.
+- No shadows. A surface stands apart by its colour and its border.
+
+## Components
+
+**The sticky bar** (design §3.2) holds every control that decides what is counted, in one copy. On a phone it stops
+being sticky, because a bar that covers half of a 390 px screen hides what it controls.
+
+**The level picker.**
+- It holds the from and to fields, a single level, the named ranges, and a square-root histogram of counted players
+  per level.
+- The fields are `type="text" inputmode="numeric"`, not `type="number"`. A number field changes on the mouse wheel,
+  has no caret API, and its spinner is a 15 px target. ↑ and ↓ step by 1, and with Shift by 10.
+- Dragging across the histogram selects a range, and a click selects one level.
+- A drag paints only the selection, the fields and the title. The board is recomputed after a 150 ms rest and on
+  release (**U15**). Typing applies after 350 ms, and only once the value already makes a range.
+- Past 120 bars the gap between bars goes. In the mockups, 395 bars with a 1 px gap each scrolled a 390 px screen
+  sideways by 42 px.
+- A named range that reaches past a board's top level is cut to it, and its label says so:
+  "Krwawej Pychy · 300–395 (mapa 300–500)".
+
+**Tooltips**, like the live page's. A heading in `--accent`. One row per series, with its swatch and its numbers. A
+total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the
+document, so hovering redraws nothing. It keeps 8 px from every edge and stays below the sticky bar.
+
+**Native controls stay native**, styled: `color-scheme: dark`, and a 2 px focus ring in `--accent`.
+
+**The author's links** sit in the top bar on the right, and in the footer on a phone. The Buy Me a Coffee image is
+the vendored copy (`NOTICE.md`).
+
+## Layout
+
+- At 390 px no board scrolls sideways.
+
+## Open
+
+- **The light theme.** `main` has one, chosen by `prefers-color-scheme`, with `theme-color` held to it. The mockups
+  draw dark only, and MargoMeter has none. Whether it comes over is the maintainer's call, to be made before step 8.
+- **Colours the mockups spell without a role**: `#3a444e`, `#3a424e`, `#a6d0ff`. None is a token until a board needs
+  one and says what for.
