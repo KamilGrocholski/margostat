@@ -85,7 +85,8 @@ One page, `index.html`. Two tabs: **Wszystkie światy** and **Świat**. "Świat"
   - an index chart of every world over time;
   - the professions across the worlds that share the most common day.
 - **Świat → Profesje:** each profession among the counted players: count, change, share and the change of share, plus
-  new characters since the comparison.
+  new characters since the previous snapshot, dated by it, whatever the comparison: the board's `renderVals` draws them
+  so, and `levels/<w>.json` holds exactly that (§4.2).
 - **Świat → Poziomy:** every level from 1 to the data's top, the range level by level against the comparison, and
   the named ranges in one table.
 - **Świat → Historia:** today's population chart, activity chart and change table, drawn as today on the two paths of
@@ -270,11 +271,10 @@ files).
 - **What the rebuild writes**, measured 2026-12-13 over `e2ee79e`: `levels.json` 462 KB gzip; the world files 32
   (brutal) to 90 (gordion) KB gzip. Raw they come to 2.0 + 14.9 MB, more than the "about 10 MB" above, which was
   measured over sparse spellings: the dense series write their zeros, and gzip takes them back.
-- **Open for step 7: new characters against a comparison other than the previous snapshot.** Profesje shows new
-  characters "since the comparison" (§3.3), and `wobec` reaches a month back or the first snapshot. The file holds
-  pairs of consecutive snapshots. Summing them over a span counts a character created and deleted inside it, and a
-  character missed by any walk inside it, so the sum is larger than "new since then", and any pair without `charId`
-  in the span makes it `null`. Step 7 decides between the sum, written "około", and a column of first appearances.
+- **New characters are since the previous snapshot, never since the comparison.** Read at step 7 from the Profesje
+  board's `renderVals`, the reference for behaviour (§8): it titles them "Nowe postacie od <the previous snapshot's
+  day>" whatever `wobec` says. A sum over a longer span was weighed and not taken: it counts a character created and
+  deleted inside the span, and one any walk inside it missed, so it is larger than "new since then".
 
 ## 5. The page's process
 
@@ -440,6 +440,12 @@ foldWorldTrend(snapshots: readonly SnapshotReading[], bytes: number): WorldTrend
 foldWorldLevels(snapshots: readonly LevelSnapshot[]): WorldLevels            // I and new characters, one world
 foldLevelClasses(world: WorldLevels): WorldLevelClasses                       // H and J, summed out of I
 verifyLevelsAgainstTrend(levels: WorldLevelClasses, trend: WorldTrend): void  // the §4.2 guard, asserted
+
+// What the page reads (§5.1): each whole or `null`, which the runtime reports as the file's `Shape` failure
+parseManifest(text: string): Manifest | null
+parseTrends(text: string): Trends | null
+parseLevels(text: string): Levels | null
+parseWorldLevels(text: string): WorldLevelsFile | null
 
 // The page
 parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly string[] }

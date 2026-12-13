@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { parseTimestamp } from "@/libs/timestamp.ts";
+import { encodeIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
 import { getMillisecondsFromIsoText } from "@/src/lib/timestamp.ts";
 
 const TEXTS = [
@@ -28,5 +28,16 @@ describe("parseTimestamp", () => {
 
   test.each(TEXTS)("%p answers what the reference reader answers", (text) => {
     expect(parseTimestamp(text)).toBe(getMillisecondsFromIsoText(text));
+  });
+});
+
+describe("encodeIsoDay: a snapshot's day is its startedAt's in UTC", () => {
+  test.each([
+    ["2026-05-27T22:01:05.732Z", "2026-05-27"],
+    ["2026-05-27T23:59:59.999Z", "2026-05-27"],
+    ["2026-05-28T00:00:00.000Z", "2026-05-28"],
+    ["2026-12-13T08:29:29.885Z", "2026-12-13"],
+  ])("%s is %s", (time, day) => {
+    expect(encodeIsoDay(parseTimestamp(time)!)).toBe(day);
   });
 });

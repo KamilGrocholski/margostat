@@ -37,6 +37,9 @@ export type SnapshotFileKind = (typeof SNAPSHOT_FILE_KIND)[keyof typeof SNAPSHOT
 
 export const SNAPSHOT_FILE_SUFFIX = { filter: ".f.json", names: ".n.json" } as const;
 
+// The most snapshots one world has on record is 23 (design §9.3, measured 2026-12-13).
+export const SNAPSHOTS_MAXIMUM = 1000;
+
 // A snapshot's id as every walk on record wrote it, `2026-12-13T08-29-29`. It stands in a file name.
 const SNAPSHOT_ID_TEXT = /^\d{4}-\d{2}-\d{2}T\d{2}-\d{2}-\d{2}$/;
 

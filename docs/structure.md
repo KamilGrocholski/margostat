@@ -89,11 +89,15 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
+| `src/core/parse-count-series.ts` | the aggregates' columns: series of counts, one per snapshot, nested by a closed set |
 | `src/core/parse-filter-file.ts` | a published filter file read whole, or not at all, and the failure that stops the rebuild |
+| `src/core/parse-level-files.ts` | `levels.json` and `levels/<world>.json` read by the page, and the game's level cap |
+| `src/core/parse-manifest.ts` | `manifest.json` read by the page, its paths only in the form the rebuild writes |
 | `src/core/parse-names-file.ts` | a published names file read for its count and its `charId`, and never its names |
 | `src/core/parse-retry-after.ts` | the ranking's `Retry-After`, seconds or an HTTP-date, in milliseconds |
 | `src/core/parse-scrape-command.ts` | the scraper's command line, and every spelling it accepts |
 | `src/core/parse-snapshot-count.ts` | the count a published filter file says it holds, for the population guard |
+| `src/core/parse-trends.ts` | `trends.json` read by the page: every column as long as its world's snapshots |
 | `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
 | `src/core/stitch-pages.ts` | the pages of one walk stitched into one list |
 | `src/core/tracked-worlds.ts` | the worlds a round walks when none is named, and the bound on them |

@@ -4,7 +4,8 @@ import { tmpdir } from "node:os";
 import path from "node:path";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { DirectoryOverBound, StoreFailed } from "@/src/ports/file-system.ts";
-import { initDiskSnapshotStore, SNAPSHOTS_MAXIMUM, SnapshotUnreadable } from "@/src/ports/snapshot-store.ts";
+import { SNAPSHOTS_MAXIMUM } from "@/src/core/encode-snapshot-files.ts";
+import { initDiskSnapshotStore, SnapshotUnreadable } from "@/src/ports/snapshot-store.ts";
 import { getLatestSnapshotCount } from "@/src/snapshot.ts";
 
 const root = await mkdtemp(path.join(tmpdir(), "margostat-store-"));

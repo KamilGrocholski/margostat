@@ -8,7 +8,7 @@ import { mkdir, readdir } from "node:fs/promises";
 import path from "node:path";
 import { assert } from "@/libs/assert.ts";
 import { Caught } from "@/libs/errors.ts";
-import { isSnapshotId, SNAPSHOT_FILE_SUFFIX, type SnapshotFileTexts } from "@/src/core/encode-snapshot-files.ts";
+import { isSnapshotId, SNAPSHOT_FILE_SUFFIX, SNAPSHOTS_MAXIMUM, type SnapshotFileTexts } from "@/src/core/encode-snapshot-files.ts";
 import { MargoStatToolError, TOOL_FAILURE_CODE } from "@/src/core/margostat-tool-error.ts";
 import { parseSnapshotCount } from "@/src/core/parse-snapshot-count.ts";
 import { isWorldName } from "@/src/core/world-name.ts";
@@ -29,9 +29,6 @@ export class SnapshotUnreadable extends MargoStatToolError {
     super(TOOL_FAILURE_CODE.snapshotUnreadable, `the latest snapshot holds no readable count: ${filePath}`, {});
   }
 }
-
-// The most snapshots one world has on record is 23 (design §9.3, measured 2026-12-13).
-export const SNAPSHOTS_MAXIMUM = 1000;
 
 // A snapshot is a pair of files, and nothing else belongs beside them.
 export const FILES_PER_WORLD_MAXIMUM = SNAPSHOTS_MAXIMUM * 2;
