@@ -69,8 +69,9 @@ The bottom layer: it knows nothing of the ranking, the scraper or the document (
 | --- | --- |
 | `libs/assert.ts` | `assert` and `assertDefined`, and `AssertionFailure` outside both error hierarchies |
 | `libs/errors.ts` | `Caught` and `attempt`, the one broad catch (**E4**) |
-| `libs/json-text.ts` | JSON written as text, and what `JSON.stringify` invents (**C12**) |
+| `libs/json-text.ts` | JSON read and written, and what `JSON.parse` and `JSON.stringify` invent (**C12**) |
 | `libs/number-text.ts` | numbers read out of text and written back, and what `Number()` invents (**C12**) |
+| `libs/timestamp.ts` | times read out of text, and the `NaN` `Date.parse` answers (**C12**) |
 | `libs/vocabulary.ts` | the closed sets the data is counted in: the professions |
 
 ## `src/core/`
@@ -82,8 +83,22 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/check-population.ts` | the population guard: a drop past the threshold, and the sentence the page shows (**R8**) |
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text, schema 3 (**D7**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
+| `src/core/parse-retry-after.ts` | the ranking's `Retry-After`, seconds or an HTTP-date, in milliseconds |
+| `src/core/parse-snapshot-count.ts` | the count a published filter file says it holds, for the population guard |
 | `src/core/parse-ladder-page.ts` | one page of the ranking read into rows and rejected rows, and the page and walk bounds |
 | `src/core/stitch-pages.ts` | the pages of one walk stitched into one list |
+| `src/core/world-name.ts` | what a world's name may be, before it reaches an address or a path |
+
+## `src/ports/`
+
+What this program does not control, behind an interface (design §7). Asynchronous, and the only place `settle` is.
+
+| Path | For |
+| --- | --- |
+| `src/ports/clock.ts` | now, as a port, so a test can fix it |
+| `src/ports/ladder.ts` | the ranking: one request for one page, and what can fail about it |
+| `src/ports/settle.ts` | the asynchronous twin of `attempt`, the other broad catch (**E4**) |
+| `src/ports/snapshot-store.ts` | `public/worlds/` on disk: the latest count, and a pair written atomically (**D4**) |
 
 ## `public/`
 
@@ -106,6 +121,7 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
 | `test/libs/` | the tests of `libs/`, one file per module |
 | `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
+| `test/ports/` | the tests of `src/ports/`, against a local server and a temp directory, and read-only over `public/worlds/` |
 
 ## The reference tree
 

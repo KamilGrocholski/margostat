@@ -41,6 +41,21 @@ export function parseInteger(text: string): number | null {
   return integer;
 }
 
+/**
+ * An integer that arrived as a value rather than as text, from JSON. A number is taken only if it
+ * is held exactly; anything else, a string of digits included, is `null`. `Number(undefined)` is
+ * `NaN`, and `NaN` reaches a written file as `null`, a gap nobody notices.
+ */
+export function parseIntegerValue(value: unknown): number | null {
+  if (typeof value !== "number") {
+    return null;
+  }
+  if (!Number.isSafeInteger(value)) {
+    return null;
+  }
+  return value;
+}
+
 export function formatInteger(integer: number): string {
   assert(Number.isSafeInteger(integer), "an integer written is one held exactly");
   return String(integer);

@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { parseInteger } from "@/libs/number-text.ts";
+import { AssertionFailure } from "@/libs/assert.ts";
+import { formatDecimal, formatInteger, parseInteger, parseIntegerValue } from "@/libs/number-text.ts";
 import { getIntegerFromText } from "@/src/lib/number.ts";
 
 const READ = [
@@ -27,5 +28,40 @@ describe("parseInteger", () => {
     for (const text of [...READ.map(([read]) => read), ...REFUSED]) {
       expect(`${text} → ${parseInteger(text)}`).toBe(`${text} → ${getIntegerFromText(text)}`);
     }
+  });
+});
+
+describe("parseIntegerValue", () => {
+  test.each([
+    [0, 0],
+    [1, 1],
+    [-35, -35],
+  ] as const)("%p → %p", (value, expected) => {
+    expect(parseIntegerValue(value)).toBe(expected);
+  });
+
+  // A string of digits is text, not a value: JSON this program wrote carries numbers.
+  test.each([["5"], [1.5], [Number.NaN], [Infinity], [null], [undefined], [{}], [9007199254740992]])(
+    "%p is null",
+    (value) => {
+      expect(parseIntegerValue(value)).toBeNull();
+    },
+  );
+});
+
+describe("the writers assert (E8)", () => {
+  test("an integer and a decimal are written as the platform writes them", () => {
+    expect(formatInteger(-35)).toBe("-35");
+    expect(formatInteger(0)).toBe("0");
+    expect(formatDecimal(5.01, 1)).toBe("5.0");
+    expect(formatDecimal(100, 1)).toBe("100.0");
+  });
+
+  test("a number that is not one, or not whole, is a broken invariant", () => {
+    expect(() => formatInteger(1.5)).toThrow(AssertionFailure);
+    expect(() => formatInteger(Number.NaN)).toThrow(AssertionFailure);
+    expect(() => formatDecimal(Number.NaN, 1)).toThrow(AssertionFailure);
+    expect(() => formatDecimal(1, -1)).toThrow(AssertionFailure);
+    expect(() => formatDecimal(1e21, 1)).toThrow(AssertionFailure);
   });
 });

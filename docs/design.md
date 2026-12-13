@@ -273,7 +273,7 @@ Each caught failure leaves one branded console entry, once, never once per rende
 
 ```
 for page in 1 … totalPages (≤ PAGES_MAXIMUM):
-    text   = ladder.readPage(world, page)            // port: pause, request, Retry-After; one page retried, never the world
+    text   = ladder.readPage(world, page)            // port: one request; the walk pauses, and retries one page, never the world
     table  = parseLadderPage(text)                    // core: rows, rejected rows with reasons, totalPages
     check  table.rejected ≤ 1% of the page            // above it: the markup changed, the world fails
     pages.push(table.rows)
@@ -307,22 +307,22 @@ one, and the simulated one is what earns it the interface.
 ```ts
 /** The ranking. The only thing that reaches Margonem. */
 export interface LadderPort {
-  /** Waits the interval (a server's Retry-After may lengthen it, never shorten it), then fetches one page. */
-  readPage(world: WorldName, page: number): Promise<string | LadderFailure>;
+  /** Exactly one request for one page: no pause and no retry, which are the walk's (§6.2). */
+  readPage(world: string, page: number): Promise<string | LadderFailure>;
 }
 export type LadderFailure =
-  | { kind: "Http"; status: number; retryAfterMilliseconds: number | null }
-  | { kind: "Network"; cause: Caught }
-  | { kind: "RedirectLostPage"; url: string };
+  | LadderRefused            // an answer that is not a page: status, and Retry-After in milliseconds or null
+  | LadderUnreachable        // no answer: a refused connection, a timeout, a body cut off; the cause is a Caught
+  | LadderRedirectLostPage;  // a redirect that dropped ?page=, which would fetch page 1 over and over
 
-/** `public/` on disk, for the scraper and the rebuild. */
+/** `public/worlds/` on disk, for the walk. The rebuild's reads arrive with the rebuild (§11 step 5). */
 export interface SnapshotStore {
-  listSnapshotIds(world: WorldName): Promise<readonly string[] | StoreFailure>;
-  readFilterFile(world: WorldName, id: string): Promise<FilterFile | StoreFailure>;
-  readNamesFile(world: WorldName, id: string): Promise<NamesFile | StoreFailure>;
-  /** Atomic: a temp file and a rename (`AGENTS.md` D4). */
-  writeText(relativePath: string, text: string): Promise<void | StoreFailure>;
+  /** `null`: the world has no snapshot yet. A file that is there and unreadable is a failure, never `null`. */
+  readLatestCount(world: string): Promise<number | null | StoreFailure>;
+  /** Both files, each atomic: a temp file and a rename (`AGENTS.md` D4). */
+  writeSnapshot(world: string, id: string, texts: SnapshotFileTexts): Promise<null | StoreFailure>;
 }
+export type StoreFailure = StoreFailed | SnapshotUnreadable | SnapshotDirectoryOverBound;
 
 /** The published files, from the browser. Same origin only. */
 export interface PublishedFile {
@@ -333,12 +333,18 @@ export interface Clock { readNowMilliseconds(): number }
 export interface Console { writeLine(stream: "out" | "error", text: string): void }
 ```
 
-Every `…Failure` above is spelled here as a union for brevity. In code it is a branded `Error` subclass whose `code`
-is one of the union's `kind`s, returned and never thrown (T1).
+Every failure is a branded `Error` subclass with a `code`, returned and never thrown (T1). A rejected promise at a port
+becomes a `Caught` through `settle`, the asynchronous twin of `attempt` (`AGENTS.md` **E4**).
 
-The simulated ladder replays `test/fixtures/` and the pages captured for the simulator (§11). It injects 429 with and
-without `Retry-After`, `Retry-After: 0`, a page that shifted by k rows, and a markup change. The simulated store keeps
-its files in memory and can truncate a write, to test the Ctrl-C case of `AGENTS.md` **D4**.
+**The pause and the retry are the walk's, not the port's.** Decided 2026-12-13 by the maintainer. A port that waited
+and retried inside itself would hide every 429 from the walk, and the simulator could then inject faults only beneath
+it, as a fake `fetch`. Above the port the walk sees each failure, waits through a timer it is handed, and the
+backoff (`AGENTS.md` **R1**–**R3**) is a pure function in core.
+
+The simulated ladder replays `test/fixtures/` and pages built from it. It injects 429 with and without `Retry-After`,
+`Retry-After: 0`, a page that shifted by k rows, and a markup change. The simulated store keeps its files in memory
+and can truncate a write, to test the Ctrl-C case of `AGENTS.md` **D4**. Both arrive with the walk (§11 step 4),
+whose tests are their only consumer (`AGENTS.md` **C7**).
 
 ## 8. Core: pure functions
 
@@ -438,8 +444,9 @@ uses it (`AGENTS.md` **C7**).
    (`margometer@8bdab707`, "feat(libs,core)"). Copying the whole of `libs/` first would leave code with no consumer
    (`AGENTS.md` **C7**). `src/lib/` cannot move either, because the reference tree imports it until step 9. Decided
    2026-12-13 by the maintainer.
-3. `src/ports/` ladder and store, real and simulated. The simulator replays a world walk with injected faults.
-4. `src/runtime/walk.ts` and `tools/scrape.ts`. `scrape:check` is green against the live ranking, run once by hand.
+3. `src/ports/` ladder and store, the real ones, each tested against a server or a directory of its own.
+4. `src/runtime/walk.ts`, the simulated ladder and store it is tested over, and `tools/scrape.ts`. The simulator
+   replays a world walk with injected faults. `scrape:check` is green against the live ranking, run once by hand.
 5. Folding: `foldSnapshot`, `foldWorldTrend` and `tools/data-rebuild.ts`. They write `manifest.json` and
    `trends.json` byte for byte as today.
 6. The new aggregates (§4.2), once their shape is accepted. Then the guard that ties them to `trends.json`.

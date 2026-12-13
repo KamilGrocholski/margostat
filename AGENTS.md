@@ -183,9 +183,11 @@ The failure map is design §5.3 for the page and design §6 for the scraper.
   The brand goes in `name`, where a console shows it first. The original is its `cause` when wrapping. A bound in it
   is `maximum: number`, filled from the constant that owns the number. Observation: a bare `new Error(…)`, or
   `extends Error` outside the two base files and `libs/assert.ts`.
-- **E4. A broad catch stands in exactly one function**: `attempt` in `libs/errors.ts`, which answers what the call
-  returned or a `Caught` holding what was thrown. Each call to it sits at one of **E5**'s boundaries. Observation: a
-  `catch` anywhere else in `libs/`, `src/` or `tools/`. Paid for in `main`: `getLatestSnapshotCount` swallowed
+- **E4. A broad catch stands in exactly two functions**: `attempt` in `libs/errors.ts`, which answers what the call
+  returned or a `Caught` holding what was thrown, and its asynchronous twin `settle` in `src/ports/settle.ts`, which
+  answers the same of a promise. `settle` stands in `src/ports/` because `libs/` is synchronous (**S9**); decided
+  2026-12-13 by the maintainer. Each call to either sits at one of **E5**'s boundaries. Observation: a `catch`, or a
+  `.then` handed a rejection handler, anywhere else in `libs/`, `src/` or `tools/`. Paid for in `main`: `getLatestSnapshotCount` swallowed
   everything down to a typo of ours and answered `null`, which reads as "a world with no history".
 - **E5. The boundaries are enumerable, and a new one is `[ASK]`.** An unlisted broad catch cannot be told from a
   swallowed bug.
