@@ -1,27 +1,14 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
-import path from "node:path";
-import { encodeLevels, encodeWorldLevels, foldLevelClasses, foldWorldLevels, type WorldLevels } from "@/src/core/fold-levels.ts";
+import { encodeLevels, encodeWorldLevels, foldLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
 import { LEVEL_MAXIMUM, parseLevels, parseWorldLevels } from "@/src/core/parse-level-files.ts";
-import { parseFilterFile } from "@/src/core/parse-filter-file.ts";
-import { parseNamesFile } from "@/src/core/parse-names-file.ts";
+import { readPublishedWorld } from "@/test/core/published-world.ts";
 
 const BUILT_AT = "2026-12-13T12:00:00.000Z";
 const levelsByWorld = new Map<string, WorldLevels>();
 
 beforeAll(async () => {
   for (const world of ["brutal", "perkun"]) {
-    const directory = path.join("public/worlds", world);
-    const snapshots = [];
-    for (const fileName of readdirSync(directory).filter((name) => name.endsWith(".f.json"))) {
-      const id = fileName.slice(0, -".f.json".length);
-      snapshots.push({
-        id,
-        filters: parseFilterFile(await Bun.file(path.join(directory, fileName)).text())!,
-        charIds: parseNamesFile(await Bun.file(path.join(directory, `${id}.n.json`)).text())!.charIds,
-      });
-    }
-    levelsByWorld.set(world, foldWorldLevels(snapshots));
+    levelsByWorld.set(world, (await readPublishedWorld(world)).levels);
   }
 });
 

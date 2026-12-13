@@ -87,6 +87,8 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/check-rejected-rows.ts` | whether a page rejected so many rows that the markup changed (**R4**) |
 | `src/core/encode-manifest.ts` | `manifest.json`'s text: every world's snapshots, ordered by when each walk began |
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3, and their file names read back (**D7**) |
+| `src/core/fold-all-worlds.ts` | "Wszystkie światy": every world against its comparison, ranked, and the sums over the common day |
+| `src/core/fold-comparison.ts` | a count against its comparison, per week over the real time, and the professions' shares |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
@@ -101,7 +103,9 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/parse-scrape-command.ts` | the scraper's command line, and every spelling it accepts |
 | `src/core/parse-snapshot-count.ts` | the count a published filter file says it holds, for the population guard |
 | `src/core/parse-trends.ts` | `trends.json` read by the page: every column as long as its world's snapshots |
+| `src/core/pick-snapshot.ts` | the snapshot for a day, its comparison, and the day most worlds stand on |
 | `src/core/stitch-pages.ts` | the pages of one walk stitched into one list |
+| `src/core/tally-levels.ts` | the boards' counts summed out of the level files under a preset of "Ostatnio online" |
 | `src/core/tracked-worlds.ts` | the worlds a round walks when none is named, and the bound on them |
 | `src/core/view-state.ts` | what the page shows, as one record, and its defaults |
 | `src/core/world-name.ts` | what a world's name may be, before it reaches an address or a path |
@@ -163,6 +167,7 @@ What Pages serves. Everything in it but the bundle is committed.
 | `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
 | `test/libs/` | the tests of `libs/`, one file per module |
 | `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
+| `test/core/published-world.ts` | one world's published snapshots folded as the rebuild folds them, for the tests that need real level files |
 | `test/runtime/` | the tests of `src/runtime/`, a walk replayed over the simulated ladder and store |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
 | `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |

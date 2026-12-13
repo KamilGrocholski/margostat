@@ -167,8 +167,8 @@ Today's §9.6 carries over whole, with two severities:
 - **suspect:** a figure drawn from material that may be short is marked beside the figure;
 - **undrawn:** a board that could not be drawn is replaced in place by a short marker.
 
-A world whose snapshot on the chosen day is older than the most common day is marked "inny okres" and is left out of
-every sum. A count of new characters is written "około", because a character the previous walk missed reads as new
+A world whose snapshot on the chosen day stands on another day than the most common one is marked "inny okres" and
+is left out of every sum. A count of new characters is written "około", because a character the previous walk missed reads as new
 (`AGENTS.md` **R6**). There are none before 2026-08-16, because older snapshots carry no `charId`, and the page says so
 rather than showing 0.
 
@@ -240,7 +240,8 @@ For scale:
   filters. The filters were 4 level ranges × 3 profession sets × `dni` 0, 7, 30 and none, compared on `total`,
   `act` with `>30` and never folded, and `byProf`. 21 792 comparisons, 0 differences. The fold costs nothing: the
   activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`, never the inactive buckets apart. Honor is not in
-  the file; the bar of §3.3 has no honor filter, and an old link's `minHonor`/`maxHonor` is dropped, saying so. The script was not committed: the page core that will hold this as a test is step 7's.
+  the file; the bar of §3.3 has no honor filter, and an old link's `minHonor`/`maxHonor` is dropped, saying so. The script was not committed. Since step 7, `test/core/tally-levels.test.ts` holds the same comparison over
+every snapshot of aether, under 5 ranges × 3 profession sets × the 4 presets.
 - **A guard holds the two spellings together** (`AGENTS.md` **C14**). Summed over all levels, `levels.json` gives
   `trends.json`'s `act` and `total` number for number, over every snapshot.
 
@@ -473,14 +474,41 @@ parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewSta
 encodeAddress(state: ViewState): string                                       // every default left out
 applyIntent(state: ViewState, intent: Intent): ViewState
 pickSnapshot(days: readonly string[], at: string): number | null             // the last snapshot on or before the day
-pickBase(days: readonly string[], at: number, base: Base): number | null
-countPlayers(levels: LevelClasses, range: LevelRange, daysLimit: DaysLimit): number
+pickBase(days: readonly string[], atIndex: number, base: Base): number | null
+pickCommonDay(days: readonly string[]): string | null
+pickClassCount(days: number | null): number | null                           // null: a dni between the presets
+tallyLevelClasses(world: WorldLevelClasses, range: LevelRange | null, classCount: number): WorldCounts
+tallyWorldLevels(world: WorldLevels, range: LevelRange | null, classCount: number, professions: readonly ProfessionId[]): WorldLevelCounts
+tallyLevelRows(world: WorldLevels, range: LevelRange | null, classCount: number, snapshot: number): readonly LevelRow[]
+foldComparison(counts: readonly number[], startedAt: readonly number[], atIndex: number, baseIndex: number): Comparison
+foldProfessionShares(counts: readonly number[], baseCounts: readonly number[] | null): readonly ProfessionShare[]
+foldAllWorlds(worlds: readonly WorldSeries[], at: string, base: Base): AllWorldsReading
 isMatch(filters: FilterFile, index: number, filter: Filter): boolean          // the filtered path; never-online before the threshold
 ```
 
 The level and day logic in `design/2026-12-13-redesign/gen/picker.py` and each board's `renderVals` are the
 reference for behaviour. A test drives each core function over the same inputs that the mockups were checked on, for
 example aether 2026-12-13: 8291 active, −308, Wojownik 2209.
+
+Held at step 7:
+- **Against the mockups.** `pickSnapshot` and `pickBase` agree with a transcript of the mockups' picker for every
+  world, every day, and every comparison. The figures above, and all worlds' 180 009 / −3206, come out of the
+  published data.
+- **Against the reference's filter.** The tallies agree with `summarizeFiltered` over every snapshot of aether, under
+  5 ranges × 3 profession sets × the 4 presets.
+
+Where core departs from the mockups, by decision:
+- **No snapshot by the day: the world was not tracked yet.** Profesje and Poziomy fell back to the first
+  snapshot.
+- **No comparison: `null`, drawn as nothing to compare with.** They compared the snapshot with itself, which draws a
+  plausible "±0" (`AGENTS.md` **U1**).
+- **A change per week runs over the real time between the two `startedAt`** (`CONTEXT.md`), not over whole days.
+- **The common day: a tie goes to the newer day.** The mockups took whichever came first in an order nobody
+  chose.
+- **"Inny okres" marks any day other than the common one, as the mockups do.** It is usually an older day. It is a
+  newer one when most worlds' walks of the newest round are missing.
+- **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
+  **U10**). Shares of the kept ones alone would sum to 100%.
 
 ## 9. Foundation: `libs/`
 

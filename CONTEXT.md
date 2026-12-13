@@ -163,8 +163,8 @@ cites its source and the date it was read (`design/2026-12-13-redesign/README.md
 top level is cut to it, and its label says so. _Avoid_: preset (for the range itself)
 
 **Day**: **"Stan z dnia"** (`na`): the day the page stands on. Each world takes its last snapshot from that day or
-earlier. A world whose snapshot is older than the most common day is marked **"inny okres"** and left out of every
-sum. _Avoid_: date (for the control), snapshot (a day is not one)
+earlier. A world whose snapshot stands on another day than the most common one is marked **"inny okres"** and left
+out of every sum. _Avoid_: date (for the control), snapshot (a day is not one)
 
 **Comparison**: **"Porównaj z"** (`wobec`): the snapshot a change is measured against: the previous one, the one
 nearest 30 days back, the first, or a chosen day. _Avoid_: base (in prose), baseline
@@ -175,7 +175,8 @@ per snapshot, because rounds are uneven. _Avoid_: growth, trend
 **Share**: A count as a percentage of the **unfiltered** population of that snapshot (**U10**). _Avoid_: percentage
 of the filtered set
 
-**New character**: A `charId` in a snapshot that its comparison does not hold. Written **"około"**, because a
+**New character**: A `charId` in a snapshot that the previous snapshot does not hold, whatever the comparison (design
+§4.2). Written **"około"**, because a
 character the earlier walk missed reads as new (**R6**). There are none before 2026-08-16, when both sides of a pair
 first carry `charId`, and the page says so rather than showing 0. _Avoid_: new player, joined
 
