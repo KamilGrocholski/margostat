@@ -71,9 +71,18 @@ describe("reading and writing", () => {
     expect(await readdir(directory)).toEqual(["trends.json"]);
   });
 
+  test("a world's level file is written under levels/", async () => {
+    const directory = await mkdtemp(path.join(scratch, "levels-"));
+    expect(await initDiskPublicDirectory(directory).writeFile("levels/aether.json", "{}")).toBeNull();
+    expect(await readdir(path.join(directory, "levels"))).toEqual(["aether.json"]);
+  });
+
   test("a path, or a world that is no world's name, is a broken invariant", async () => {
     const publicDirectory = initDiskPublicDirectory(scratch);
     await expect(publicDirectory.writeFile("worlds/aether/x.json", "{}")).rejects.toThrow(AssertionFailure);
+    await expect(publicDirectory.writeFile("worlds/aether/levels.json", "{}")).rejects.toThrow(AssertionFailure);
+    await expect(publicDirectory.writeFile("levels/../manifest.json", "{}")).rejects.toThrow(AssertionFailure);
+    await expect(publicDirectory.writeFile("levels/aether/x.json", "{}")).rejects.toThrow(AssertionFailure);
     await expect(publicDirectory.readWorldFile("aether", "../manifest.json")).rejects.toThrow(AssertionFailure);
     await expect(publicDirectory.listWorldFiles("../aether")).rejects.toThrow(AssertionFailure);
   });

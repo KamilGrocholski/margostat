@@ -1,7 +1,8 @@
 /**
  * `public/` on disk, for the rebuild (design §6.3): the worlds and their files, found by reading
- * the directories and never from a list (AGENTS.md D3), and the aggregates written beside them,
- * each atomically (D4). Read-only over `worlds/`: the rebuild reads every snapshot and writes none.
+ * the directories and never from a list (AGENTS.md D3), and the aggregates written beside them and
+ * under `levels/`, each atomically (D4). Read-only over `worlds/`: the rebuild reads every
+ * snapshot and writes none, so `worlds/` holds snapshot pairs and nothing derived from them.
  */
 
 import { readdir } from "node:fs/promises";
@@ -21,14 +22,14 @@ export type PublicDirectory = {
   /** Every file of one world, in code-unit order. */
   listWorldFiles(world: string): Promise<readonly string[] | StoreFailed | DirectoryOverBound>;
   readWorldFile(world: string, fileName: string): Promise<string | StoreFailed>;
-  /** Beside `worlds/`: `manifest.json`, `trends.json`. */
-  writeFile(fileName: string, text: string): Promise<null | StoreFailed>;
+  /** Beside `worlds/` (`manifest.json`, `trends.json`, `levels.json`), or a world's `levels/<world>.json`. */
+  writeFile(relativePath: string, text: string): Promise<null | StoreFailed>;
 };
 
 const WORLDS_DIRECTORY_NAME = "worlds";
 
-// A file of ours beside worlds/: a name, never a path.
-const FILE_NAME_TEXT = /^[a-z0-9-]+\.json$/;
+// A file of ours beside worlds/, or one under levels/; never anything under worlds/.
+const WRITTEN_PATH_TEXT = /^(levels\/)?[a-z0-9-]+\.json$/;
 
 export function initDiskPublicDirectory(publicDirectory: string): PublicDirectory {
   const worldsDirectory = path.join(publicDirectory, WORLDS_DIRECTORY_NAME);
@@ -75,9 +76,9 @@ export function initDiskPublicDirectory(publicDirectory: string): PublicDirector
       return text;
     },
 
-    writeFile: async (fileName, text) => {
-      assert(FILE_NAME_TEXT.test(fileName), "a file beside worlds/ is one of ours, named");
-      return writeTextAtomically(path.join(publicDirectory, fileName), text);
+    writeFile: async (relativePath, text) => {
+      assert(WRITTEN_PATH_TEXT.test(relativePath), "the rebuild writes beside worlds/ or under levels/, and nowhere else");
+      return writeTextAtomically(path.join(publicDirectory, relativePath), text);
     },
   };
 }

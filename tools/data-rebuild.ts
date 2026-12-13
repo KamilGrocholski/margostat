@@ -1,19 +1,31 @@
 /**
- * The rebuild (design §6.3): every filter file under `public/worlds/`, found by reading the
+ * The rebuild (design §6.3): every snapshot pair under `public/worlds/`, found by reading the
  * directories, folded into `manifest.json` and `trends.json`, byte for byte what the reference
- * tree's `bun run rebuild` writes, `builtAt` aside. A file it cannot read, or one that is no
- * snapshot file at all, stops it with the file named, and nothing is written: the data cannot be
- * fetched again, so nothing is substituted for it. It reports what it left out, and why.
+ * tree's `bun run rebuild` writes, `builtAt` aside, and into the level files of design §4.2. A file
+ * it cannot read, or one that is no snapshot file at all, stops it with the file named, and nothing
+ * is written: the data cannot be fetched again, so nothing is substituted for it. It reports what
+ * it left out, and why.
  */
 
 import { formatInteger } from "@/libs/number-text.ts";
 import { encodeIsoTime } from "@/libs/timestamp.ts";
 import { composeManifestWorld, encodeManifest, type ManifestWorld } from "@/src/core/encode-manifest.ts";
 import { parseSnapshotFileName, SNAPSHOT_FILE_KIND, SNAPSHOT_FILE_SUFFIX } from "@/src/core/encode-snapshot-files.ts";
-import { encodeTrends, foldWorldTrend, type DatedSnapshot, type WorldTrend } from "@/src/core/fold-trends.ts";
+import {
+  encodeLevels,
+  encodeWorldLevels,
+  foldLevelClasses,
+  foldWorldLevels,
+  verifyLevelsAgainstTrend,
+  type LevelSnapshot,
+  type WorldLevelClasses,
+  type WorldLevels,
+} from "@/src/core/fold-levels.ts";
+import { encodeTrends, foldWorldTrend, type WorldTrend } from "@/src/core/fold-trends.ts";
 import { MargoStatToolError } from "@/src/core/margostat-tool-error.ts";
 import { CommandUnreadable } from "@/src/core/parse-scrape-command.ts";
 import { parseFilterFile, PublishedFileUnreadable } from "@/src/core/parse-filter-file.ts";
+import { parseNamesFile } from "@/src/core/parse-names-file.ts";
 import { initSystemClock, type Clock } from "@/src/ports/clock.ts";
 import { STREAM, type Console } from "@/src/ports/console.ts";
 import { initDiskPublicDirectory, type PublicDirectory } from "@/src/ports/public-directory.ts";
@@ -32,6 +44,11 @@ export const DATA_REBUILD_USAGE = `usage: bun tools/data-rebuild.ts [--help]
 export const MANIFEST_FILE_NAME = "manifest.json";
 
 export const TRENDS_FILE_NAME = "trends.json";
+
+export const LEVELS_FILE_NAME = "levels.json";
+
+/** Outside `worlds/`, which holds snapshot pairs and nothing derived from them (decided 2026-12-13). */
+export const WORLD_LEVELS_DIRECTORY_NAME = "levels";
 
 export async function runDataRebuild(argumentTexts: readonly string[], io: DataRebuildIo): Promise<number> {
   // The command line: nothing, or --help
@@ -54,6 +71,8 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
 
   const manifestWorlds: ManifestWorld[] = [];
   const trendByWorld = new Map<string, WorldTrend>();
+  const levelsByWorld = new Map<string, WorldLevels>();
+  const levelClassesByWorld = new Map<string, WorldLevelClasses>();
   let snapshotCount = 0;
   let undatedCount = 0;
   const namesAlone: string[] = [];
@@ -85,8 +104,8 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
       }
     }
 
-    // Every filter file, read whole
-    const snapshots: DatedSnapshot[] = [];
+    // Every pair, read whole: the filter file, and the charId of its names file where it has one
+    const snapshots: LevelSnapshot[] = [];
     const startedAtById = new Map<string, string | null>();
     for (const id of filterIds) {
       const fileName = `${id}${SNAPSHOT_FILE_SUFFIX.filter}`;
@@ -98,7 +117,23 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
       if (filters === null) {
         return reportStop(io, new PublishedFileUnreadable(`worlds/${world}/${fileName}`, "not a filter file of schema 3, or cut off"));
       }
-      snapshots.push({ id, filters });
+      let charIds: readonly number[] | null = null;
+      if (namesIds.has(id)) {
+        const namesFileName = `${id}${SNAPSHOT_FILE_SUFFIX.names}`;
+        const namesText = await io.publicDirectory.readWorldFile(world, namesFileName);
+        if (namesText instanceof MargoStatToolError) {
+          return reportStop(io, namesText);
+        }
+        const names = parseNamesFile(namesText);
+        if (names === null) {
+          return reportStop(io, new PublishedFileUnreadable(`worlds/${world}/${namesFileName}`, "not a names file of schema 3, or cut off"));
+        }
+        if (names.count !== filters.count) {
+          return reportStop(io, new PublishedFileUnreadable(`worlds/${world}/${namesFileName}`, `holds ${formatInteger(names.count)} rows, and its filter file ${formatInteger(filters.count)}`));
+        }
+        charIds = names.charIds;
+      }
+      snapshots.push({ id, filters, charIds });
       startedAtById.set(id, filters.startedAt);
     }
     snapshotCount += snapshots.length;
@@ -117,25 +152,41 @@ export async function runDataRebuild(argumentTexts: readonly string[], io: DataR
       return reportStop(io, newestText);
     }
     trendByWorld.set(world, { ...trend, bytes: Bun.gzipSync(new TextEncoder().encode(newestText)).length });
+
+    // The world's levels, held to its trend number for number (design §4.2)
+    const worldLevels = foldWorldLevels(snapshots);
+    const levelClasses = foldLevelClasses(worldLevels);
+    verifyLevelsAgainstTrend(levelClasses, trend);
+    levelsByWorld.set(world, worldLevels);
+    levelClassesByWorld.set(world, levelClasses);
   }
 
-  // Both aggregates, each atomically
-  const manifestWritten = await io.publicDirectory.writeFile(MANIFEST_FILE_NAME, encodeManifest(manifestWorlds));
-  if (manifestWritten !== null) {
-    return reportStop(io, manifestWritten);
-  }
+  // Every aggregate, each atomically, in this order
   const builtAt = encodeIsoTime(io.clock.readNowMilliseconds());
-  const trendsWritten = await io.publicDirectory.writeFile(TRENDS_FILE_NAME, encodeTrends(builtAt, trendByWorld));
-  if (trendsWritten !== null) {
-    return reportStop(io, trendsWritten, `${MANIFEST_FILE_NAME} was written, and ${TRENDS_FILE_NAME} still holds the previous rebuild.`);
+  const files = [
+    { relativePath: MANIFEST_FILE_NAME, text: encodeManifest(manifestWorlds) },
+    { relativePath: TRENDS_FILE_NAME, text: encodeTrends(builtAt, trendByWorld) },
+    { relativePath: LEVELS_FILE_NAME, text: encodeLevels(builtAt, levelClassesByWorld) },
+    ...[...levelsByWorld].map(([world, levels]) => ({
+      relativePath: `${WORLD_LEVELS_DIRECTORY_NAME}/${world}.json`,
+      text: encodeWorldLevels(world, builtAt, levels),
+    })),
+  ];
+  for (const [index, { relativePath, text }] of files.entries()) {
+    const written = await io.publicDirectory.writeFile(relativePath, text);
+    if (written !== null) {
+      // The aggregates disagree until the next rebuild, so whoever ran it must know which are new.
+      const newer = files.slice(0, index).map((file) => file.relativePath);
+      return reportStop(io, written, newer.length === 0 ? "Nothing was written." : `Written: ${newer.join(", ")}. The rest still hold the previous rebuild.`);
+    }
   }
 
   io.console.write(
     STREAM.out,
-    `${MANIFEST_FILE_NAME}: ${formatInteger(manifestWorlds.length)} worlds, ${formatInteger(snapshotCount)} snapshots\n${TRENDS_FILE_NAME}: ${formatInteger(trendByWorld.size)} worlds\n`,
+    `${MANIFEST_FILE_NAME}: ${formatInteger(manifestWorlds.length)} worlds, ${formatInteger(snapshotCount)} snapshots\n${TRENDS_FILE_NAME}: ${formatInteger(trendByWorld.size)} worlds\n${LEVELS_FILE_NAME} and ${WORLD_LEVELS_DIRECTORY_NAME}/: ${formatInteger(levelsByWorld.size)} worlds\n`,
   );
   if (undatedCount > 0) {
-    io.console.write(STREAM.out, `left out of ${TRENDS_FILE_NAME}: ${formatInteger(undatedCount)} snapshots with no startedAt, which have no place on a time axis\n`);
+    io.console.write(STREAM.out, `left out of ${TRENDS_FILE_NAME} and the level files: ${formatInteger(undatedCount)} snapshots with no startedAt, which have no place on a time axis\n`);
   }
   if (namesAlone.length > 0) {
     io.console.write(STREAM.out, `left out of ${MANIFEST_FILE_NAME}: ${formatInteger(namesAlone.length)} names files with no filter file:\n`);

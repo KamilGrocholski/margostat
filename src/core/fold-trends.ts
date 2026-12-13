@@ -39,6 +39,34 @@ export type DatedSnapshot = { readonly id: string; readonly filters: FilterFile 
 
 export const TRENDS_SCHEMA = 2;
 
+/**
+ * A row with no level, or with a profession outside 1–6, reaches no chart, so it counts towards no
+ * population either: the same rule as the page's filter, and the one every aggregate folds by.
+ */
+export function isCountedRow(level: number, profession: number): boolean {
+  if (level < 1) {
+    return false;
+  }
+  if (profession < 1) {
+    return false;
+  }
+  return profession <= PROFESSIONS.length;
+}
+
+/**
+ * The snapshots an aggregate holds, in the order it holds them. One with no `startedAt` has no
+ * place on a time axis and is left out; the caller reports how many. The rest are ordered by when
+ * their walk began, never by id: ids from before July 2026 carry local time (`CONTEXT.md`). Every
+ * aggregate takes its order from here, so their `id` columns cannot disagree.
+ */
+export function composeDatedSnapshots<Snapshot extends DatedSnapshot>(
+  snapshots: readonly Snapshot[],
+): readonly (Snapshot & { readonly startedAt: string })[] {
+  return snapshots
+    .flatMap((snapshot) => (snapshot.filters.startedAt === null ? [] : [{ ...snapshot, startedAt: snapshot.filters.startedAt }]))
+    .sort((left, right) => compareText(left.startedAt, right.startedAt));
+}
+
 export function foldSnapshot(filters: FilterFile): SnapshotSummary {
   const act: number[] = new Array(ACTIVITY_BUCKET_COUNT).fill(0);
   const byProf: number[] = new Array(PROFESSIONS.length).fill(0);
@@ -48,15 +76,7 @@ export function foldSnapshot(filters: FilterFile): SnapshotSummary {
     const profession = assertDefined(filters.profession[index], "every column holds `count` rows");
     const days = filters.days[index];
     assert(days !== undefined, "every column holds `count` rows");
-    // A row with no level, or with a profession outside 1–6, reaches no chart, so it does not
-    // count towards the population either; the same rule as the page's filter.
-    if (level < 1) {
-      continue;
-    }
-    if (profession < 1) {
-      continue;
-    }
-    if (profession > PROFESSIONS.length) {
+    if (!isCountedRow(level, profession)) {
       continue;
     }
     total += 1;
@@ -68,15 +88,8 @@ export function foldSnapshot(filters: FilterFile): SnapshotSummary {
   return { total, act, byProf };
 }
 
-/**
- * A snapshot with no `startedAt` has no place on a time axis and is left out; the caller reports
- * how many. The rest are ordered by when their walk began, never by id: ids from before July 2026
- * carry local time (`CONTEXT.md`).
- */
 export function foldWorldTrend(snapshots: readonly DatedSnapshot[], bytes: number): WorldTrend {
-  const dated = snapshots
-    .flatMap(({ id, filters }) => (filters.startedAt === null ? [] : [{ id, filters, startedAt: filters.startedAt }]))
-    .sort((left, right) => compareText(left.startedAt, right.startedAt));
+  const dated = composeDatedSnapshots(snapshots);
   const summaries = dated.map(({ filters }) => foldSnapshot(filters));
   return {
     id: dated.map(({ id }) => id),

@@ -1,10 +1,11 @@
 /**
  * The closed sets the data is counted in (design §9.2): the professions, their ids as the files
  * store them and their names in the game's own Polish, which a player reads and the ranking
- * prints in a `title` (AGENTS.md L2); and the activity buckets of "last online".
+ * prints in a `title` (AGENTS.md L2); the activity buckets of "last online", and the classes the level
+ * files fold them into.
  */
 
-import { AssertionFailure } from "@/libs/assert.ts";
+import { AssertionFailure, assertDefined } from "@/libs/assert.ts";
 
 /** Six is a fact of the game, not a number we chose. */
 export const PROFESSIONS = [
@@ -61,4 +62,17 @@ export function pickActivityBucket(days: number | null): number {
   }
   // The last band reaches Infinity, so a number of days always lands in one.
   throw new AssertionFailure("the activity bands cover every number of days of none or more");
+}
+
+/**
+ * The level files' activity classes: the buckets with the two inactive ones folded together, so
+ * `>30` and never online are one class (`CONTEXT.md`, design §4.2). Every `dni` preset is a sum of
+ * classes: `0` the first, `7` the first two, `30` the first three, "wszyscy" all four.
+ */
+export const ACTIVITY_CLASS_BY_BUCKET = [0, 1, 2, 3, 3] as const;
+
+export const ACTIVITY_CLASS_COUNT = 4;
+
+export function pickActivityClass(days: number | null): number {
+  return assertDefined(ACTIVITY_CLASS_BY_BUCKET[pickActivityBucket(days)], "every bucket has a class");
 }

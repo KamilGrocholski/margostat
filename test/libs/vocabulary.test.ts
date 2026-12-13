@@ -1,5 +1,13 @@
 import { describe, expect, test } from "bun:test";
-import { ACTIVITY_BUCKET_COUNT, isNeverOnline, NEVER_ONLINE_BUCKET, pickActivityBucket } from "@/libs/vocabulary.ts";
+import {
+  ACTIVITY_BUCKET_COUNT,
+  ACTIVITY_CLASS_BY_BUCKET,
+  ACTIVITY_CLASS_COUNT,
+  isNeverOnline,
+  NEVER_ONLINE_BUCKET,
+  pickActivityBucket,
+  pickActivityClass,
+} from "@/libs/vocabulary.ts";
 import * as reference from "@/src/shared.ts";
 
 describe("pickActivityBucket against the reference", () => {
@@ -28,5 +36,26 @@ describe("the edges of each band, from both sides", () => {
     [null, NEVER_ONLINE_BUCKET],
   ])("%p days is bucket %p", (value, bucket) => {
     expect(pickActivityBucket(value)).toBe(bucket);
+  });
+});
+
+describe("pickActivityClass: the buckets with the two inactive ones folded", () => {
+  test.each([
+    [0, 0],
+    [1, 1],
+    [7, 1],
+    [8, 2],
+    [30, 2],
+    [31, 3],
+    [9999, 3],
+    [-1, 3],
+    [null, 3],
+  ])("%p days is class %p", (value, activityClass) => {
+    expect(pickActivityClass(value)).toBe(activityClass);
+  });
+
+  test("four classes, and every bucket lands in one", () => {
+    expect(ACTIVITY_CLASS_COUNT).toBe(4);
+    expect(ACTIVITY_CLASS_BY_BUCKET).toHaveLength(ACTIVITY_BUCKET_COUNT);
   });
 });

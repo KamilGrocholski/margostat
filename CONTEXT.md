@@ -120,7 +120,7 @@ It holds totals, activity buckets and professions per snapshot, and the price of
 default path. _Avoid_: summary, cache, trends (for the file)
 
 **Level file**: An aggregate per level, folded by the rebuild (design §4.2). `public/levels.json` holds every world's
-levels by activity class, plus professions by class. `public/worlds/<world>/levels.json` holds one world's levels by
+levels by activity class, plus professions by class. `public/levels/<world>.json` holds one world's levels by
 profession and class, plus its new characters. _Avoid_: histogram (that is what a board draws from it)
 
 **`bytes`**: In the aggregate, the gzip size of a world's newest filter file: what one snapshot costs a visitor. One

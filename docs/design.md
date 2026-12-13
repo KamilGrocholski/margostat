@@ -203,22 +203,78 @@ For scale:
 
 - **`public/levels.json`**: H for every world, plus J. It is fetched on start by "Wszystkie światy": 498 + 21 KB
   gzip. It answers that tab at any level range, day and preset `dni`, and its professions panel over all levels.
-- **`public/worlds/<world>/levels.json`**: I, plus the new characters, for one world. It is fetched when the "Świat"
-  tab opens on that world: 32 to 98 KB in place of today's 0.46 to 3.8 MB.
+- **`public/levels/<world>.json`**: I, plus the new characters, for one world. It is fetched when the "Świat"
+  tab opens on that world: 32 to 98 KB in place of today's 0.46 to 3.8 MB. First placed at
+  `worlds/<world>/levels.json`; moved by the maintainer on 2026-12-13, before anything was published, because a file
+  every rebuild rewrites does not belong in the directory `AGENTS.md` **D1** keeps as evidence, and because the
+  reference `bun run rebuild` reads any other `.json` there as a single-file snapshot and refuses it.
 - Two things on "Wszystkie światy" need I for every world shown, 1.46 MB in all: the professions panel at a
   **narrowed** level range, and a **narrowed profession filter**. Either one fetches those files and shows the price in the status line before it spends it, as §9.6 does for a filtered history.
   The alternative was to make I the one all-worlds file. Rejected: it would put 1.46 MB on every first visit, against
   19.5 KB today.
 - Both files carry `schema`, `kind` and `builtAt`. They are folded by `data:rebuild` from the `.f.json` files, and
   from `.n.json` for new characters, which never leave the build. Only the counts are published (`NOTICE.md`).
-- **To check at step 6 (§11): Historia from the world file.** I carries every snapshot by level, profession and
-  class. So with a level range, professions and a preset `dni`, Historia's population, activity and profession charts
-  and the change table look computable from the world file alone. The filtered path would then drop from 0.46–3.8 MB
-  to 32–98 KB, and `.f.json` would be fetched only for a `dni` off the presets. This is not verified. Two things limit
-  it: I folds `>30` and never into one class, and the activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`,
-  not the inactive buckets. It holds only if a test computes the same rows both ways over every snapshot.
+- **Historia from the world file: it holds, measured at step 6.** I carries every snapshot by level, profession and
+  class. With a level range, professions and a preset `dni`, Historia's population, activity and profession series
+  are computable from the world file alone. So the filtered path can drop from 0.46–3.8 MB to 32–98 KB, and `.f.json`
+  is fetched only for a `dni` off the presets. Measured 2026-12-13 over `e2ee79e`: the reference's `summarizeFiltered`
+  (`web/filters.ts`) was compared against sums over `levels/<w>.json` in every one of the 454 snapshots, under 48
+  filters. The filters were 4 level ranges × 3 profession sets × `dni` 0, 7, 30 and none, compared on `total`,
+  `act` with `>30` and never folded, and `byProf`. 21 792 comparisons, 0 differences. The fold costs nothing: the
+  activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`, never the inactive buckets apart. Honor is not in
+  the file; the bar of §3.3 has no honor filter, and an old link's `minHonor`/`maxHonor` is dropped, saying so. The script was not committed: the page core that will hold this as a test is step 7's.
 - **A guard holds the two spellings together** (`AGENTS.md` **C14**). Summed over all levels, `levels.json` gives
   `trends.json`'s `act` and `total` number for number, over every snapshot.
+
+**The shape, accepted by the maintainer on 2026-12-13.** Both files are columnar like `trends.json`: every count is a
+series over the world's snapshots, in the aggregate's `id` order (`composeDatedSnapshots`, one order for all three
+files).
+
+```jsonc
+// public/levels.json
+{ "schema": 1, "kind": "levels", "builtAt": "…",
+  "worlds": { "<world>": {
+    "id":           ["…"],              // = trends.json's id for the world, same order; no startedAt (U8)
+    "level":        [1, 2, …, 392],     // every level a counted character stood on in any snapshot, ascending
+    "byClass":      [[[…]]],            // [class 4][level][snapshot]
+    "byProfession": [[[…]]] } } }       // [profession 6][class 4][snapshot], all levels
+
+// public/levels/<world>.json
+{ "schema": 1, "kind": "world-levels", "world": "<world>", "builtAt": "…",
+  "id": ["…"], "level": […],
+  "byProfessionClass": [[[[…]]]],       // [profession 6][class 4][level][snapshot]
+  "newCharacters":     [[[…]]] }        // [profession 6][level][snapshot]; null where the pair has no charId
+```
+
+- **Dense over the world's levels.** A `0` is a count: nobody stood there in that snapshot (**D6**). Unknown is
+  only in `newCharacters`, as `null`.
+- **The counted rule is `trends.json`'s** (`isCountedRow`: level ≥ 1, profession 1–6), so the guard can hold.
+- **`levels.json` is summed out of the world files' fold**, H over professions and J over levels, so H, I and J are
+  one spelling. The rebuild asserts the guard on every run (`verifyLevelsAgainstTrend`), and the gate holds it again
+  over the committed `trends.json`.
+- **A new character** is a `charId` the previous snapshot does not hold, counted once at its first row and at its
+  level in the later snapshot. It is `null` in each world's first snapshot and wherever either side's names file has
+  no `charId`: 253 of the 433 pairs have one on both sides.
+- **Not delta-coded.** Measured 2026-12-13 over `e2ee79e`, gzip 9, for `levels.json` / gordion's world file:
+
+  | Spelling | `levels.json` | gordion | brutal |
+  |---|---|---|---|
+  | sparse rows per snapshot, `[level, c0…c3, …]` | 665 KB | 107 KB | 39 KB |
+  | dense per snapshot | 483 KB | 95 KB | 35 KB |
+  | **series over snapshots (taken)** | **445 KB** | **86 KB** | **30 KB** |
+  | delta against the previous snapshot | 416 KB | 80 KB | 32 KB |
+  | delta along each series | 422 KB | 81 KB | 30 KB |
+
+  Delta coding saves 5–8%, and a slip in decoding draws a plausible wrong number (**U1**); a file nobody can read by
+  eye also needs decoding before a guard can hold it.
+- **What the rebuild writes**, measured 2026-12-13 over `e2ee79e`: `levels.json` 462 KB gzip; the world files 32
+  (brutal) to 90 (gordion) KB gzip. Raw they come to 2.0 + 14.9 MB, more than the "about 10 MB" above, which was
+  measured over sparse spellings: the dense series write their zeros, and gzip takes them back.
+- **Open for step 7: new characters against a comparison other than the previous snapshot.** Profesje shows new
+  characters "since the comparison" (§3.3), and `wobec` reaches a month back or the first snapshot. The file holds
+  pairs of consecutive snapshots. Summing them over a span counts a character created and deleted inside it, and a
+  character missed by any walk inside it, so the sum is larger than "new since then", and any pair without `charId`
+  in the span makes it `null`. Step 7 decides between the sum, written "około", and a column of first appearances.
 
 ## 5. The page's process
 
@@ -251,7 +307,7 @@ per world, from behind the debounce" (`AGENTS.md` **U12**). The view is then mar
 | fetch of `manifest.json` | network, HTTP, parse | the whole page is undrawn, with one marker; the bar stays |
 | fetch of `trends.json` | " | Historia's default path is undrawn; other boards unaffected |
 | fetch of `levels.json` | " | "Wszystkie światy" undrawn |
-| fetch of `worlds/<w>/levels.json` | " | the Świat sub-tabs that read it undrawn; Historia unaffected |
+| fetch of `levels/<w>.json` | " | the Świat sub-tabs that read it undrawn; Historia unaffected |
 | one `.f.json` on the filtered path | " | that snapshot gets no point (`AGENTS.md` **U7**) |
 | a file that parses but does not match its schema | `PublishedFileFailure` `Shape` | as its fetch failing, with the file named once in the console |
 | an assertion inside a frame | `Caught` | the board being drawn is undrawn; the next frame tries again |
@@ -295,7 +351,7 @@ This is the walk the old tree runs. What changes is where each step lives. The s
    `PublicDirectory` port (§7).
 2. Write `manifest.json` and `trends.json`. Over the same `public/worlds/` they must be byte for byte what
    `bun run rebuild` writes today (§11, the condition for replacing `main`).
-3. Write `levels.json` and `worlds/<w>/levels.json` (§4.2), from step 6.
+3. Write `levels.json` and `levels/<w>.json` (§4.2), each world's held to its `trends.json` row by an assertion.
 4. Report what was skipped, and why: a snapshot with no `startedAt` (in the manifest, not in the trends), and a
    names file with no filter file (in neither).
 
@@ -381,8 +437,9 @@ encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: 
 // Folding
 foldSnapshot(filters: FilterFile): SnapshotSummary                            // trends.json row; unchanged in meaning
 foldWorldTrend(snapshots: readonly SnapshotReading[], bytes: number): WorldTrend
-foldLevelClasses(filters: FilterFile): LevelClasses                           // H/I cells of one snapshot
-countNewCharacters(previous: NamesFile, current: NamesFile, filters: FilterFile): LevelProfessionCounts | null  // null: no charId on a side
+foldWorldLevels(snapshots: readonly LevelSnapshot[]): WorldLevels            // I and new characters, one world
+foldLevelClasses(world: WorldLevels): WorldLevelClasses                       // H and J, summed out of I
+verifyLevelsAgainstTrend(levels: WorldLevelClasses, trend: WorldTrend): void  // the §4.2 guard, asserted
 
 // The page
 parseAddress(hash: string, search: string, manifest: Manifest): { state: ViewState; dropped: readonly string[] }

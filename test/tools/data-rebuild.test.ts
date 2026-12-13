@@ -27,6 +27,16 @@ async function composePublicOverPublished(): Promise<string> {
   return directory;
 }
 
+const NAMES = (count: number, charIds: number[] | null) =>
+  JSON.stringify({
+    schema: 3,
+    kind: "names",
+    world: "aether",
+    count,
+    name: Array.from({ length: count }, (_, index) => `name-${index}`),
+    ...(charIds === null ? {} : { charId: charIds }),
+  });
+
 const FILTER = (count: number, startedAt: string | null) =>
   JSON.stringify({
     schema: 3,
@@ -60,7 +70,19 @@ describe("against the reference, over every published snapshot", () => {
     expect((await Bun.file(path.join(directory, "manifest.json")).text()) === (await Bun.file("public/manifest.json").text())).toBe(true);
     expect((await Bun.file(path.join(directory, "trends.json")).text()) === committedTrends).toBe(true);
     expect(readStream(STREAM.out)).toContain("manifest.json: 21 worlds");
-  }, 30_000);
+    expect(readStream(STREAM.out)).toContain("levels.json and levels/: 21 worlds");
+
+    // The level files: one per world under levels/, none under worlds/, and levels.json beside them.
+    const worlds = (await readdir("public/worlds")).sort();
+    expect((await readdir(path.join(directory, "levels"))).sort()).toEqual(worlds.map((world) => `${world}.json`));
+    const levels = JSON.parse(await Bun.file(path.join(directory, "levels.json")).text());
+    expect(Object.keys(levels.worlds)).toEqual(worlds);
+    const trends = JSON.parse(committedTrends);
+    expect(levels.builtAt).toBe(trends.builtAt);
+    const aether = JSON.parse(await Bun.file(path.join(directory, "levels", "aether.json")).text());
+    expect([aether.schema, aether.kind, aether.world]).toEqual([1, "world-levels", "aether"]);
+    expect(aether.id).toEqual(trends.worlds.aether.id);
+  }, 60_000);
 });
 
 describe("what it leaves out, it says", () => {
@@ -68,7 +90,7 @@ describe("what it leaves out, it says", () => {
     const directory = await composePublic({
       "worlds/aether/2026-12-01T10-00-00.f.json": FILTER(2, null),
       "worlds/aether/2026-12-13T08-29-29.f.json": FILTER(3, "2026-12-13T08:29:29.885Z"),
-      "worlds/aether/2026-12-13T08-29-29.n.json": "{}",
+      "worlds/aether/2026-12-13T08-29-29.n.json": NAMES(3, null),
     });
     const { io, readStream } = await composeRebuild(directory);
     expect(await runDataRebuild([], io)).toBe(EXIT_CODE.done);
@@ -87,6 +109,8 @@ describe("what it leaves out, it says", () => {
     expect(trends.builtAt).toBe("2026-12-13T12:00:00.000Z");
     expect(trends.worlds.aether.id).toEqual(["2026-12-13T08-29-29"]);
     expect(trends.worlds.aether.total).toEqual([3]);
+    const levels = JSON.parse(await Bun.file(path.join(directory, "levels", "aether.json")).text());
+    expect(levels.id).toEqual(["2026-12-13T08-29-29"]);
     expect(readStream(STREAM.out)).toContain("1 snapshots with no startedAt");
   });
 
@@ -101,6 +125,24 @@ describe("what it leaves out, it says", () => {
     expect(manifest.worlds.map((world: { name: string }) => world.name)).toEqual(["aether", "zorza"]);
     const trends = JSON.parse(await Bun.file(path.join(directory, "trends.json")).text());
     expect(Object.keys(trends.worlds)).toEqual(["aether"]);
+    expect(await readdir(path.join(directory, "levels"))).toEqual(["aether.json"]);
+    expect(Object.keys(JSON.parse(await Bun.file(path.join(directory, "levels.json")).text()).worlds)).toEqual(["aether"]);
+  });
+
+  test("new characters come from the names files: null where a side has no charId", async () => {
+    const directory = await composePublic({
+      "worlds/aether/2026-12-01T10-00-00.f.json": FILTER(2, "2026-12-01T10:00:00.000Z"),
+      "worlds/aether/2026-12-01T10-00-00.n.json": NAMES(2, [1, 2]),
+      "worlds/aether/2026-12-07T10-00-00.f.json": FILTER(3, "2026-12-07T10:00:00.000Z"),
+      "worlds/aether/2026-12-07T10-00-00.n.json": NAMES(3, [1, 2, 3]),
+      "worlds/aether/2026-12-13T10-00-00.f.json": FILTER(3, "2026-12-13T10:00:00.000Z"),
+      "worlds/aether/2026-12-13T10-00-00.n.json": NAMES(3, null),
+    });
+    const { io } = await composeRebuild(directory);
+    expect(await runDataRebuild([], io)).toBe(EXIT_CODE.done);
+    const levels = JSON.parse(await Bun.file(path.join(directory, "levels", "aether.json")).text());
+    expect(levels.level).toEqual([100]);
+    expect(levels.newCharacters[0]).toEqual([[null, 1, null]]);
   });
 
   test("a names file with no filter file is no snapshot, and is named", async () => {
@@ -126,6 +168,8 @@ describe("a file it cannot read stops it, and nothing is written", () => {
     ["a column shorter than its count", "worlds/aether/2026-12-13T08-29-29.f.json", FILTER(3, "2026-12-13T08:29:29.885Z").replace('"level":[100,100,100]', '"level":[100,100]')],
     ["a temp file left behind", "worlds/aether/2026-12-13T08-29-29.f.json.tmp", "{}"],
     ["a file nobody can name", "worlds/aether/notes.txt", ""],
+    ["a names file cut off mid-write", "worlds/aether/2026-12-01T10-00-00.n.json", NAMES(2, [1, 2]).slice(0, 30)],
+    ["a names file that disagrees with its filter file on the count", "worlds/aether/2026-12-01T10-00-00.n.json", NAMES(3, [1, 2, 3])],
   ])("%s", async (_, relativePath, text) => {
     const directory = await composePublic({
       "worlds/aether/2026-12-01T10-00-00.f.json": FILTER(2, "2026-12-01T10:00:00.000Z"),
@@ -137,6 +181,18 @@ describe("a file it cannot read stops it, and nothing is written", () => {
     expect(readStream(STREAM.error)).toContain("Nothing was written.");
     expect((await readdir(directory)).sort()).toEqual(["worlds"]);
   });
+});
+
+test("a write refused partway names what is already new", async () => {
+  const directory = await composePublic({
+    "worlds/aether/2026-12-01T10-00-00.f.json": FILTER(2, "2026-12-01T10:00:00.000Z"),
+    // A file where levels/ must be a directory: the world files cannot be written.
+    levels: "",
+  });
+  const { io, readStream } = await composeRebuild(directory);
+  expect(await runDataRebuild([], io)).toBe(EXIT_CODE.failed);
+  expect(readStream(STREAM.error)).toStartWith("MargoStatTool/StoreFailed: ");
+  expect(readStream(STREAM.error)).toContain("Written: manifest.json, trends.json, levels.json. The rest still hold the previous rebuild.");
 });
 
 describe("the command line", () => {

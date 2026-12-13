@@ -73,7 +73,7 @@ The bottom layer: it knows nothing of the ranking, the scraper or the document (
 | `libs/number-text.ts` | numbers read out of text and written back, and what `Number()` invents (**C12**) |
 | `libs/text-order.ts` | text ordered by code unit, never by locale (**C12**) |
 | `libs/timestamp.ts` | times read out of text, and the `NaN` `Date.parse` answers (**C12**) |
-| `libs/vocabulary.ts` | the closed sets the data is counted in: the professions, and the activity buckets (**U9**) |
+| `libs/vocabulary.ts` | the closed sets the data is counted in: the professions, the activity buckets (**U9**) and the classes the level files fold them into |
 
 ## `src/core/`
 
@@ -86,9 +86,11 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/check-rejected-rows.ts` | whether a page rejected so many rows that the markup changed (**R4**) |
 | `src/core/encode-manifest.ts` | `manifest.json`'s text: every world's snapshots, ordered by when each walk began |
 | `src/core/encode-snapshot-files.ts` | a stitched walk written as the snapshot pair's text and its id, schema 3, and their file names read back (**D7**) |
+| `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
 | `src/core/parse-filter-file.ts` | a published filter file read whole, or not at all, and the failure that stops the rebuild |
+| `src/core/parse-names-file.ts` | a published names file read for its count and its `charId`, and never its names |
 | `src/core/parse-retry-after.ts` | the ranking's `Retry-After`, seconds or an HTTP-date, in milliseconds |
 | `src/core/parse-scrape-command.ts` | the scraper's command line, and every spelling it accepts |
 | `src/core/parse-snapshot-count.ts` | the count a published filter file says it holds, for the population guard |
@@ -107,7 +109,7 @@ What this program does not control, behind an interface (design §7). Asynchrono
 | `src/ports/console.ts` | the terminal, as a port; the real one is built in a tool's `import.meta.main` |
 | `src/ports/file-system.ts` | what the disk ports share: their failures, and a text written atomically (**D4**) |
 | `src/ports/ladder.ts` | the ranking: one request for one page, and what can fail about it |
-| `src/ports/public-directory.ts` | `public/` on disk for the rebuild: the worlds and their files read, the aggregates written |
+| `src/ports/public-directory.ts` | `public/` on disk for the rebuild: the worlds and their files read, the aggregates and `levels/` written |
 | `src/ports/simulated-ladder.ts` | the ranking replayed from a script, and pages built from the captured one |
 | `src/ports/simulated-snapshot-store.ts` | `public/worlds/` in memory, with a write that can be cut off (**D4**) |
 | `src/ports/simulated-time.ts` | a clock and a timer that move together and never sleep |
@@ -130,7 +132,7 @@ Each a `run(arguments, io)` answering an exit code (**E12**).
 
 | Path | For |
 | --- | --- |
-| `tools/data-rebuild.ts` | every snapshot folded into `manifest.json` and `trends.json`; a file it cannot read stops it |
+| `tools/data-rebuild.ts` | every snapshot pair folded into `manifest.json`, `trends.json` and the level files; a file it cannot read stops it |
 | `tools/scrape.ts` | a round: every world named or tracked, walked in turn, or checked with `--check` |
 
 ## `public/`
