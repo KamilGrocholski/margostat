@@ -1,6 +1,7 @@
 # MargoStat, rewritten: from the page down to `libs/`
 
-**Status: a draft for the maintainer's review. No code is written against it yet.** When it is accepted, it becomes
+**Status: a draft for the maintainer's review. Its seven open calls were answered on 2026-12-13 (§13). No code is
+written against it yet.** When it is accepted, it becomes
 the architecture the tree is built to. A signature here that the code does not match is then a finding in one of the
 two. This document owns the layers, ports, types, the process and the failure map. The rules that bind the code
 belong to `AGENTS.md`, which the rewrite restates (§12). This document cites those rules and does not repeat them.
@@ -62,7 +63,7 @@ What carries over unchanged:
 
 | #  | Principle | What it means here |
 | -- | --------- | ------------------ |
-| T1 | Two kinds of error. | A failure that can happen is returned beside the value (`T \| Failure`); a broken invariant is an assertion. Replaces the thrown branded errors of today's §9.5 — **for review**. |
+| T1 | Two kinds of error. | A failure that can happen is **returned** beside the value, typed `T \| SomeError`. The error is an instance of a branded subclass with a `code`, so the hierarchy of today's §9.5 stays and only the `throw` goes. A broken invariant is an assertion. Decided 2026-12-13 by the maintainer. |
 | T2 | A limit on everything. | Every collection that grows with input states a maximum, from a measurement (§9.3). |
 | T3 | Polite by construction. | The ladder port is the only thing that reaches Margonem; its pause can be lengthened by the server and never shortened. A retry retries one page. |
 | T4 | A deterministic core. | `src/core/` is pure: no clock, no disk, no network, no `async`. A round replays from captured pages with injected faults (429, a truncated file, a page that shifted) — the VOPR idea, at the size of this program. |
@@ -76,8 +77,8 @@ What carries over unchanged:
 ### 3.1 The page
 
 One page, `index.html`. Two tabs: **Wszystkie światy** and **Świat**. "Świat" has three sub-tabs: **Profesje**,
-**Poziomy** and **Historia**. The history charts stay (call 2), and a third sub-tab is the proposal **for review**.
-The alternative is drawing them under Profesje.
+**Poziomy** and **Historia**. The history charts stay (call 2), and they get a third sub-tab of their own (decided
+2026-12-13 by the maintainer).
 
 - **Wszystkie światy:**
   - every world against its own comparison snapshot, ranked by its change per week over the real time between the
@@ -104,15 +105,17 @@ It sits above every tab and carries everything that decides what is counted:
 | **Stan z dnia** | `na=YYYY-MM-DD` | the newest day | every board |
 | **Porównaj z**: previous, ~30 days back, first, or a day | `wobec=prev\|month\|first\|YYYY-MM-DD` | `prev` | every board |
 | **Próg aktywności**: < 24h, ≤ 7 dni, ≤ 30 dni | `prog` | `7d` | Historia's activity chart |
+| **Profesje**: six checkboxes | `prof=1,3` | all six | every board |
 
-**Proposal, for review:** the mockups' "active = seen within 30 days" becomes the default of "Ostatnio online", and
+**Decided 2026-12-13 by the maintainer:** the mockups' "active = seen within 30 days" becomes the default of "Ostatnio online", and
 does not stay a constant. This is today's default too (`DEFAULT_MAX_DAYS = 30`, `docs/2026-09-16-activity-default.md`).
 The threshold stays where it is today: it picks the line on the activity chart, and `usableThresholds` still removes
 the thresholds that are wider than the filter (`AGENTS.md` §9.6). One control then means one thing, and the two
 activity scales meet only in `ACTIVITY_THRESHOLDS` (§10 of `AGENTS.md`).
 
-The **profession checkboxes** are not in the bar. The mockups draw professions as series, not as a filter. This was
-not among the four calls, so it is **open**, §13.
+**The profession checkboxes stay in the bar** (decided 2026-12-13 by the maintainer). `prof` keeps today's name and
+form, so an old link means the same thing in the new page. On the Profesje sub-tab a filter narrowed to fewer
+professions draws fewer series, and the board's title says which professions it shows.
 
 ### 3.3 The address
 
@@ -137,7 +140,7 @@ not among the four calls, so it is **open**, §13.
 | `maxDays` (`all` or N) | `dni` | |
 | `prog` | `prog` | |
 | `udzial`, `minHonor`, `maxHonor` | — | **dropped, and the page says so** under the bar ("Ten link zawierał …, którego strona już nie ma") |
-| `prof` | open, §13 | |
+| `prof` | `prof` | the same comma list of profession ids |
 
 `trends.html` stays as it is today. It forwards its query string to `index.html`, and the translation happens there.
 
@@ -177,7 +180,8 @@ Every `dni` the bar offers as a preset is a sum of classes:
 - `30`: the first three;
 - "wszyscy": all four.
 
-A `dni` between the bounds (14, say) cannot be read off classes. It takes the `.f.json` path, as a filter does today.
+A `dni` between the bounds (14, say) cannot be read off classes. On "Świat" it takes the `.f.json` path, as a filter
+does today. "Wszystkie światy" offers only the presets (§13, decided 2026-12-13).
 
 The candidates were measured 2026-12-13 over the 454 snapshots of `e2ee79e`. Each one is JSON with sparse,
 delta-coded cells, gzip level 9. The script is not committed; how it counted is described here.
@@ -196,18 +200,24 @@ For scale:
 - An aggregate is rewritten whole every round, so it costs the artefact its current raw size, about 10 MB for H and
   I together, not that size once per round.
 
-**Proposal, for review.** This is the one call the plan leaves to measurement:
+**Decided 2026-12-13 by the maintainer, as proposed.** This was the one call the plan left to measurement:
 
 - **`public/levels.json`**: H for every world, plus J. It is fetched on start by "Wszystkie światy": 498 + 21 KB
   gzip. It answers that tab at any level range, day and preset `dni`, and its professions panel over all levels.
 - **`public/worlds/<world>/levels.json`**: I, plus the new characters, for one world. It is fetched when the "Świat"
   tab opens on that world: 32 to 98 KB in place of today's 0.46 to 3.8 MB.
-- The all-worlds professions panel at a **narrowed** level range needs I for every world shown, 1.46 MB in all. It
-  fetches those files and shows the price in the status line before it spends it, as §9.6 does for a filtered history.
+- Two things on "Wszystkie światy" need I for every world shown, 1.46 MB in all: the professions panel at a
+  **narrowed** level range, and a **narrowed profession filter**. Either one fetches those files and shows the price in the status line before it spends it, as §9.6 does for a filtered history.
   The alternative was to make I the one all-worlds file. Rejected: it would put 1.46 MB on every first visit, against
   19.5 KB today.
 - Both files carry `schema`, `kind` and `builtAt`. They are folded by `data:rebuild` from the `.f.json` files, and
   from `.n.json` for new characters, which never leave the build. Only the counts are published (`AGENTS.md` §9.2).
+- **To check at step 6 (§11): Historia from the world file.** I carries every snapshot by level, profession and
+  class. So with a level range, professions and a preset `dni`, Historia's population, activity and profession charts
+  and the change table look computable from the world file alone. The filtered path would then drop from 0.46–3.8 MB
+  to 32–98 KB, and `.f.json` would be fetched only for a `dni` off the presets. This is not verified. Two things limit
+  it: I folds `>30` and never into one class, and the activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`,
+  not the inactive buckets. It holds only if a test computes the same rows both ways over every snapshot.
 - **A guard holds the two spellings together** (`AGENTS.md` §9.1). Summed over all levels, `levels.json` gives
   `trends.json`'s `act` and `total` number for number, over every snapshot.
 
@@ -324,6 +334,9 @@ export interface Clock { readNowMilliseconds(): number }
 export interface Console { writeLine(stream: "out" | "error", text: string): void }
 ```
 
+Every `…Failure` above is spelled here as a union for brevity. In code it is a branded `Error` subclass whose `code`
+is one of the union's `kind`s, returned and never thrown (T1).
+
 The simulated ladder replays `test/fixtures/` and the pages captured for the simulator (§11). It injects 429 with and
 without `Retry-After`, `Retry-After: 0`, a page that shifted by k rows, and a markup change. The simulated store keeps
 its files in memory and can truncate a write, to test the Ctrl-C case of `AGENTS.md` §9.2.
@@ -407,8 +420,10 @@ silent clamp.
   core.
 - **The document belongs to one module**, `src/ui/document.ts`, the successor of `web/dom.ts`.
 - **Chart.js stays vendored and owns its canvases.**
-- **The look is MargoMeter's**, as `DESIGN.md` will state its tokens. The design README's conflict with §9.7 (quiet card borders at
-  1.17:1, controls at 3:1) is for the new `AGENTS.md` to decide, §12. The live page keeps §9.7 until then.
+- **The look is MargoMeter's**, as `DESIGN.md` will state its tokens. Cards take MargoMeter's quiet border (#232b33,
+  1.17:1) and stand apart by surface. Controls keep a border of their own that clears 3:1 on every surface (#646e78).
+  WCAG 1.4.11 asks 3:1 of components, not of containers. Decided 2026-12-13 by the maintainer. The new `AGENTS.md`
+  restates §9.7 to match. The live page on `main` keeps today's §9.7 until the branch replaces it.
 - **Every Polish string a player reads lives in `src/ui/`**, plus the error copy, the `suspect` reason and the
   profession names, as §9.8 lists them today.
 
@@ -451,17 +466,23 @@ The companion files are:
 - `NOTICE.md`, covering Margonem's data, the coffee image and Chart.js;
 - `DESIGN.md`, the tokens.
 
-## 13. Open — for the maintainer
+## 13. The maintainer's calls
 
-1. **The aggregate's shape (§4.2).** The proposal is `levels.json` (H + J, 519 KB gzip on the first visit to
-   "Wszystkie światy") plus one I file per world (32 to 98 KB). The alternative is one I file for everything (1.46 MB).
-2. **"Ostatnio online" as the definition of a counted player (§3.2)**, defaulting to 30, with the threshold staying on
-   Historia's activity chart.
-3. **`dni` off the bucket bounds on "Wszystkie światy".** On "Świat" a value like 14 takes the `.f.json` path, as
-   today. Across all worlds that would mean every world's whole history, about 32 MB, the sum of `data:status`'s whole-history column on 2026-12-13. The proposal is that this tab
-   offers only < 24h, 7, 30 and "wszyscy", and says so when a link asks for another value.
-4. **The profession filter.** It is not among the four calls, and the mockups draw professions as series. Keep the
-   checkboxes in the bar, or drop them? The answer also decides what an old `prof=` link does.
-5. **Historia as a third sub-tab** of "Świat", or under Profesje.
-6. **Errors returned beside the value (T1)** in place of the thrown branded errors of today's §9.5.
-7. **Card borders (§10):** MargoMeter's quiet 1.17:1, or §9.7's 3:1.
+All seven were put back in the first draft (`780c9ff`) and answered on 2026-12-13. They stay here crossed out, with
+the answer beside each, so the reason for each choice can be found.
+
+1. ~~**The aggregate's shape (§4.2).**~~ **Decided 2026-12-13, as proposed:** `levels.json` (H + J, 519 KB gzip on
+   the first visit to "Wszystkie światy") plus one I file per world (32 to 98 KB).
+2. ~~**"Ostatnio online" as the definition of a counted player (§3.2).**~~ **Decided 2026-12-13:** it is, and it
+   defaults to 30. The threshold stays on Historia's activity chart.
+3. ~~**`dni` off the bucket bounds on "Wszystkie światy".**~~ **Decided 2026-12-13: preset values only there.** The
+   tab offers < 24h, 7, 30 and "wszyscy", and says so when a link asks for another value. The alternative was every
+   world's whole history. On 2026-12-13 that was about 32 MB gzip, the sum of `data:status`'s whole-history column. It
+   unpacks to 147 MB of `.f.json` and 12.8 million rows, about 140 MB as typed arrays, and grows with every round. On
+   "Świat" a value like 14 still takes the `.f.json` path of one world, as today.
+4. ~~**The profession filter.**~~ **Decided 2026-12-13: it stays in the bar**, as `prof`, read the same in old and
+   new links. On "Wszystkie światy" a narrowed filter fetches every world's file (1.46 MB) with the price shown.
+5. ~~**Historia as a third sub-tab** of "Świat", or under Profesje.~~ **Decided 2026-12-13: a third sub-tab.**
+6. ~~**Errors returned beside the value (T1)**~~ **Decided 2026-12-13: returned, `T | SomeError`**, branded subclasses
+   with a `code`, never thrown.
+7. ~~**Card borders (§10)**~~ **Decided 2026-12-13: MargoMeter's quiet border** for cards; controls keep 3:1.
