@@ -40,6 +40,7 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   // Keys that match Margonem's own HTML, and the sentence the scraper writes for a player.
   { file: "src/parser.ts" },
   { file: "src/snapshot.ts" },
+  { file: "src/core/check-population.ts" },
   // Tests pinning the Polish interface, and samples of captured material.
   // This file is on the list because it spells the game's professions and the phrase it holds
   // `web/history.ts` to — a guard exempting itself would be the first thing to go stale.

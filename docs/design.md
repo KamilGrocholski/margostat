@@ -279,7 +279,7 @@ for page in 1 … totalPages (≤ PAGES_MAXIMUM):
     pages.push(table.rows)
 rows       = stitchPages(pages)                       // core: drop a charId already fetched, keep the first
 suspect    = checkPopulation(rows.length, previous)   // core: previous from store.readLatestCount
-files      = composeSnapshotFiles(rows, meta)         // core: the .f.json / .n.json pair, schema 3
+files      = encodeSnapshotFiles(rows, meta)          // core: the .f.json / .n.json pair as text, schema 3
 store.writeSnapshot(world, id, files)                 // port: atomic, temp file and rename
 ```
 
@@ -350,7 +350,7 @@ a value or a failure.
 parseLadderPage(text: string): LadderTable | LadderPageFailure                 // the walk names the world and page of a failure
 stitchPages(pages: readonly (readonly LadderRow[])[]): { rows; overlapRows; shiftedBoundaries }  // shiftedBoundaries: the reference logs it
 checkPopulation(count: number, previousCount: number | null, threshold: number): PopulationDrop | null
-composeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: FilterFile; names: NamesFile }
+encodeSnapshotFiles(rows: readonly LadderRow[], meta: SnapshotMeta): { filters: string; names: string }  // text: `suspect` is left out, not null
 
 // Folding
 foldSnapshot(filters: FilterFile): SnapshotSummary                            // trends.json row; unchanged in meaning
@@ -433,7 +433,7 @@ Each step merges into the branch with `bun run check` green. Code that has no co
 uses it (`AGENTS.md` **C7**).
 
 1. and 2., together: `src/core/` ranking — `stitchPages`, `parseLadderPage` against `test/fixtures/` (today's parser
-   is the reference, row for row), `checkPopulation`, `composeSnapshotFiles` — and the `libs/` they read (§9). A
+   is the reference, row for row), `checkPopulation`, `encodeSnapshotFiles` — and the `libs/` they read (§9). A
    `libs/` module lands in the commit of its first consumer in core, with its tests carried over, as MargoMeter's did
    (`margometer@8bdab707`, "feat(libs,core)"). Copying the whole of `libs/` first would leave code with no consumer
    (`AGENTS.md` **C7**). `src/lib/` cannot move either, because the reference tree imports it until step 9. Decided
