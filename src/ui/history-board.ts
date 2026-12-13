@@ -41,6 +41,10 @@ export type HistoryChart = {
   /** Every snapshot of the aggregate, read or not, so a hole keeps its date on the axis. */
   readonly ticks: readonly number[];
   readonly isLegendShown: boolean;
+  /** Per point, the tooltip's heading: the day and the UTC hour, which explains a jump in "last online". */
+  readonly tipTitles: readonly string[];
+  /** Per point, the tooltip's footer: a suspect snapshot says so, the rest say nothing. */
+  readonly tipFooters: readonly string[];
 };
 
 export const THRESHOLD_WORDS: Readonly<Record<Threshold, string>> = {
@@ -76,6 +80,8 @@ export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Re
   const axisMaximum = assertDefined(reading.axis.at(-1), "the aggregate holds a snapshot");
   const isFiltered = reading.path !== HISTORY_PATH.aggregate;
   const suspect = reading.points.map(({ isSuspect }) => isSuspect);
+  const tipTitles = reading.points.map(({ startedAt }) => `${formatLongDay(encodeIsoDay(startedAt))} (${formatUtcTime(startedAt)} UTC)`);
+  const tipFooters = reading.points.map(({ isSuspect }) => (isSuspect ? "⚠ migawka może być obcięta" : ""));
   const compose = (key: HistoryChartKey, title: string, series: readonly HistorySeries[], isLegendShown: boolean): HistoryChart => ({
     key,
     title,
@@ -84,6 +90,8 @@ export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Re
     axisMaximum,
     ticks: reading.axis,
     isLegendShown,
+    tipTitles,
+    tipFooters,
   });
   const population = compose(
     HISTORY_CHART.population,
@@ -128,6 +136,13 @@ export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Re
     true,
   );
   return [population, ...active, professions];
+}
+
+/** "14:05", the UTC hour and minute a walk began. */
+export function formatUtcTime(milliseconds: number): string {
+  const date = new Date(milliseconds);
+  const pad = (value: number) => (value < 10 ? `0${formatInteger(value)}` : formatInteger(value));
+  return `${pad(date.getUTCHours())}:${pad(date.getUTCMinutes())}`;
 }
 
 function composeStatusMarkup(reading: Readonly<HistoryReading>): Markup {

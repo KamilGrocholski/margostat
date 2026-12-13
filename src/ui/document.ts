@@ -16,12 +16,15 @@ import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeChartFailedMarkup } from "@/src/ui/board-status.ts";
-import { formatShortDay } from "@/src/ui/count-text.ts";
+import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
 import type { HistoryChart } from "@/src/ui/history-board.ts";
 import { LEVEL_CELLS, LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
 import {
+  composeHistogramTip,
   composeRangeTitle,
   composeSelection,
+  MARK_HEIGHT,
+  MARK_TOP,
   type Bar,
   type BarOption,
   type BarOptionGroup,
@@ -51,6 +54,8 @@ export const ELEMENT_ID = {
   periodLine: "periodLine",
   professions: "professions",
   droppedLine: "droppedLine",
+  tooltip: "tooltip",
+  bar: "bar",
 } as const;
 
 /** Chart.js, as the page hands it in: `new Chart(canvas, config)`, and the chart it answers. */
@@ -200,6 +205,16 @@ export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: bool
     bars?.setAttribute("d", bar.histogram.path);
     bars?.setAttribute("stroke-width", bar.histogram.barWidth);
     histogram?.setAttribute("aria-label", bar.histogram.label);
+    histogram?.setAttribute("data-counts", bar.histogram.counts.map(formatInteger).join(","));
+    const marks = histogram?.querySelector('[data-part="marks"]');
+    if (marks !== null) {
+      if (marks !== undefined) {
+        marks.innerHTML = composeMarkup`${bar.histogram.marks.map(
+          ({ x, width, title }) =>
+            composeMarkup`<rect class="histogram-mark" x="${x}" y="${formatInteger(MARK_TOP)}" width="${width}" height="${formatInteger(MARK_HEIGHT)}"><title>${title}</title></rect>`,
+        )}`.html;
+      }
+    }
     paintSelection(document, bar.histogram.from, bar.histogram.to, bar.histogram.top);
     if (ticks !== null) {
       ticks.innerHTML = composeMarkup`${bar.histogram.ticks.map(({ left, label }) => composeMarkup`<span style="left: ${left}">${label}</span>`)}`.html;
@@ -261,14 +276,16 @@ export function renderCharts(
   const quietColour = readToken("text-quiet");
   const gridColour = readToken("border");
   const suspectColour = readToken("suspect");
-  const formatTick = (value: unknown) => {
-    const outcome = attempt(() => (typeof value === "number" ? formatShortDay(encodeIsoDay(value)) : ""));
+  // A callback handed to Chart.js answers "" rather than throwing into its draw (AGENTS.md E10).
+  const guardText = (compose: () => string) => {
+    const outcome = attempt(compose);
     if (outcome instanceof Caught) {
       onCaught(outcome);
       return "";
     }
     return outcome;
   };
+  const formatTick = (value: unknown) => guardText(() => (typeof value === "number" ? formatShortDay(encodeIsoDay(value)) : ""));
   return charts.flatMap((chart) => {
     const canvas = document.querySelector(`canvas[data-chart="${chart.key}"]`);
     if (!(canvas instanceof window.HTMLCanvasElement)) {
@@ -300,6 +317,19 @@ export function renderCharts(
         plugins: {
           title: { display: true, text: chart.title, color: textColour },
           legend: { display: chart.isLegendShown, position: "bottom", labels: { color: quietColour, usePointStyle: true } },
+          tooltip: {
+            backgroundColor: readToken("surface"),
+            borderColor: readToken("border-control"),
+            borderWidth: 1,
+            titleColor: readToken("accent"),
+            bodyColor: textColour,
+            footerColor: suspectColour,
+            callbacks: {
+              title: (items: readonly { dataIndex: number }[]) => guardText(() => chart.tipTitles[items[0]?.dataIndex ?? -1] ?? ""),
+              label: (item: { dataset: { label: string }; parsed: { y: number } }) => guardText(() => `${item.dataset.label}: ${formatCount(item.parsed.y)}`),
+              footer: (items: readonly { dataIndex: number }[]) => guardText(() => chart.tipFooters[items[0]?.dataIndex ?? -1] ?? ""),
+            },
+          },
         },
         scales: {
           x: {
@@ -638,13 +668,84 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     listeners.onDrag(event.type === "pointerup" ? DRAG_PHASE.end : DRAG_PHASE.move, level, levels.top);
   };
 
+  // A hover writes the tooltip straight into the document: no state changes and no frame is drawn (design §5.2)
+  const onHover = (event: Event) => {
+    const window = document.defaultView;
+    const tooltip = document.getElementById(ELEMENT_ID.tooltip);
+    if (window === null) {
+      return;
+    }
+    if (tooltip === null) {
+      return;
+    }
+    if (!(event instanceof window.PointerEvent)) {
+      return;
+    }
+    const target = event.target;
+    const content = target instanceof window.Element ? readTipContent(document, target, event.clientX) : null;
+    if (content === null) {
+      tooltip.hidden = true;
+      return;
+    }
+    tooltip.innerHTML = content;
+    tooltip.hidden = false;
+    placeTooltip(document, tooltip, event.clientX, event.clientY);
+  };
+
   document.addEventListener("click", guard(onClick));
+  document.addEventListener("pointermove", guard(onHover));
   document.addEventListener("change", guard(onChange));
   document.addEventListener("input", guard(onInput));
   document.addEventListener("keydown", guard(onKeyDown));
   document.addEventListener("pointerdown", guard(onPointer));
   document.addEventListener("pointermove", guard(onPointer));
   document.addEventListener("pointerup", guard(onPointer));
+}
+
+/**
+ * What the tooltip says of what the hand is over: a level of the histogram, or an element that
+ * carries its own tip; `null` over anything else.
+ */
+function readTipContent(document: Document, target: Element, clientX: number): string | null {
+  const histogram = document.getElementById(ELEMENT_ID.levelHistogram);
+  if (histogram !== null) {
+    if (histogram.contains(target)) {
+      const counts = (histogram.getAttribute("data-counts") ?? "").split(",").map((text) => parseInteger(text));
+      const box = histogram.getBoundingClientRect();
+      if (counts.length === 0) {
+        return null;
+      }
+      if (box.width <= 0) {
+        return null;
+      }
+      const level = Math.max(1, Math.min(counts.length, Math.floor(((clientX - box.left) * counts.length) / box.width) + 1));
+      const count = counts[level - 1] ?? null;
+      return count === null ? null : composeHistogramTip(level, count).html;
+    }
+  }
+  const tipped = target.closest("[data-tip]");
+  if (tipped === null) {
+    return null;
+  }
+  return tipped.querySelector(".tip-content")?.innerHTML ?? null;
+}
+
+// A tooltip keeps this far from every edge of the window (DESIGN.md, Tooltips).
+const TOOLTIP_MARGIN = 8;
+const TOOLTIP_OFFSET = 12;
+
+/** Beside the hand, inside the window by the margin, and below the sticky bar. */
+function placeTooltip(document: Document, tooltip: HTMLElement, clientX: number, clientY: number): void {
+  const window = document.defaultView;
+  if (window === null) {
+    return;
+  }
+  const box = tooltip.getBoundingClientRect();
+  const barBottom = document.getElementById(ELEMENT_ID.bar)?.getBoundingClientRect().bottom ?? 0;
+  const left = Math.max(TOOLTIP_MARGIN, Math.min(window.innerWidth - box.width - TOOLTIP_MARGIN, clientX + TOOLTIP_OFFSET));
+  const top = Math.max(barBottom + TOOLTIP_MARGIN, Math.min(window.innerHeight - box.height - TOOLTIP_MARGIN, clientY + TOOLTIP_OFFSET));
+  tooltip.style.left = `${formatInteger(Math.round(left))}px`;
+  tooltip.style.top = `${formatInteger(Math.round(top))}px`;
 }
 
 /**

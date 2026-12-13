@@ -167,6 +167,7 @@ being sticky, because a bar that covers half of a 390 px screen hides what it co
 | Token | Value | Use |
 | --- | --- | --- |
 | `--histogram-height` | `60px` | The histogram's height, the mockups' `.ms-hist`: 56 units of bars over the axis and its marks. |
+| `--range-mark` | `#ed9c00` | The Elity II levels marked under the histogram's axis, as the mockups' `.ms-hist` marks them. |
 
 **Tooltips**, like the live page's. A heading in `--accent`. One row per series, with its swatch and its numbers. A
 total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the

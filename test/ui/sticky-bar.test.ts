@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { LEVEL_BAR_GAP, type LevelBar } from "@/src/core/fold-level-bar.ts";
 import { DROP_REASON } from "@/src/core/page-address.ts";
 import { TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
-import { composeBar, composeRangeTitle, composeSelection, formatLongDay, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
+import { composeBar, composeHistogramTip, composeRangeTitle, composeSelection, formatLongDay, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
 
 const view = (patch: Partial<ViewState>): ViewState => ({ ...VIEW_STATE_DEFAULT, ...patch });
 const DAYS = ["2026-04-17", "2026-12-02", "2026-12-13"];
@@ -126,5 +126,36 @@ describe("the pieces painted during a drag", () => {
   test("a day in the player's words", () => {
     expect(formatLongDay("2026-08-01")).toBe("1 sierpnia 2026");
     expect(formatLongDay("2026-01-31")).toBe("31 stycznia 2026");
+  });
+});
+
+describe("the histogram's marks and tooltip", () => {
+  test("each Elity II range marked under the axis, cut to the board's top, and one past it not marked", () => {
+    const counts = new Array(200).fill(1);
+    const marks = composeBar(view({}), levelBar({ top: 200, counts }), DAYS, []).histogram!.marks;
+    // Of the nine, Tolypeutes 232–258 and Fovos 257–283 start past 200.
+    expect(marks.map(({ title }) => title)).toEqual([
+      "Elity II: Agar, 38–64",
+      "Elity II: Morthen, 76–102",
+      "Elity II: Goplana, 80–106",
+      "Elity II: Kambion, 92–118",
+      "Elity II: Wrzosera, 164–190",
+      "Elity II: Cerasus, 180–206",
+      "Elity II: Sataniel skrytobójca, 191–217",
+    ]);
+    // 5 units a level: Agar starts after 37 levels and spans 27; Sataniel is cut at 200, 10 levels.
+    expect(marks[0]).toMatchObject({ x: "185.0", width: "135.0" });
+    expect(marks.at(-1)).toMatchObject({ x: "950.0", width: "50.0" });
+  });
+
+  test("the counts a hover reads are the board's, one per level", () => {
+    const counts = [3, 0, 7];
+    expect(composeBar(view({}), levelBar({ top: 3, counts }), DAYS, []).histogram!.counts).toEqual(counts);
+  });
+
+  test("a level and its count, one character apart from many", () => {
+    expect(composeHistogramTip(64, 1).html).toBe("<strong>Poziom 64</strong><div>1 postać</div>");
+    expect(composeHistogramTip(64, 12345).html).toBe("<strong>Poziom 64</strong><div>12\u00a0345 postaci</div>");
+    expect(composeHistogramTip(64, 0).html).toBe("<strong>Poziom 64</strong><div>0 postaci</div>");
   });
 });

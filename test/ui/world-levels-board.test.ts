@@ -198,3 +198,27 @@ describe("a gap", () => {
     expect(document.querySelectorAll("table")).toHaveLength(0);
   });
 });
+
+describe("a bar's tooltip", () => {
+  test("the level, each kept profession someone stood on, the most first, its share and change, and the total", () => {
+    const { document } = draw(board());
+    const tip = document.querySelector('.level-bar[data-level-focus="10"] .tip-content')!;
+    expect(tip.querySelector("strong")!.textContent).toBe("Poziom 10");
+    expect(tip.querySelector(".quiet")!.textContent).toBe("13 grudnia 2026 · zmiana od 2 grudnia 2026");
+    expect([...tip.querySelectorAll(".tip-row")].map((row) => [...row.querySelectorAll("span")].map((span) => `${span.className}|${span.textContent}`))).toEqual([
+      ["swatch swatch-w|", "|Wojownik", "number|3", "number quiet|60,0%", "fall|−2"],
+      ["swatch swatch-m|", "|Mag", "number|2", "number quiet|40,0%", "rise|+1"],
+    ]);
+    expect(tip.querySelector(".tip-total")!.textContent).toBe("Razem: 5 · −1");
+    expect(document.querySelector('.level-bar[data-level-focus="11"] .tip-row')).toBeNull();
+    expect(document.querySelector('.level-bar[data-level-focus="11"]')!.hasAttribute("data-tip")).toBe(true);
+  });
+
+  test("with no comparison, no change is told", () => {
+    const first = board({ baseDay: null, baseCount: null, levels: levels.map(({ level, counts }) => ({ level, counts, baseCounts: null })) });
+    const tip = draw(first).document.querySelector('.level-bar[data-level-focus="10"] .tip-content')!;
+    expect(tip.querySelector(".quiet")!.textContent).toBe("13 grudnia 2026");
+    expect(tip.querySelector(".tip-total")!.textContent).toBe("Razem: 5");
+    expect(tip.querySelectorAll(".rise, .fall")).toHaveLength(0);
+  });
+});

@@ -879,3 +879,68 @@ describe("a world's history", () => {
     expect(harness.window.document.querySelectorAll("#board table.ranking tbody tr")).toHaveLength(6);
   });
 });
+
+describe("tooltips, marks and the author's links", () => {
+  const hover = (harness: Harness, target: { dispatchEvent(event: never): unknown }, clientX = 0) =>
+    target.dispatchEvent(new harness.window.PointerEvent("pointermove", { clientX, clientY: 10, bubbles: true }) as never);
+  const tooltip = (harness: Harness) => element(harness, "#tooltip") as unknown as HTMLElement;
+
+  test("a bar of Poziomy hovered writes its tooltip, and nothing else hovered hides it, with no frame asked for", async () => {
+    const harness = openPage("#swiat/brutal/poziomy?od=60&do=70");
+    startPage(harness.page);
+    await harness.settle();
+    const bar = element(harness, '#board .level-bar[data-level-focus="64"]');
+    hover(harness, bar);
+    expect(tooltip(harness).hidden).toBe(false);
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 64");
+    expect(tooltip(harness).textContent).toContain("Razem:");
+    expect(harness.frames).toHaveLength(0);
+    hover(harness, element(harness, "#board h1"));
+    expect(tooltip(harness).hidden).toBe(true);
+    expect(harness.frames).toHaveLength(0);
+  });
+
+  test("the histogram hovered tells the level under the hand and its count", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    const histogram = element(harness, "#levelHistogram");
+    const counts = histogram.getAttribute("data-counts")!.split(",").map(Number);
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: counts.length }) as DOMRect;
+    hover(harness, histogram, 63.5);
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 64");
+    expect(tooltip(harness).textContent!.replace(/ /g, " ")).toContain(`${counts[63]!.toLocaleString("pl-PL").replace(/ /g, " ")}`);
+    expect(harness.frames).toHaveLength(0);
+  });
+
+  test("the Elity II are marked under the histogram's axis", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    const marks = [...harness.window.document.querySelectorAll('#levelHistogram [data-part="marks"] rect')];
+    expect(marks.length).toBeGreaterThan(0);
+    expect(marks[0]!.querySelector("title")!.textContent).toBe("Elity II: Agar, 38–64");
+  });
+
+  test("Historia's charts title each point with its day and UTC hour, and a callback that throws says nothing rather than breaking", async () => {
+    const harness = openPage("#swiat/brutal/historia");
+    startPage(harness.page);
+    await harness.settle();
+    type Callbacks = { title: (items: { dataIndex: number }[]) => string; label: (item: unknown) => string; footer: (items: { dataIndex: number }[]) => string };
+    const callbacks = (harness.charts[0]!.config as { options: { plugins: { tooltip: { callbacks: Callbacks } } } }).options.plugins.tooltip.callbacks;
+    expect(callbacks.title([{ dataIndex: 0 }])).toMatch(/^17 kwietnia 2026 \(\d\d:\d\d UTC\)$/);
+    expect(callbacks.label({ dataset: { label: "Pasujących" }, parsed: { y: 2169 } })).toBe("Pasujących: 2169");
+    expect(callbacks.label(null)).toBe("");
+    expect(harness.errors).toHaveLength(1);
+    expect(harness.errors[0]).toContain("MargoStat/Caught in the chart");
+  });
+
+  test("the author's links stand in the top bar and in the footer", () => {
+    const harness = openPage("");
+    const hrefs = (selector: string) => [...harness.window.document.querySelectorAll(`${selector} a`)].map((link) => link.getAttribute("href"));
+    const expected = ["https://github.com/KamilGrocholski/chary", "https://kamilgrocholski.github.io/margometer/", "https://www.buymeacoffee.com/KamilGrocholski"];
+    expect(hrefs(".top .author")).toEqual(expected);
+    expect(hrefs(".footer .author")).toEqual(expected);
+    expect(element(harness, ".author img").getAttribute("src")).toBe("vendor/bmc-button.png");
+  });
+});

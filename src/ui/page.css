@@ -37,6 +37,7 @@
   --space-l: 16px;
   --space-xl: 24px;
   --histogram-height: 60px;
+  --range-mark: #ed9c00;
   color-scheme: dark;
 }
 
@@ -398,7 +399,7 @@ a {
 
 .shares {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(20em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(20em, 100%), 1fr));
   gap: var(--space-m) var(--space-xl);
 }
 
@@ -687,7 +688,7 @@ select {
 /* Historia: Chart.js sizes a chart to its box, so the box holds the height. */
 .charts {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(28em, 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(28em, 100%), 1fr));
   gap: var(--space-l);
 }
 
@@ -695,4 +696,93 @@ select {
   position: relative;
   height: 20em;
   min-width: 0;
+}
+
+/* The Elity II levels under the histogram's axis. */
+.histogram-mark {
+  fill: var(--range-mark);
+}
+
+/* The author's links: in the top bar, and in the footer on a phone (DESIGN.md). */
+.author {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
+  margin-left: auto;
+  font-size: var(--text-size-small);
+}
+
+.author a {
+  color: var(--accent);
+}
+
+.footer {
+  display: none;
+  margin: 0 var(--space-xl) var(--space-xl);
+}
+
+/* A tooltip written straight into the document: hovering redraws nothing (design §5.2). */
+.tooltip {
+  position: fixed;
+  z-index: 2;
+  max-width: 22em;
+  padding: var(--space-s) var(--space-m);
+  background: var(--surface);
+  border: var(--line) solid var(--border-control);
+  border-radius: var(--radius-control);
+  font-size: var(--text-size-small);
+  pointer-events: none;
+}
+
+.tooltip strong {
+  display: block;
+  color: var(--accent);
+}
+
+.tip-content {
+  display: none;
+}
+
+.tip-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-xs);
+}
+
+.tip-row > span:nth-child(2) {
+  margin-right: auto;
+}
+
+.tip-total {
+  margin-top: var(--space-xs);
+  padding-top: var(--space-xs);
+  border-top: var(--line) solid var(--border);
+}
+
+/* At 390 px no board scrolls sideways (DESIGN.md, Layout). */
+@media (max-width: 56em) {
+  .top .author {
+    display: none;
+  }
+
+  .footer {
+    display: flex;
+  }
+
+  .top,
+  .board,
+  .bar {
+    margin-left: var(--space-s);
+    margin-right: var(--space-s);
+  }
+
+  .top {
+    padding-left: var(--space-s);
+    padding-right: var(--space-s);
+  }
+
+  .level-bars {
+    gap: 0;
+  }
 }

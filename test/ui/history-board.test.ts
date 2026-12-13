@@ -121,3 +121,10 @@ test("a gap is said under the heading", () => {
   expect(document.querySelector("h1")!.textContent).toBe("aether · Historia");
   expect(text).toContain("Ten świat nie ma jeszcze żadnej migawki w historii.");
 });
+
+test("each point's tooltip: its day and UTC hour, and a suspect one says it may be cut short", () => {
+  const charts = composeHistoryCharts(reading(), view());
+  expect(charts.every(({ tipTitles }) => tipTitles.length === 2)).toBe(true);
+  expect(charts[0]!.tipTitles).toEqual(["17 kwietnia 2026 (16:00 UTC)", "7 maja 2026 (16:00 UTC)"]);
+  expect(charts[0]!.tipFooters).toEqual(["", "⚠ migawka może być obcięta"]);
+});

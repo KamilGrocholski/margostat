@@ -160,8 +160,29 @@ function composeBarsMarkup(reading: Readonly<WorldLevelsReading>, view: Readonly
       baseCounts === null
         ? composeMarkup``
         : composeMarkup`<div class="level-bar-base" style="bottom: ${formatDecimal((100 * sumKept(baseCounts)) / highest, 1)}%"></div>`;
-    const before = baseCounts === null ? "" : `, wcześniej ${formatCount(sumKept(baseCounts))}`;
-    return composeMarkup`<div class="level-bar" data-level-focus="${formatInteger(level)}" aria-pressed="${state.focus === level ? "true" : "false"}" title="Poziom ${formatInteger(level)}: ${formatCount(total)}${before}"><div class="level-bar-fill" style="height: ${formatDecimal((100 * total) / highest, 1)}%">${parts}</div>${mark}</div>`;
+    // The tooltip: each kept profession someone stood on, the most first, its share of the level and its change
+    const tipRows = kept
+      .map(({ letter, index }) => ({
+        letter,
+        name: assertDefined(PROFESSIONS[index], "a profession per index").name,
+        now: assertDefined(counts[index], "a count per profession"),
+        before: baseCounts === null ? null : assertDefined(baseCounts[index], "a compared count per profession"),
+      }))
+      .filter(({ now, before }) => now > 0 || (before ?? 0) > 0)
+      .sort((left, right) => right.now - left.now)
+      .map(({ letter, name, now, before }) => {
+        const share = total > 0 ? `${formatFraction((100 * now) / total, 1)}%` : "—";
+        const change = before === null ? composeMarkup`` : composeMarkup`<span class="${pickToneClass(now - before)}">${formatSignedCount(now - before)}</span>`;
+        return composeMarkup`<div class="tip-row"><span class="swatch swatch-${letter}"></span><span>${name}</span><span class="number">${formatCount(now)}</span><span class="number quiet">${share}</span>${change}</div>`;
+      });
+    const baseTotal = baseCounts === null ? null : sumKept(baseCounts);
+    const tipTotal =
+      baseTotal === null
+        ? composeMarkup`Razem: ${formatCount(total)}`
+        : composeMarkup`Razem: ${formatCount(total)} · <span class="${pickToneClass(total - baseTotal)}">${formatSignedCount(total - baseTotal)}</span>`;
+    const tipWhen = reading.baseDay === null ? formatLongDay(reading.atDay) : `${formatLongDay(reading.atDay)} · zmiana od ${formatLongDay(reading.baseDay)}`;
+    const tip = composeMarkup`<div class="tip-content"><strong>Poziom ${formatInteger(level)}</strong><div class="quiet">${tipWhen}</div>${tipRows}<div class="tip-total">${tipTotal}</div></div>`;
+    return composeMarkup`<div class="level-bar" data-tip data-level-focus="${formatInteger(level)}" aria-pressed="${state.focus === level ? "true" : "false"}" aria-label="Poziom ${formatInteger(level)}: ${formatCount(total)}"><div class="level-bar-fill" style="height: ${formatDecimal((100 * total) / highest, 1)}%">${parts}</div>${mark}${tip}</div>`;
   });
   const baseWords = reading.baseDay === null ? "" : `, kreska: ${formatLongDay(reading.baseDay)}`;
   return composeMarkup`<section class="part"><h2>Poziom po poziomie w przedziale <span class="quiet">· słupek: ${formatLongDay(reading.atDay)} w kolorach profesji${baseWords}</span></h2><div class="level-bars">${bars}</div><div class="ticks-row small"><span>${formatInteger(reading.from)}</span><span>najwięcej na poziomie ${formatInteger(reading.peakLevel)}</span><span>${formatInteger(reading.to)}</span></div></section>`;

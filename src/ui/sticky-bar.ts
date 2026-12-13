@@ -12,6 +12,7 @@ import { LEVEL_BAR_GAP, type LevelBar, type LevelBarGap } from "@/src/core/fold-
 import { ADDRESS_KEY, DAYS_EVERYONE, DROP_REASON, OLD_KEY, type DropReason, type Dropped } from "@/src/core/page-address.ts";
 import { BASE_KIND, DAYS_DEFAULT, TAB, type ViewState } from "@/src/core/view-state.ts";
 import { formatCount } from "@/src/ui/count-text.ts";
+import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
 
 export type BarOption = { readonly value: string; readonly text: string };
@@ -27,7 +28,20 @@ export type Histogram = {
   readonly barWidth: string;
   readonly ticks: readonly { readonly left: string; readonly label: string }[];
   readonly label: string;
+  /** Each level's count, 1 to `top`, for the tooltip a hover writes. */
+  readonly counts: readonly number[];
+  /** The Elity II that let in only their own range, marked under the axis. */
+  readonly marks: readonly HistogramMark[];
 };
+
+export type HistogramMark = { readonly x: string; readonly width: string; readonly title: string };
+
+// The marks under the histogram's axis, in its viewBox: below the axis at 56.5, above the bottom at 64.
+export const MARK_TOP = 58;
+export const MARK_HEIGHT = 6;
+
+/** The group of named ranges whose levels the histogram marks. */
+const MARKED_GROUP_LABEL = "Elity II";
 
 export type Bar = {
   /** The board's top level; `null` until its file is read, and the level fields wait for it. */
@@ -303,7 +317,26 @@ function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number
     barWidth: formatDecimal(top > BARS_WITH_GAP_MAXIMUM ? unit : unit * 0.8, 2),
     ticks,
     label: `Postaci na każdym poziomie od 1 do ${formatInteger(top)}, wybrany przedział ${formatInteger(from)}–${formatInteger(to)}`,
+    counts,
+    marks: (NAMED_RANGE_GROUPS.find(({ label }) => label === MARKED_GROUP_LABEL)?.ranges ?? []).flatMap(({ name, from: low, to: high }) => {
+      const cut = Math.min(high ?? top, top);
+      if (low > cut) {
+        return [];
+      }
+      return [
+        {
+          x: formatDecimal((low - 1) * unit, 1),
+          width: formatDecimal((cut - low + 1) * unit, 1),
+          title: `${MARKED_GROUP_LABEL}: ${name}, ${formatInteger(low)}–${high === null ? `${formatInteger(top)}` : formatInteger(high)}`,
+        },
+      ];
+    }),
   };
+}
+
+/** What the histogram's tooltip says of one level. */
+export function composeHistogramTip(level: number, count: number): Markup {
+  return composeMarkup`<strong>Poziom ${formatInteger(level)}</strong><div>${formatCount(count)} ${count === 1 ? "postać" : "postaci"}</div>`;
 }
 
 function composeSummary(view: Readonly<ViewState>, levelBar: Readonly<LevelBar> | LevelFileState): string {

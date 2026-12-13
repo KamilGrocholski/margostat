@@ -14,6 +14,7 @@
         <button type="button" id="tabAllWorlds" aria-pressed="true">Wszystkie światy</button>
         <label class="field">Świat <select id="worldSelect"></select></label>
       </nav>
+      <nav class="author" aria-label="Od autora"><a href="https://github.com/KamilGrocholski/chary">Kod źródłowy</a><a href="https://kamilgrocholski.github.io/margometer/">MargoMeter — licznik obrażeń</a><a href="https://www.buymeacoffee.com/KamilGrocholski"><img src="vendor/bmc-button.png" width="145" height="40" alt="Postaw mi kawę (Buy Me a Coffee)" /></a></nav>
     </header>
     <nav class="sections" id="sections" aria-label="Część świata" hidden>
       <button type="button" data-section="profesje" aria-pressed="false">Profesje</button>
@@ -39,6 +40,7 @@
         <rect class="histogram-shade" data-part="right" x="0" y="0" width="0" height="56" />
         <rect class="histogram-selection" data-part="selection" x="0" y="0" width="0" height="56" />
         <line class="histogram-axis" x1="0" y1="56.5" x2="1000" y2="56.5" />
+        <g data-part="marks"></g>
       </svg>
       <div class="ticks" id="histogramTicks" aria-hidden="true"></div>
       <p class="small" id="histogramNote">Ładowanie…</p>
@@ -63,6 +65,10 @@
     <main class="board" id="board" aria-live="polite">
       <p class="quiet">Ładowanie…</p>
     </main>
+    <footer class="footer">
+      <nav class="author" aria-label="Od autora"><a href="https://github.com/KamilGrocholski/chary">Kod źródłowy</a><a href="https://kamilgrocholski.github.io/margometer/">MargoMeter — licznik obrażeń</a><a href="https://www.buymeacoffee.com/KamilGrocholski"><img src="vendor/bmc-button.png" width="145" height="40" alt="Postaw mi kawę (Buy Me a Coffee)" /></a></nav>
+    </footer>
+    <div class="tooltip" id="tooltip" role="tooltip" hidden></div>
     <script type="module" src="page.js"></script>
   </body>
 </html>
