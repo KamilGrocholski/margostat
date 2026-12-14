@@ -18,9 +18,10 @@ import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeChartFailedMarkup } from "@/src/ui/board-status.ts";
 import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
 import type { HistoryChart } from "@/src/ui/history-board.ts";
-import { LEVEL_CELLS, LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
+import { ALL_WORLDS_BOARD_INTENT, type AllWorldsBoardIntent } from "@/src/ui/all-worlds-board.ts";
+import { LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
+import { composeHistogramTip } from "@/src/ui/histogram-tip.ts";
 import {
-  composeHistogramTip,
   composeRangeTitle,
   composeSelection,
   MARK_HEIGHT,
@@ -82,6 +83,8 @@ export type GestureListeners = {
   onRestore(): void;
   /** The histogram pressed, dragged across or let go, at a level of a board whose top is `top`. */
   onDrag(phase: DragPhase, level: number, top: number): void;
+  /** A world clicked on "Wszystkie światy", or the chart shown whole again: the board's own, not the view. */
+  onAllWorldsBoard(intent: AllWorldsBoardIntent): void;
   /** A gesture on Poziomy that changes what the board keeps of its own, not the view. */
   onLevelsBoard(intent: LevelsBoardIntent): void;
   onCaught(caught: Caught): void;
@@ -206,6 +209,10 @@ export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: bool
     bars?.setAttribute("stroke-width", bar.histogram.barWidth);
     histogram?.setAttribute("aria-label", bar.histogram.label);
     histogram?.setAttribute("data-counts", bar.histogram.counts.map(formatInteger).join(","));
+    // The hover's tooltip reads these back, so it computes no board (U15)
+    histogram?.setAttribute("data-profession-counts", bar.histogram.professionCounts?.map((atLevel) => atLevel.map(formatInteger).join(",")).join(";") ?? "");
+    histogram?.setAttribute("data-professions", bar.professions.map(formatInteger).join(","));
+    histogram?.setAttribute("data-who", bar.histogram.who);
     const marks = histogram?.querySelector('[data-part="marks"]');
     if (marks !== null) {
       if (marks !== undefined) {
@@ -441,6 +448,16 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       }
       return;
     }
+    if (target.closest("[data-world-clear]") !== null) {
+      listeners.onAllWorldsBoard({ kind: ALL_WORLDS_BOARD_INTENT.clear });
+      return;
+    }
+    // A world's line, its name at the line's end, or its row in the table
+    const world = target.closest("[data-world-pick]")?.getAttribute("data-world-pick") ?? "";
+    if (world !== "") {
+      listeners.onAllWorldsBoard({ kind: ALL_WORLDS_BOARD_INTENT.toggle, world });
+      return;
+    }
     // A named range on the board: an open one runs to the board's top
     const rangeButton = target.closest("[data-range-from]");
     if (rangeButton !== null) {
@@ -471,12 +488,6 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     const threshold = ACTIVITY_THRESHOLDS.find(({ key }) => key === thresholdText);
     if (threshold !== undefined) {
       listeners.onIntent({ kind: INTENT.setThreshold, threshold: threshold.key });
-      return;
-    }
-    const cellsText = target.closest("[data-level-cells]")?.getAttribute("data-level-cells");
-    const cells = Object.values(LEVEL_CELLS).find((value) => value === cellsText);
-    if (cells !== undefined) {
-      listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.cells, cells });
       return;
     }
     const sectionText = target.closest("[data-section]")?.getAttribute("data-section");
@@ -710,8 +721,11 @@ function readTipContent(document: Document, target: Element, clientX: number): s
   const histogram = document.getElementById(ELEMENT_ID.levelHistogram);
   if (histogram !== null) {
     if (histogram.contains(target)) {
-      const counts = (histogram.getAttribute("data-counts") ?? "").split(",").map((text) => parseInteger(text));
+      const counts = parseCounts(histogram.getAttribute("data-counts") ?? "");
       const box = histogram.getBoundingClientRect();
+      if (counts === null) {
+        return null;
+      }
       if (counts.length === 0) {
         return null;
       }
@@ -719,8 +733,18 @@ function readTipContent(document: Document, target: Element, clientX: number): s
         return null;
       }
       const level = Math.max(1, Math.min(counts.length, Math.floor(((clientX - box.left) * counts.length) / box.width) + 1));
-      const count = counts[level - 1] ?? null;
-      return count === null ? null : composeHistogramTip(level, count).html;
+      // A level split by profession only where every level reads whole; otherwise the tip goes without it
+      const professionText = histogram.getAttribute("data-profession-counts") ?? "";
+      const split = professionText === "" ? [] : professionText.split(";").map(parseCounts);
+      const professionCounts = split.length === counts.length ? split.flatMap((atLevel) => (atLevel === null ? [] : [atLevel])) : [];
+      const professions = (histogram.getAttribute("data-professions") ?? "").split(",").flatMap((text) => PROFESSIONS.filter(({ id }) => formatInteger(id) === text).map(({ id }) => id));
+      return composeHistogramTip({
+        level,
+        counts,
+        professionCounts: professionCounts.length === counts.length ? professionCounts : null,
+        professions,
+        who: histogram.getAttribute("data-who") ?? "",
+      }).html;
     }
   }
   const tipped = target.closest("[data-tip]");
@@ -728,6 +752,13 @@ function readTipContent(document: Document, target: Element, clientX: number): s
     return null;
   }
   return tipped.querySelector(".tip-content")?.innerHTML ?? null;
+}
+
+/** A comma list of counts the bar wrote; `null` if any of it does not read. */
+function parseCounts(text: string): number[] | null {
+  const counts = text.split(",").map((cell) => parseInteger(cell));
+  const read = counts.flatMap((count) => (count === null ? [] : [count]));
+  return read.length === counts.length ? read : null;
 }
 
 // A tooltip keeps this far from every edge of the window (DESIGN.md, Tooltips).

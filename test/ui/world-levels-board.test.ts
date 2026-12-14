@@ -7,8 +7,6 @@ import { VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
 import {
   applyLevelsBoardIntent,
   composeWorldLevelsMarkup,
-  formatLevelCount,
-  LEVEL_CELLS,
   LEVELS_BOARD_INTENT,
   LEVELS_BOARD_STATE_DEFAULT,
   NAMED_RANGES_ASKED,
@@ -54,15 +52,13 @@ function draw(drawn: WorldLevelsBoard, shown: ViewState = view(), state: LevelsB
   return {
     document,
     text: document.body.textContent!.replace(/ /g, " "),
-    levelRows: [...document.querySelectorAll(".level-row")].map(cellsOf),
-    levelFoot: [...(tables[1]?.querySelectorAll("tfoot td") ?? [])].map((cell) => `${cell.className}|${cell.textContent!.trim()}`),
     bars: [...document.querySelectorAll(".level-bar")].map((bar) => [
       bar.getAttribute("data-level-focus"),
       bar.querySelector(".level-bar-fill")!.getAttribute("style"),
       bar.querySelectorAll(".level-bar-fill > div").length,
       bar.querySelector(".level-bar-base")?.getAttribute("style") ?? null,
     ]),
-    rangeRows: [...tables.slice(2)].flatMap((table) => [...table.querySelectorAll("tbody tr")].map(cellsOf)),
+    rangeRows: [...tables.slice(1)].flatMap((table) => [...table.querySelectorAll("tbody tr")].map(cellsOf)),
   };
 }
 
@@ -87,48 +83,21 @@ describe("the bars", () => {
   });
 });
 
-describe("the level table", () => {
-  test("by count: a level nobody stood on in either is left out and counted in the note, the most of a level in bold", () => {
-    const { levelRows, levelFoot, text, document } = draw(board());
-    expect(levelRows.map((row) => row.slice(0, 4))).toEqual([
-      ["number|10", "number|5", "number|3", "number|2"],
-      ["number|12", "number|4", "number|4", "number quiet|·"],
-    ]);
-    expect(document.querySelector('.level-row[data-level-focus="10"] strong')!.textContent).toBe("3");
-    expect(levelFoot.slice(0, 4)).toEqual(["number|10–12", "number|9", "number|7", "number|2"]);
-    expect(text).toContain("1 poziom bez graczy w obu migawkach — pominięte.");
-  });
-
-  test("by change: every cell signed and toned, and no change a dot", () => {
-    const { levelRows, levelFoot, text } = draw(board(), view(), { ...LEVELS_BOARD_STATE_DEFAULT, cells: LEVEL_CELLS.change });
-    expect(levelRows.map((row) => row.slice(0, 5))).toEqual([
-      ["number|10", "number fall|−1", "number fall|−2", "number rise|+1", "number quiet|·"],
-      ["number|12", "number rise|+4", "number rise|+4", "number quiet|·", "number quiet|·"],
-    ]);
-    expect(levelFoot.slice(0, 4)).toEqual(["number|10–12", "number rise|+3", "number rise|+2", "number rise|+1"]);
-    expect(text).toContain("Zmiana liczby graczy od 2 grudnia 2026, poziom po poziomie.");
-  });
-
-  test("with no comparison there is no change to show, whatever the board kept", () => {
-    const first = board({ baseDay: null, baseCount: null, levels: levels.map(({ level, counts }) => ({ level, counts, baseCounts: null })) });
-    const { levelRows, document } = draw(first, view(), { ...LEVELS_BOARD_STATE_DEFAULT, cells: LEVEL_CELLS.change });
-    expect(levelRows.map((row) => row[1])).toEqual(["number|5", "number|4"]);
-    expect(document.querySelectorAll("[data-level-cells]")).toHaveLength(0);
-  });
-
-  test("only the kept professions are columns", () => {
-    const { document } = draw(board(), view({ professions: [1, 6] }));
-    expect([...document.querySelectorAll(".ranking")[1]!.querySelectorAll("thead th")].map((cell) => cell.textContent!.trim())).toEqual(["Poziom", "Razem", "Wojownik", "Łowca"]);
+describe("no table of professions level by level", () => {
+  test("it was dropped as too long (2026-12-14): the professions table and the named ranges' tables are all", () => {
+    const { document, text } = draw(board());
+    expect(text).not.toContain("Profesje poziom po poziomie");
+    expect(document.querySelectorAll("table")).toHaveLength(1 + 5);
   });
 });
 
 describe("the professions and the tiles", () => {
   test("the whole range, then one level with the way back", () => {
     expect(draw(board()).text).toContain("Profesje: przedział 10–12 (9 graczy)");
-    const focused = draw(board({ focus: 12 }));
+    const focused = draw(board({ focus: 12 }), view(), { ...LEVELS_BOARD_STATE_DEFAULT, focus: 12 });
     expect(focused.text).toContain("Profesje: poziom 12 (9 graczy)");
     expect(focused.document.querySelector('button[data-level-focus=""]')!.textContent).toBe("← cały przedział 10–12");
-    expect(focused.document.querySelector('.level-row[data-level-focus="12"]')!.getAttribute("aria-selected")).toBe("true");
+    expect(focused.document.querySelector('.level-bar[data-level-focus="12"]')!.getAttribute("aria-pressed")).toBe("true");
   });
 
   test("a small selection is said beside its table", () => {
@@ -181,12 +150,7 @@ describe("the board's own state", () => {
     expect(focused.focus).toBe(64);
     expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.focus, level: 64 }).focus).toBeNull();
     expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.focus, level: 65 }).focus).toBe(65);
-    expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.cells, cells: LEVEL_CELLS.change })).toEqual({ ...focused, cells: LEVEL_CELLS.change });
     expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.abyss, level: 120 }).abyssLevel).toBe(120);
-  });
-
-  test("levels left out are counted in Polish plurals", () => {
-    expect([1, 2, 4, 5, 12, 22, 25, 112].map(formatLevelCount)).toEqual(["1 poziom", "2 poziomy", "4 poziomy", "5 poziomów", "12 poziomów", "22 poziomy", "25 poziomów", "112 poziomów"]);
   });
 });
 

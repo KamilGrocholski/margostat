@@ -88,7 +88,15 @@ One page, `index.html`. Two tabs: **Wszystkie światy** and **Świat**. "Świat"
   new characters since the previous snapshot, dated by it, whatever the comparison: the board's `renderVals` draws them
   so, and `levels/<w>.json` holds exactly that (§4.2).
 - **Świat → Poziomy:** every level from 1 to the data's top, the range level by level against the comparison, and
-  the named ranges in one table.
+  the named ranges in one table. The mockups' table of professions level by level is dropped as too long (decided
+  2026-12-14 by the maintainer); a level's professions are a click on its bar, or the histogram's tooltip.
+
+Each part of a board is a card of its own on the page's surface, as the mockups draw them, not a divider inside one
+card (decided 2026-12-14 by the maintainer). On "Wszystkie światy" a click on a world's line, its name or its row puts
+it on the index chart, and further clicks add more; the rest go grey, and "Pokaż wszystkie" shows every world again.
+The worlds picked are the board's own and stay out of the address. The histogram's tooltip tells of the level under the
+hand: its share of every level, its professions where the file splits them, and its share of each named range it falls
+in.
 - **Świat → Historia:** today's population chart, activity chart and change table, drawn as today on the two paths of
   `CONTEXT.md` (**Default path**, `AGENTS.md` **C14**).
 
@@ -525,8 +533,9 @@ Where core departs from the mockups, by decision:
 - **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
   **U10**). Shares of the kept ones alone would sum to 100%.
 - **The index chart names one riser and one faller, the fastest per week among the worlds counting `SMALL_COUNT` or
-  more** (step 8c). The mockups gave each of 21 worlds a hue of its own, and none of those is a token (`DESIGN.md`,
-  the Token Rule). The rest are drawn quiet and named at their end. A world under `SMALL_COUNT` is marked `*` in the
+  more** (step 8c), by ▲ and ▼ at their line's end. Each world draws in its own hue, as the mockups do: the hues
+  became tokens on 2026-12-14 by the maintainer's call (`DESIGN.md`, The worlds), so that a world clicked on the chart
+  can be found in the table and along its line. Every line is named at its end. A world under `SMALL_COUNT` is marked `*` in the
   table, and a percentage of a few players does not make a trend.
 
 Historia, held against `web/history.ts` and `web/filters.ts`:

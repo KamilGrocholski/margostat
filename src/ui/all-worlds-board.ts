@@ -1,12 +1,12 @@
 /**
  * "Wszystkie światy" drawn (design §3.1): the summary, the ranked table with its marks, the chart of
  * every world as an index, and the professions, composed as markup from the board's reading. The
- * behaviour is the board's `renderVals` (`design/2026-12-13-redesign/Wszystkie-swiaty-2.dc.html`),
- * but not its 21 world hues: those are no tokens, so every line is quiet but the fastest riser and
- * faller, which take `--rise` and `--fall` with their sign, and every line is named at its end.
+ * behaviour is the board's `renderVals` (`design/2026-12-13-redesign/Wszystkie-swiaty-2.dc.html`):
+ * each world drawn in its own hue, a click on a line, a name or a row putting worlds on the chart
+ * one by one and greying the rest. The worlds picked are the board's own, not the address's.
  */
 
-import { assertDefined } from "@/libs/assert.ts";
+import { assert, assertDefined } from "@/libs/assert.ts";
 import { formatDecimal, formatInteger, parseInteger } from "@/libs/number-text.ts";
 import { encodeIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
@@ -23,6 +23,7 @@ import {
 } from "@/src/core/fold-all-worlds.ts";
 import type { ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
+import { TRACKED_WORLDS, WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
 import { BASE_KIND, type ViewState } from "@/src/core/view-state.ts";
 import {
   formatBytes,
@@ -38,6 +39,20 @@ import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout
 import { composeCountedWords, composeProfessionNames, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { formatDaysWords } from "@/src/ui/sticky-bar.ts";
+
+/** What the board keeps of its own between frames. */
+export type AllWorldsBoardState = {
+  /** The worlds a click put on the chart, in the order they were picked; none means every world. */
+  readonly picked: readonly string[];
+};
+
+export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [] };
+
+export const ALL_WORLDS_BOARD_INTENT = { toggle: "toggle", clear: "clear" } as const;
+
+export type AllWorldsBoardIntent =
+  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.toggle; readonly world: string }
+  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.clear };
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
   [LEVEL_BAR_GAP.daysBetweenPresets]:
@@ -72,7 +87,26 @@ const CHART_TEXT_SIZE = 15;
 // A chart that runs over more months than this is one this program did not draw: the data starts in 2026.
 const MONTHS_MAXIMUM = 240;
 
-export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Readonly<ViewState>): Markup {
+export function applyAllWorldsBoardIntent(state: Readonly<AllWorldsBoardState>, intent: Readonly<AllWorldsBoardIntent>): AllWorldsBoardState {
+  switch (intent.kind) {
+    case ALL_WORLDS_BOARD_INTENT.toggle: {
+      // A second click on a picked world takes it off again, as the mockup's `toggle` does.
+      const picked = state.picked.includes(intent.world) ? state.picked.filter((world) => world !== intent.world) : [...state.picked, intent.world];
+      assert(picked.length <= WORLDS_MAXIMUM, "no more worlds picked than are tracked");
+      return { picked };
+    }
+    case ALL_WORLDS_BOARD_INTENT.clear: {
+      return ALL_WORLDS_BOARD_STATE_DEFAULT;
+    }
+  }
+}
+
+/** A tracked world's hue is a token of its own (DESIGN.md, The worlds); one that is not tracked stays quiet. */
+function pickHueClass(world: string): string {
+  return TRACKED_WORLDS.some((tracked) => tracked === world) ? `world-${world}` : "";
+}
+
+export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Readonly<ViewState>, state: Readonly<AllWorldsBoardState>): Markup {
   const heading = composeMarkup`<h1>Wszystkie światy</h1><p class="small">${composeCountedWords(view)} · każdy świat porównany ze swoją migawką: ${composeBaseWords(view)}</p>`;
   switch (board.kind) {
     case ALL_WORLDS_BOARD.gap: {
@@ -82,7 +116,9 @@ export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Re
       return composeMarkup`${heading}${composeFilesProgressMarkup(board.files)}`;
     }
     case ALL_WORLDS_BOARD.drawn: {
-      return composeMarkup`${heading}${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading)}${composeChartMarkup(board.chart, view)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`;
+      // A world picked on another day may have left the table: only the ones still in it count as picked
+      const picked = state.picked.filter((world) => board.reading.rows.some((row) => row.world === world));
+      return composeMarkup`${heading}${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`;
     }
   }
 }
@@ -132,8 +168,8 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
   }${formatSignedCount(change)}${percent}</span></div>${otherNote}</div>`;
 }
 
-function composeTableMarkup(reading: Readonly<AllWorldsReading>): Markup {
-  const rows = reading.rows.map(composeRowMarkup);
+function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonly string[]): Markup {
+  const rows = reading.rows.map((row) => composeRowMarkup(row, picked));
   const missing = reading.missing.map(
     ({ world, reason }) => composeMarkup`<tr class="missing"><td>${world}</td><td colspan="4" class="quiet">${MISSING_WORDS[reason]}</td></tr>`,
   );
@@ -143,7 +179,9 @@ function composeTableMarkup(reading: Readonly<AllWorldsReading>): Markup {
   return composeMarkup`<div class="column"><div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}</div>`;
 }
 
-function composeRowMarkup(row: Readonly<WorldRow>): Markup {
+function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[]): Markup {
+  const isPicked = picked.includes(row.world);
+  const isOn = picked.length === 0 ? true : isPicked;
   const week = row.percentPerWeek;
   const weekText = week === null ? "—" : `${formatSignedFraction(week, 1)}%${row.isSmall ? " *" : ""}`;
   // Toned as written: a rate that rounds to ±0,0% is no rise, whatever its sign.
@@ -151,11 +189,14 @@ function composeRowMarkup(row: Readonly<WorldRow>): Markup {
   const arrow = row.change > 0 ? "▲ " : row.change < 0 ? "▼ " : "";
   // The two days stay together; only "inny okres" may go to a line of its own.
   const period = composeMarkup`<span class="nowrap">${formatShortDay(row.baseDay)} → ${formatShortDay(row.atDay)}</span>${row.isOtherPeriod ? composeMarkup` <span class="nowrap">· inny okres</span>` : composeMarkup``}`;
-  return composeMarkup`<tr data-world="${row.world}"><td class="world">${row.world}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
+  const name = composeMarkup`<button type="button" class="world-name${isOn ? "" : " quiet"}" aria-pressed="${isPicked ? "true" : "false"}"><span class="swatch swatch-world ${isOn ? pickHueClass(row.world) : ""}"></span>${row.world}</button>`;
+  return composeMarkup`<tr data-world-pick="${row.world}" aria-selected="${isPicked ? "true" : "false"}"><td class="world">${name}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
 }
 
-function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<ViewState>): Markup {
-  const title = composeMarkup`<h2>Porównanie światów w czasie <span class="quiet">· ${composeRangeWords(view)}</span></h2>`;
+function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<ViewState>, picked: readonly string[]): Markup {
+  const hint = picked.length === 0 ? "wszystkie światy" : `wybrane: ${picked.join(", ")}`;
+  const clear = picked.length === 0 ? composeMarkup`` : composeMarkup`<button type="button" data-world-clear>Pokaż wszystkie</button>`;
+  const title = composeMarkup`<div class="chart-head"><h2>Porównanie światów w czasie <span class="quiet">· ${composeRangeWords(view)}</span></h2><span class="small">${hint}</span>${clear}</div>`;
   if (chart === null) {
     return composeMarkup`<section class="column column-wide">${title}<p class="quiet">Nie ma czego narysować.</p></section>`;
   }
@@ -209,16 +250,18 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   );
   const lines = ends
     .map((end, index) => {
-      const tone = end.world === chart.riser ? "rise" : end.world === chart.faller ? "fall" : "quiet";
-      const sign = tone === "rise" ? "▲ " : tone === "fall" ? "▼ " : "";
+      const isPicked = picked.includes(end.world);
+      const isOn = picked.length === 0 ? true : isPicked;
+      const sign = end.world === chart.riser ? "▲ " : end.world === chart.faller ? "▼ " : "";
       const labelY = assertDefined(labelHeights[index], "a name per line");
+      const state = isPicked ? "index-line-picked" : isOn ? "" : "index-line-off";
       return {
-        isQuiet: tone === "quiet",
-        markup: composeMarkup`<g class="index-line index-line-${tone}"><polyline points="${end.points}"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${end.world}</text></g>`,
+        // Greyed lines go first, then the shown ones, the picked last, so nothing crosses over a picked line
+        order: isPicked ? 2 : isOn ? 1 : 0,
+        markup: composeMarkup`<g class="index-line ${state} ${isOn ? pickHueClass(end.world) : ""}" data-world-pick="${end.world}"><polyline class="index-hit" points="${end.points}"/><polyline class="index-visible" points="${end.points}"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${end.world}</text></g>`,
       };
     })
-    // The named lines go last, so no quiet one crosses over them
-    .sort((left, right) => (left.isQuiet === right.isQuiet ? 0 : left.isQuiet ? -1 : 1))
+    .sort((left, right) => left.order - right.order)
     .map(({ markup }) => markup);
 
   const label = `Gracze każdego świata, ${composeRangeWords(view)}, jako indeks względem jego pierwszej migawki, od ${formatShortDay(encodeIsoDay(chart.start))} do ${formatShortDay(encodeIsoDay(chart.end))}`;
@@ -227,7 +270,7 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     chart.faller === null ? "" : `▼ najszybciej maleje: ${chart.faller}.`,
     unindexed.length === 0 ? "" : `Bez linii (0 graczy w pierwszej migawce): ${unindexed.join(", ")}.`,
   ].filter((sentence) => sentence !== "");
-  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}">${grid}${months}${lines}</svg><p class="small">100 = pierwsza migawka świata w tym przedziale poziomów. ${named.join(" ")}</p></section>`;
+  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}">${grid}${months}${lines}</svg><p class="small">100 = pierwsza migawka świata w tym przedziale poziomów. ${named.join(" ")} Kliknij linię, podpis albo wiersz tabeli; kolejne kliknięcia dokładają światy.</p></section>`;
 }
 
 function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {

@@ -2,7 +2,7 @@ import { describe, expect, test } from "bun:test";
 import { LEVEL_BAR_GAP, type LevelBar } from "@/src/core/fold-level-bar.ts";
 import { DROP_REASON } from "@/src/core/page-address.ts";
 import { TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
-import { composeBar, composeHistogramTip, composeRangeTitle, composeSelection, formatLongDay, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
+import { composeBar, composeRangeTitle, composeSelection, formatLongDay, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
 
 const view = (patch: Partial<ViewState>): ViewState => ({ ...VIEW_STATE_DEFAULT, ...patch });
 const DAYS = ["2026-04-17", "2026-12-02", "2026-12-13"];
@@ -11,6 +11,7 @@ const DAYS = ["2026-04-17", "2026-12-02", "2026-12-13"];
 const levelBar = (patch: Partial<LevelBar> = {}): LevelBar => ({
   top: 10,
   counts: [1, 2, 3, 100, 5, 6, 0, 8, 9, 10],
+  professionCounts: null,
   gap: null,
   isProfessionSplit: true,
   atDay: "2026-12-13",
@@ -153,9 +154,14 @@ describe("the histogram's marks and tooltip", () => {
     expect(composeBar(view({}), levelBar({ top: 3, counts }), DAYS, []).histogram!.counts).toEqual(counts);
   });
 
-  test("a level and its count, one character apart from many", () => {
-    expect(composeHistogramTip(64, 1).html).toBe("<strong>Poziom 64</strong><div>1 postać</div>");
-    expect(composeHistogramTip(64, 12345).html).toBe("<strong>Poziom 64</strong><div>12\u00a0345 postaci</div>");
-    expect(composeHistogramTip(64, 0).html).toBe("<strong>Poziom 64</strong><div>0 postaci</div>");
+  test("a hover's tooltip is handed the levels by profession and who is counted", () => {
+    const professionCounts = [
+      [1, 0, 0, 0, 0, 0],
+      [0, 2, 0, 0, 0, 0],
+    ];
+    const histogram = composeBar(view({ days: 7 }), levelBar({ top: 2, counts: [1, 2], professionCounts }), DAYS, []).histogram!;
+    expect(histogram.professionCounts).toEqual(professionCounts);
+    expect(histogram.who).toBe("online ≤ 7 dni");
+    expect(composeBar(view({ days: null }), levelBar(), DAYS, []).histogram!.who).toBe("");
   });
 });

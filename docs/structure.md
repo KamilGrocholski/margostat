@@ -160,11 +160,12 @@ The document and nothing else: it writes what core counted and reads a gesture b
 
 | Path | For |
 | --- | --- |
-| `src/ui/all-worlds-board.ts` | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the index chart and the professions |
+| `src/ui/all-worlds-board.ts` | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the index chart in each world's hue and the professions; the worlds a click put on the chart |
 | `src/ui/board-status.ts` | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
 | `src/ui/chart-layout.ts` | the geometry the boards' SVG charts share: a value axis in round steps, and the names right of a plot pushed apart |
 | `src/ui/count-text.ts` | counts, changes and percentages as a Polish reader writes them, and a count of worlds with its plural |
 | `src/ui/counted-words.ts` | the words a board uses to say who it counts, and each profession's colour letter |
+| `src/ui/histogram-tip.ts` | the tooltip of one level of the bar's histogram: its share of every level, its professions, and its share of each named range it falls in |
 | `src/ui/document.ts` | the only module that touches the document: it writes the boards, the tabs and the bar, paints a drag, and reads a gesture as an intent |
 | `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
 | `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |
@@ -172,7 +173,7 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 | `src/ui/history-board.ts` | "Świat → Historia" drawn: the summary, the threshold picker, the status line of the filtered path, the change table, and what each of the three charts shows |
-| `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, the level table by count or by change, and every named range in one table; the board's own focus, cells and Otchłań level |
+| `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |
 | `src/ui/world-professions-board.ts` | "Świat → Profesje" drawn: the table of gains and losses, the share chart and the new characters |
 
 ## `tools/`

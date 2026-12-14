@@ -107,6 +107,43 @@ Each clears 3.3:1 as a line on every surface. None reaches 4.5:1 as 11 px text: 
 **Contrast is checked by a test, not by eye.** A figure quoted here is the measurement it was taken from, and the
 guard of step 8 measures it again over the stylesheet.
 
+### The worlds
+
+Each tracked world draws its line on "Wszystkie światy" in a hue of its own, and the hue is spent on nothing else
+but that world's swatch in the table. The mockups assigned them (`Wszystkie-swiaty-2.dc.html`, `hueOf`): the worlds
+in alphabetical order around the colour wheel, `hsl(round(i · 360 / 21), 75%, 66% or 78%)`, the lightness alternating
+so neighbours stand apart. Brought back on 2026-12-14 by the maintainer, so that a world picked on the chart can be
+found in the table and along its line; until then every line was quiet but the fastest riser and faller.
+
+| Token | Value | World |
+| --- | --- | --- |
+| `--world-aether` | `#e96767` | aether: hue 0°, lightness 66% |
+| `--world-aldous` | `#f1b59d` | aldous: hue 17°, lightness 78% |
+| `--world-berufs` | `#e9b167` | berufs: hue 34°, lightness 66% |
+| `--world-brutal` | `#f1e49d` | brutal: hue 51°, lightness 78% |
+| `--world-classic` | `#d6e967` | classic: hue 69°, lightness 66% |
+| `--world-fobos` | `#cdf19d` | fobos: hue 86°, lightness 78% |
+| `--world-gefion` | `#8ce967` | gefion: hue 103°, lightness 66% |
+| `--world-gordion` | `#9df19d` | gordion: hue 120°, lightness 78% |
+| `--world-hutena` | `#67e98c` | hutena: hue 137°, lightness 66% |
+| `--world-jaruna` | `#9df1cd` | jaruna: hue 154°, lightness 78% |
+| `--world-katahha` | `#67e9d6` | katahha: hue 171°, lightness 66% |
+| `--world-lelwani` | `#9de4f1` | lelwani: hue 189°, lightness 78% |
+| `--world-luvia` | `#67b1e9` | luvia: hue 206°, lightness 66% |
+| `--world-majuna` | `#9db5f1` | majuna: hue 223°, lightness 78% |
+| `--world-nomada` | `#6767e9` | nomada: hue 240°, lightness 66% |
+| `--world-perkun` | `#b59df1` | perkun: hue 257°, lightness 78% |
+| `--world-tarhuna` | `#b167e9` | tarhuna: hue 274°, lightness 66% |
+| `--world-telawel` | `#e49df1` | telawel: hue 291°, lightness 78% |
+| `--world-tempest` | `#e967d6` | tempest: hue 309°, lightness 66% |
+| `--world-zemyna` | `#f19dcd` | zemyna: hue 326°, lightness 78% |
+| `--world-zorza` | `#e9678c` | zorza: hue 343°, lightness 66% |
+
+Each clears 3.5:1 as a line on every surface: `nomada` is the lowest, 3.55:1 on `--track` (measured 2026-12-14). Not
+every one reaches 4.5:1 as text, so **a world's name is drawn in `--text`**, its hue on the line, the dot and the
+swatch beside it. A world that joins the tracked list gets its hue in the commit that adds it; a test holds the list
+and the tokens equal.
+
 ## Typography
 
 The system font stack at 13 px, as MargoMeter. The boards also spell 11, 12, 16 and 26 px. Each becomes a token with

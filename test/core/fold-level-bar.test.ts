@@ -73,6 +73,19 @@ describe("one world's histogram, held against the tallies of its file", () => {
     expect([bar.atDay, bar.baseDay]).toEqual([day, encodeIsoDay(brutal.startedAt[0]!)]);
   });
 
+  test("by profession, all six whatever the bar keeps, each level summing the kept ones to its count", () => {
+    const day = encodeIsoDay(brutal.startedAt[5]!);
+    const bar = foldWorldLevelBar(manifest, brutal.levels, "brutal", view({ day, days: 7, professions: [2, 6] }));
+    const every = tallyWorldLevels(brutal.levels, null, 2, [1, 2, 3, 4, 5, 6]);
+    expect(bar.professionCounts!.length).toBe(bar.top);
+    for (let profession = 0; profession < 6; profession += 1) {
+      expect(sum(bar.professionCounts!.map((atLevel) => atLevel[profession]!))).toBe(every.professionCounts[profession]![5]!);
+    }
+    expect(bar.professionCounts!.map((atLevel) => atLevel[1]! + atLevel[5]!)).toEqual([...bar.counts!]);
+    // Something stands outside the kept two, or the test would hold nothing
+    expect(sum(bar.professionCounts!.map((atLevel) => atLevel[0]!))).toBeGreaterThan(0);
+  });
+
   test("the first snapshot has no comparison", () => {
     const bar = foldWorldLevelBar(manifest, brutal.levels, "brutal", view({ day: encodeIsoDay(brutal.startedAt[0]!) }));
     expect(bar.counts).not.toBeNull();
@@ -103,6 +116,8 @@ describe("every world's histogram, held against the board's sums", () => {
     expect(bar.top).toBe(Math.max(brutal.levels.level.at(-1)!, perkun.levels.level.at(-1)!));
     expect(bar.isProfessionSplit).toBe(true);
     expect(bar.baseDay).toBeNull();
+    // levels.json sums the professions by level, so nothing splits a level by profession here
+    expect(bar.professionCounts).toBeNull();
   });
 
   test("a world standing on another day is left out of the sum", () => {

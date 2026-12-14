@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
+import { TRACKED_WORLDS } from "@/src/core/tracked-worlds.ts";
 
 // The Token Rule and the contrast figures of DESIGN.md, held over the stylesheet itself.
 const design = await Bun.file("DESIGN.md").text();
@@ -85,11 +86,44 @@ describe("contrast, measured again", () => {
     }
   });
 
+  test.each(SURFACES)("every world's hue clears 3:1 as a line on %s", (surface) => {
+    for (const world of TRACKED_WORLDS) {
+      expect(calculateContrast(token(`--world-${world}`), token(surface))).toBeGreaterThanOrEqual(3);
+    }
+  });
+
   test("the figures DESIGN.md quotes are the ones measured", () => {
     expect(calculateContrast(token("--border"), token("--surface-raised")).toFixed(2)).toBe("1.17");
     expect(calculateContrast(token("--border-control"), token("--track")).toFixed(2)).toBe("3.06");
     expect(calculateContrast(token("--profession-h"), token("--surface-raised")).toFixed(1)).toBe("4.1");
     const lines = ["w", "m", "p", "t", "b", "h"].flatMap((letter) => SURFACES.map((surface) => calculateContrast(token(`--profession-${letter}`), token(surface))));
     expect(Math.min(...lines).toFixed(1)).toBe("3.3");
+    const worlds = TRACKED_WORLDS.flatMap((world) => SURFACES.map((surface) => calculateContrast(token(`--world-${world}`), token(surface))));
+    expect(Math.min(...worlds).toFixed(2)).toBe("3.55");
+    expect(calculateContrast(token("--world-nomada"), token("--track")).toFixed(2)).toBe("3.55");
+  });
+});
+
+// A world joins the tracked list with its hue, and a hue never outlives its world.
+function readWorldHues(text: string): { tokens: string[]; classes: string[] } {
+  return {
+    tokens: [...readRootTokens(text).keys()].filter((name) => name.startsWith("--world-")).map((name) => name.slice("--world-".length)),
+    classes: [...text.matchAll(/^\.world-([a-z0-9-]+) \{\s*color: var\(--world-([a-z0-9-]+)\);/gm)].filter(([, name, hue]) => name === hue).map(([, name]) => name!),
+  };
+}
+
+describe("the worlds' hues", () => {
+  test("every tracked world has a token and a class giving it, and nothing else does", () => {
+    const { tokens, classes } = readWorldHues(css);
+    expect(tokens).toEqual([...TRACKED_WORLDS]);
+    expect(classes).toEqual([...TRACKED_WORLDS]);
+  });
+
+  test("the guard finds a world without its hue, and one hue too many", () => {
+    const without = readWorldHues(css.replace(/^  --world-luvia: [^;]+;\n/m, "").replace(/^\.world-luvia \{[^}]*\}\n/m, ""));
+    expect(without.tokens).not.toContain("luvia");
+    expect(without.classes).not.toContain("luvia");
+    const extra = readWorldHues(css.replace(":root {", ":root {\n  --world-stara: #ffffff;"));
+    expect(extra.tokens).toContain("stara");
   });
 });

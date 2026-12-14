@@ -1,10 +1,10 @@
 /**
  * "Świat → Poziomy" drawn (design §3.1): the named ranges to pick from, "Otchłań", the range against
- * the comparison and the first snapshot, its levels as bars and as a table by count or by change,
- * the professions of the range or of one level, and every named range in one table. The behaviour
- * is the board's `renderVals` (`design/2026-12-13-redesign/Swiat-poziomy.dc.html`). The level the
- * board focuses, what the table's cells show and "Otchłań"'s level are the board's own, not the
- * address's, as the mockup keeps them.
+ * the comparison and the first snapshot, its levels as bars, the professions of the range or of
+ * one level, and every named range in one table. The behaviour is the board's `renderVals`
+ * (`design/2026-12-13-redesign/Swiat-poziomy.dc.html`), without its table of professions level by
+ * level, dropped by the maintainer on 2026-12-14 as too long. The level the board focuses and
+ * "Otchłań"'s level are the board's own, not the address's, as the mockup keeps them.
  */
 
 import { assert, assertDefined } from "@/libs/assert.ts";
@@ -28,26 +28,20 @@ import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
 import { formatLongDay } from "@/src/ui/sticky-bar.ts";
 import { composeShareRowMarkup } from "@/src/ui/world-professions-board.ts";
 
-export const LEVEL_CELLS = { count: "count", change: "change" } as const;
-
-export type LevelCells = (typeof LEVEL_CELLS)[keyof typeof LEVEL_CELLS];
-
 /** What the board keeps of its own between frames. */
 export type LevelsBoardState = {
   /** The level whose professions the board shows; `null` for the whole range. */
   readonly focus: number | null;
-  readonly cells: LevelCells;
   /** The level "Otchłań"'s opponents are worked out for. */
   readonly abyssLevel: number;
 };
 
-export const LEVELS_BOARD_STATE_DEFAULT: LevelsBoardState = { focus: null, cells: LEVEL_CELLS.count, abyssLevel: ABYSS_LEVEL_DEFAULT };
+export const LEVELS_BOARD_STATE_DEFAULT: LevelsBoardState = { focus: null, abyssLevel: ABYSS_LEVEL_DEFAULT };
 
-export const LEVELS_BOARD_INTENT = { focus: "focus", cells: "cells", abyss: "abyss" } as const;
+export const LEVELS_BOARD_INTENT = { focus: "focus", abyss: "abyss" } as const;
 
 export type LevelsBoardIntent =
   | { readonly kind: typeof LEVELS_BOARD_INTENT.focus; readonly level: number | null }
-  | { readonly kind: typeof LEVELS_BOARD_INTENT.cells; readonly cells: LevelCells }
   | { readonly kind: typeof LEVELS_BOARD_INTENT.abyss; readonly level: number };
 
 /** Every named range, in the order the table draws them, as core takes them. */
@@ -72,9 +66,6 @@ export function applyLevelsBoardIntent(state: Readonly<LevelsBoardState>, intent
       // A second press on the focused level lets it go, as the mockup's `pick` does.
       return { ...state, focus: intent.level === state.focus ? null : intent.level };
     }
-    case LEVELS_BOARD_INTENT.cells: {
-      return { ...state, cells: intent.cells };
-    }
     case LEVELS_BOARD_INTENT.abyss: {
       return { ...state, abyssLevel: intent.level };
     }
@@ -93,7 +84,7 @@ export function composeWorldLevelsMarkup(board: Readonly<WorldLevelsBoard>, view
         reading.baseDay === null
           ? `migawka z ${formatLongDay(reading.atDay)}, bez porównania`
           : `${formatLongDay(reading.atDay)} wobec ${formatLongDay(reading.baseDay)}`;
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, poziom po poziomie · ${period}</p>${composeChipsMarkup(reading, state)}${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeLevelTableMarkup(reading, view, state)}${composeRangeTablesMarkup(reading)}`;
+      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, poziom po poziomie · ${period}</p>${composeChipsMarkup(reading, state)}${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeRangeTablesMarkup(reading)}`;
     }
   }
 }
@@ -207,95 +198,6 @@ function composeProfessionsMarkup(reading: Readonly<WorldLevelsReading>, view: R
   return composeMarkup`<section class="part"><h2>Profesje: ${what}</h2>${back}<div class="table-scroll"><table class="ranking"><thead><tr><th>Profesja</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Udział</th><th class="number">Udział, zmiana</th></tr></thead><tbody>${rows.map(
     ({ id, name, share }) => composeShareRowMarkup(name, PROFESSION_LETTER[id], share),
   )}</tbody></table></div>${small}</section>`;
-}
-
-function composeLevelTableMarkup(reading: Readonly<WorldLevelsReading>, view: Readonly<ViewState>, state: Readonly<LevelsBoardState>): Markup {
-  const kept = PROFESSIONS.flatMap(({ id, name }, index) => (view.professions.includes(id) ? [{ letter: PROFESSION_LETTER[id], name, index }] : []));
-  const isChange = state.cells === LEVEL_CELLS.change ? reading.baseDay !== null : false;
-  const pickKept = (counts: readonly number[]) => kept.map(({ index }) => assertDefined(counts[index], "a count per profession"));
-  const sum = (counts: readonly number[]) => counts.reduce((total, count) => total + count, 0);
-
-  // A row per level someone stood on in either snapshot; the rest are counted in the note
-  const rows = reading.levels.flatMap(({ level, counts, baseCounts }) => {
-    const now = pickKept(counts);
-    const before = baseCounts === null ? null : pickKept(baseCounts);
-    if (sum(now) === 0) {
-      if (before === null) {
-        return [];
-      }
-      if (sum(before) === 0) {
-        return [];
-      }
-    }
-    const most = Math.max(...now);
-    const cells = now.map((count, index) => {
-      if (isChange) {
-        const change = count - assertDefined(before?.[index], "a compared count per profession");
-        return change === 0 ? composeMarkup`<td class="number quiet">·</td>` : composeMarkup`<td class="number ${pickToneClass(change)}">${formatSignedCount(change)}</td>`;
-      }
-      if (count === 0) {
-        return composeMarkup`<td class="number quiet">·</td>`;
-      }
-      return count === most ? composeMarkup`<td class="number"><strong>${formatCount(count)}</strong></td>` : composeMarkup`<td class="number">${formatCount(count)}</td>`;
-    });
-    const total = isChange
-      ? composeMarkup`<td class="number ${pickToneClass(sum(now) - sum(before ?? []))}">${formatSignedCount(sum(now) - sum(before ?? []))}</td>`
-      : composeMarkup`<td class="number">${formatCount(sum(now))}</td>`;
-    return [
-      composeMarkup`<tr class="level-row" data-level-focus="${formatInteger(level)}" aria-selected="${reading.focus === level ? "true" : "false"}"><td class="number">${formatInteger(level)}</td>${total}${cells}</tr>`,
-    ];
-  });
-  const empty = reading.levels.length - rows.length;
-
-  // The range summed, by count or by change
-  const rangeNow = kept.map(({ index }) => sum(reading.levels.map(({ counts }) => assertDefined(counts[index], "a count per profession"))));
-  const rangeBefore =
-    reading.baseDay === null
-      ? null
-      : kept.map(({ index }) => sum(reading.levels.map(({ baseCounts }) => assertDefined(baseCounts?.[index], "a compared count per profession"))));
-  const footCells = rangeNow.map((count, index) => {
-    if (isChange) {
-      const change = count - assertDefined(rangeBefore?.[index], "a compared sum per profession");
-      return composeMarkup`<td class="number ${pickToneClass(change)}">${formatSignedCount(change)}</td>`;
-    }
-    return composeMarkup`<td class="number">${formatCount(count)}</td>`;
-  });
-  const footTotal = isChange
-    ? composeMarkup`<td class="number ${pickToneClass(sum(rangeNow) - sum(rangeBefore ?? []))}">${formatSignedCount(sum(rangeNow) - sum(rangeBefore ?? []))}</td>`
-    : composeMarkup`<td class="number">${formatCount(sum(rangeNow))}</td>`;
-
-  const toggle =
-    reading.baseDay === null
-      ? composeMarkup``
-      : composeMarkup`<div class="chips" role="group" aria-label="Co pokazać w komórkach"><button class="chip" type="button" data-level-cells="${LEVEL_CELLS.count}" aria-pressed="${isChange ? "false" : "true"}">Liczby ${formatShortDay(reading.atDay)}</button><button class="chip" type="button" data-level-cells="${LEVEL_CELLS.change}" aria-pressed="${isChange ? "true" : "false"}">Zmiana od ${formatShortDay(reading.baseDay)}</button></div>`;
-  const what = isChange
-    ? `Zmiana liczby graczy od ${formatLongDay(assertDefined(reading.baseDay, "a change has its comparison"))}, poziom po poziomie.`
-    : "Pogrubiona: najliczniejsza profesja na poziomie.";
-  const emptyWords = empty > 0 ? ` ${formatLevelCount(empty)} bez graczy w obu migawkach — pominięte.` : "";
-  return composeMarkup`<section class="part"><h2>Profesje poziom po poziomie <span class="quiet">· kliknij poziom, żeby zobaczyć jego profesje wyżej</span></h2>${toggle}<div class="table-scroll"><table class="ranking"><thead><tr><th class="number">Poziom</th><th class="number">Razem</th>${kept.map(
-    ({ letter, name }) => composeMarkup`<th class="number"><span class="swatch swatch-${letter}"></span> ${name}</th>`,
-  )}</tr></thead><tbody>${rows}</tbody><tfoot><tr><td class="number">${formatRangeText(reading.from, reading.to)}</td>${footTotal}${footCells}</tr></tfoot></table></div><p class="small">${what}${emptyWords}</p></section>`;
-}
-
-/** A count of levels with the noun in its Polish plural: one, two to four but not twelve to fourteen, and the rest. */
-export function formatLevelCount(count: number): string {
-  assert(count >= 1, "a count of levels left out is some");
-  const lastDigit = count % 10;
-  const lastTwoDigits = count % 100;
-  if (count === 1) {
-    return "1 poziom";
-  }
-  if (lastDigit >= 2) {
-    if (lastDigit <= 4) {
-      if (lastTwoDigits < 12) {
-        return `${formatCount(count)} poziomy`;
-      }
-      if (lastTwoDigits > 14) {
-        return `${formatCount(count)} poziomy`;
-      }
-    }
-  }
-  return `${formatCount(count)} poziomów`;
 }
 
 function composeRangeTablesMarkup(reading: Readonly<WorldLevelsReading>): Markup {

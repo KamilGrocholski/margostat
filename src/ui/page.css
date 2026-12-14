@@ -38,6 +38,27 @@
   --space-xl: 24px;
   --histogram-height: 60px;
   --range-mark: #ed9c00;
+  --world-aether: #e96767;
+  --world-aldous: #f1b59d;
+  --world-berufs: #e9b167;
+  --world-brutal: #f1e49d;
+  --world-classic: #d6e967;
+  --world-fobos: #cdf19d;
+  --world-gefion: #8ce967;
+  --world-gordion: #9df19d;
+  --world-hutena: #67e98c;
+  --world-jaruna: #9df1cd;
+  --world-katahha: #67e9d6;
+  --world-lelwani: #9de4f1;
+  --world-luvia: #67b1e9;
+  --world-majuna: #9db5f1;
+  --world-nomada: #6767e9;
+  --world-perkun: #b59df1;
+  --world-tarhuna: #b167e9;
+  --world-telawel: #e49df1;
+  --world-tempest: #e967d6;
+  --world-zemyna: #f19dcd;
+  --world-zorza: #e9678c;
   color-scheme: dark;
 }
 
@@ -115,17 +136,26 @@ a {
   color: var(--text-quiet);
 }
 
+/*
+ * A board stands on the page's surface, and each of its parts is a card of its own, as the mockups
+ * draw them: the summary, the table and the chart side by side, the professions. Only the board's
+ * own children are cards, so a part that holds columns never holds a card inside a card.
+ */
 .board {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
   margin: var(--space-l) var(--space-xl) var(--space-xl);
-  padding: var(--space-m);
-  background: var(--surface-raised);
-  border: var(--line) solid var(--border);
-  border-radius: var(--radius-card);
 }
 
-.board h1 {
-  margin: 0 0 var(--space-s);
+.board > h1 {
+  margin: 0;
   font-size: var(--text-size-title);
+}
+
+/* The line under a board's title belongs to it, closer than the gap between parts. */
+.board > h1 + .small {
+  margin-top: calc(-1 * var(--space-m));
 }
 
 .board h2 {
@@ -133,11 +163,14 @@ a {
   font-size: var(--text-size-title);
 }
 
-/* A part of a board: the table, the chart, the professions, each under a quiet divider. */
-.part {
-  margin-top: var(--space-l);
-  padding-top: var(--space-m);
-  border-top: var(--line) solid var(--border);
+.board > .part,
+.board > .summary,
+.board > .columns > .column,
+.board > .charts > .chart-box {
+  padding: var(--space-m) var(--space-l);
+  background: var(--surface-raised);
+  border: var(--line) solid var(--border);
+  border-radius: var(--radius-card);
 }
 
 /* A change, with its sign beside the colour (the Colour Never Alone Rule). */
@@ -159,7 +192,6 @@ a {
   flex-wrap: wrap;
   align-items: baseline;
   gap: var(--space-s) var(--space-xl);
-  margin: var(--space-m) 0;
 }
 
 .summary > div {
@@ -263,45 +295,179 @@ a {
   fill: var(--text-quiet);
 }
 
-.index-line polyline {
+/* A world's line in its own hue, set as its colour by its world's class; a greyed one has none. */
+.index-line {
+  color: var(--text-quiet);
+  cursor: pointer;
+}
+
+.index-visible {
   fill: none;
+  stroke: currentColor;
   stroke-linejoin: round;
   stroke-width: var(--focus-ring);
 }
 
+/* A line is thin; the hand aims at a wider stroke nobody sees. */
+.index-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: var(--space-m);
+}
+
+.index-line circle {
+  fill: currentColor;
+}
+
+.index-line text {
+  fill: var(--text);
+}
+
 .index-leader {
+  stroke: currentColor;
   stroke-opacity: 0.5;
 }
 
-.index-line-quiet polyline,
-.index-line-quiet .index-leader {
-  stroke: var(--text-quiet);
+.index-line:hover .index-visible,
+.index-line-picked .index-visible {
+  stroke-width: var(--space-xs);
+}
+
+.index-line-picked text {
+  font-weight: bold;
+}
+
+.index-line-off .index-visible,
+.index-line-off .index-leader {
   stroke-opacity: 0.4;
 }
 
-.index-line-quiet circle,
-.index-line-quiet text {
+.index-line-off text {
   fill: var(--text-quiet);
 }
 
-.index-line-rise polyline,
-.index-line-rise .index-leader {
-  stroke: var(--rise);
+.world-aether {
+  color: var(--world-aether);
 }
 
-.index-line-rise circle,
-.index-line-rise text {
-  fill: var(--rise);
+.world-aldous {
+  color: var(--world-aldous);
 }
 
-.index-line-fall polyline,
-.index-line-fall .index-leader {
-  stroke: var(--fall);
+.world-berufs {
+  color: var(--world-berufs);
 }
 
-.index-line-fall circle,
-.index-line-fall text {
-  fill: var(--fall);
+.world-brutal {
+  color: var(--world-brutal);
+}
+
+.world-classic {
+  color: var(--world-classic);
+}
+
+.world-fobos {
+  color: var(--world-fobos);
+}
+
+.world-gefion {
+  color: var(--world-gefion);
+}
+
+.world-gordion {
+  color: var(--world-gordion);
+}
+
+.world-hutena {
+  color: var(--world-hutena);
+}
+
+.world-jaruna {
+  color: var(--world-jaruna);
+}
+
+.world-katahha {
+  color: var(--world-katahha);
+}
+
+.world-lelwani {
+  color: var(--world-lelwani);
+}
+
+.world-luvia {
+  color: var(--world-luvia);
+}
+
+.world-majuna {
+  color: var(--world-majuna);
+}
+
+.world-nomada {
+  color: var(--world-nomada);
+}
+
+.world-perkun {
+  color: var(--world-perkun);
+}
+
+.world-tarhuna {
+  color: var(--world-tarhuna);
+}
+
+.world-telawel {
+  color: var(--world-telawel);
+}
+
+.world-tempest {
+  color: var(--world-tempest);
+}
+
+.world-zemyna {
+  color: var(--world-zemyna);
+}
+
+.world-zorza {
+  color: var(--world-zorza);
+}
+
+.chart-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-s) var(--space-m);
+  margin-bottom: var(--space-s);
+}
+
+.chart-head h2 {
+  margin: 0;
+  margin-right: auto;
+}
+
+/* "Wszystkie światy": a row is a world to put on the chart, its name a button for the keyboard. */
+.ranking tr[data-world-pick] {
+  cursor: pointer;
+}
+
+.ranking tr[data-world-pick]:hover td {
+  background: var(--track);
+}
+
+.world-name {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: bold;
+}
+
+.world-name.quiet {
+  color: var(--text-quiet);
+}
+
+.swatch-world {
+  background: currentColor;
 }
 
 /* "Świat → Profesje": each profession's share over time, drawn in its own colour. */
@@ -681,10 +847,6 @@ select {
   justify-content: space-between;
 }
 
-.level-row {
-  cursor: pointer;
-}
-
 /* Historia: Chart.js sizes a chart to its box, so the box holds the height. */
 .charts {
   display: grid;
@@ -726,7 +888,7 @@ select {
 .tooltip {
   position: fixed;
   z-index: 2;
-  max-width: 22em;
+  max-width: 26em;
   padding: var(--space-s) var(--space-m);
   background: var(--surface);
   border: var(--line) solid var(--border-control);
@@ -751,6 +913,21 @@ select {
 }
 
 .tip-row > span:nth-child(2) {
+  margin-right: auto;
+}
+
+/* The histogram's tooltip: a level's share of each named range it falls in, under the range's group. */
+.tip-group {
+  margin-top: var(--space-xs);
+}
+
+.tip-range {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-s);
+}
+
+.tip-range > span:first-child {
   margin-right: auto;
 }
 

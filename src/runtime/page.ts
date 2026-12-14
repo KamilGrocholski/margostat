@@ -27,7 +27,13 @@ import { STREAM, type Console } from "@/src/ports/console.ts";
 import { PublishedFileMalformed, type PublishedFile, type PublishedFileFailure } from "@/src/ports/published-file.ts";
 import { settle } from "@/src/ports/settle.ts";
 import { PAGE_FAILURE_FATES, PAGE_FATE } from "@/src/runtime/page-failure-fates.ts";
-import { composeAllWorldsMarkup } from "@/src/ui/all-worlds-board.ts";
+import {
+  ALL_WORLDS_BOARD_STATE_DEFAULT,
+  applyAllWorldsBoardIntent,
+  composeAllWorldsMarkup,
+  type AllWorldsBoardIntent,
+  type AllWorldsBoardState,
+} from "@/src/ui/all-worlds-board.ts";
 import {
   composeBoardHeadingMarkup,
   composeFrameFailedMarkup,
@@ -130,7 +136,9 @@ export type Page = {
   typingTimer: number | null;
   drag: Drag | null;
   dragTimer: number | null;
-  /** What Poziomy keeps of its own: the focused level, the table's cells, "Otchłań"'s level. */
+  /** What "Wszystkie światy" keeps of its own: the worlds a click put on the chart. */
+  allWorldsBoard: AllWorldsBoardState;
+  /** What Poziomy keeps of its own: the focused level and "Otchłań"'s level. */
   levelsBoard: LevelsBoardState;
   /** One console entry per kind of failure and file, never one per frame (AGENTS.md E9). */
   readonly reported: Set<string>;
@@ -154,6 +162,7 @@ export function initPage(io: PageIo): Page {
     typingTimer: null,
     drag: null,
     dragTimer: null,
+    allWorldsBoard: ALL_WORLDS_BOARD_STATE_DEFAULT,
     levelsBoard: LEVELS_BOARD_STATE_DEFAULT,
     reported: new Set(),
   };
@@ -174,6 +183,7 @@ export function startPage(page: Page): null | PageMarkupIncomplete {
     onTyping: (intent) => onTyping(page, intent),
     onRestore: () => onRestore(page),
     onDrag: (phase, level, top) => onDrag(page, phase, level, top),
+    onAllWorldsBoard: (intent) => onAllWorldsBoard(page, intent),
     onLevelsBoard: (intent) => onLevelsBoard(page, intent),
     onCaught: (caught) => reportCaught(page, "gesture", caught),
   });
@@ -211,6 +221,11 @@ function onIntent(page: Page, intent: Readonly<Intent>): void {
   const view = applyIntent(page.view, intent);
   readFiles(page, composeNeededFiles(view, composeSplitWorlds(page), composeHistoryIds(page, view)));
   page.view = view;
+  markStale(page);
+}
+
+function onAllWorldsBoard(page: Page, intent: Readonly<AllWorldsBoardIntent>): void {
+  page.allWorldsBoard = applyAllWorldsBoardIntent(page.allWorldsBoard, intent);
   markStale(page);
 }
 
@@ -516,7 +531,7 @@ function onFrame(page: Page): void {
           // Still on its way: the board counts it as not in yet
         }
       }
-      return composeAllWorldsMarkup(foldAllWorldsBoard(manifest.value, levels.value.worlds, worldLevels, page.view), page.view);
+      return composeAllWorldsMarkup(foldAllWorldsBoard(manifest.value, levels.value.worlds, worldLevels, page.view), page.view, page.allWorldsBoard);
     }
     assert(boardFile.file === PAGE_FILE.worldLevels, "the board stands on levels.json or on a world's file");
     const file = assertDefined(page.worldLevels.get(boardFile.world), "a world file read is held");

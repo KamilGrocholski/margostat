@@ -60,7 +60,7 @@ export function composeWorldProfessionsMarkup(board: Readonly<WorldProfessionsBo
     }
     case WORLD_PROFESSIONS_BOARD.drawn: {
       const reading = board.reading;
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · ${composePeriodWords(reading)}</p>${composeTableMarkup(reading, view)}<div class="columns part">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>`;
+      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · ${composePeriodWords(reading)}</p>${composeTableMarkup(reading, view)}<div class="columns">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>`;
     }
   }
 }

@@ -12,7 +12,6 @@ import { LEVEL_BAR_GAP, type LevelBar, type LevelBarGap } from "@/src/core/fold-
 import { ADDRESS_KEY, DAYS_EVERYONE, DROP_REASON, OLD_KEY, type DropReason, type Dropped } from "@/src/core/page-address.ts";
 import { BASE_KIND, DAYS_DEFAULT, TAB, type ViewState } from "@/src/core/view-state.ts";
 import { formatCount } from "@/src/ui/count-text.ts";
-import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
 
 export type BarOption = { readonly value: string; readonly text: string };
@@ -30,6 +29,10 @@ export type Histogram = {
   readonly label: string;
   /** Each level's count, 1 to `top`, for the tooltip a hover writes. */
   readonly counts: readonly number[];
+  /** Each level's six professions for the same tooltip; `null` where the file does not split them. */
+  readonly professionCounts: readonly (readonly number[])[] | null;
+  /** Who the counts are beyond "postaci": "online ≤ 30 dni", or nothing for everyone. */
+  readonly who: string;
   /** The Elity II that let in only their own range, marked under the axis. */
   readonly marks: readonly HistogramMark[];
 };
@@ -182,7 +185,7 @@ export function composeBar(
       ...(top === null ? [] : composePresetGroups(top)),
     ],
     presetValue: preset === null ? "" : preset.value,
-    histogram: typeof levelBar === "string" ? null : composeHistogram(levelBar, from, to),
+    histogram: typeof levelBar === "string" ? null : composeHistogram(levelBar, from, to, view.days === null ? "" : formatDaysWords(view.days)),
     histogramNote:
       typeof levelBar === "string" ? FILE_STATE_WORDS[levelBar] : levelBar.gap === null ? "" : GAP_WORDS[levelBar.gap],
     dayOptions: [...new Set([...days, dayValue])]
@@ -285,7 +288,7 @@ function composePresetGroups(top: number): readonly BarOptionGroup[] {
   }));
 }
 
-function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number): Histogram | null {
+function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number, who: string): Histogram | null {
   const counts = levelBar.counts;
   if (counts === null) {
     return null;
@@ -318,6 +321,8 @@ function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number
     ticks,
     label: `Postaci na każdym poziomie od 1 do ${formatInteger(top)}, wybrany przedział ${formatInteger(from)}–${formatInteger(to)}`,
     counts,
+    professionCounts: levelBar.professionCounts,
+    who,
     marks: (NAMED_RANGE_GROUPS.find(({ label }) => label === MARKED_GROUP_LABEL)?.ranges ?? []).flatMap(({ name, from: low, to: high }) => {
       const cut = Math.min(high ?? top, top);
       if (low > cut) {
@@ -332,11 +337,6 @@ function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number
       ];
     }),
   };
-}
-
-/** What the histogram's tooltip says of one level. */
-export function composeHistogramTip(level: number, count: number): Markup {
-  return composeMarkup`<strong>Poziom ${formatInteger(level)}</strong><div>${formatCount(count)} ${count === 1 ? "postać" : "postaci"}</div>`;
 }
 
 function composeSummary(view: Readonly<ViewState>, levelBar: Readonly<LevelBar> | LevelFileState): string {

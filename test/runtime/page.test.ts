@@ -598,8 +598,36 @@ describe("every world's board", () => {
     expect(rows[1]![2]).toBe(`${change < 0 ? "▼ −" : "▲ +"}${Math.abs(change)}`);
     expect(rows[1]![4]).toBe("02.12 → 13.12");
     expect(professionNames(harness)).toHaveLength(6);
-    expect(harness.window.document.querySelectorAll("#board .index-chart polyline")).toHaveLength(2);
+    expect(harness.window.document.querySelectorAll("#board .index-chart .index-visible")).toHaveLength(2);
     expect([...harness.files.readsByPath.keys()].filter((path) => path.startsWith("levels/"))).toEqual([]);
+  });
+
+  test("a click on a row or a line puts its world on the chart, a second takes it off, and the address stays", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const document = harness.window.document;
+    // An SVG element has no click(): the event is sent as the browser sends it
+    const click = (selector: string) => element(harness, selector).dispatchEvent(new harness.window.MouseEvent("click", { bubbles: true }));
+    const lineClasses = () => [...document.querySelectorAll("#board .index-line")].map((line) => `${line.getAttribute("data-world-pick")}|${line.getAttribute("class")!.split(/\s+/).filter(Boolean).join(" ")}`);
+    expect(lineClasses().sort()).toEqual(["brutal|index-line world-brutal", "perkun|index-line world-perkun"]);
+    click('#board tr[data-world-pick="perkun"] .world-name');
+    await harness.settle();
+    expect(lineClasses()).toEqual(["brutal|index-line index-line-off", "perkun|index-line index-line-picked world-perkun"]);
+    expect(element(harness, '#board tr[data-world-pick="perkun"]').getAttribute("aria-selected")).toBe("true");
+    expect(harness.address.hash).toBe("#wszystkie");
+    // A line's text at its end is the line too
+    click('#board .index-line[data-world-pick="brutal"] text');
+    await harness.settle();
+    expect(lineClasses().filter((line) => line.includes("index-line-picked"))).toHaveLength(2);
+    click('#board .index-line[data-world-pick="perkun"] .index-hit');
+    await harness.settle();
+    expect(lineClasses()).toEqual(["perkun|index-line index-line-off", "brutal|index-line index-line-picked world-brutal"]);
+    click("#board [data-world-clear]");
+    await harness.settle();
+    expect(lineClasses().sort()).toEqual(["brutal|index-line world-brutal", "perkun|index-line world-perkun"]);
+    expect(document.querySelector("#board [data-world-clear]")).toBeNull();
+    expect(harness.errors).toEqual([]);
   });
 
   test("a narrowed range keeps levels.json's table, and its professions wait for every world's file, read once each", async () => {
@@ -709,11 +737,8 @@ describe("a world's levels", () => {
     const trend = JSON.parse(published.get("trends.json")!).worlds.brutal;
     const last = trend.id.length - 1;
     const counted = [0, 1, 2].reduce((sum: number, bucket: number) => sum + trend.act[bucket][last], 0);
-    const foot = [...harness.window.document.querySelectorAll("#board .level-row")].reduce(
-      (sum, row) => sum + Number(row.querySelectorAll("td")[1]!.textContent!.replace(/ /g, "")),
-      0,
-    );
-    expect(foot).toBe(counted);
+    const inRange = Number(element(harness, "#board .summary strong").textContent!.replace(/ /g, ""));
+    expect(inRange).toBe(counted);
     expect(harness.window.document.querySelectorAll("#board .level-bar").length).toBeGreaterThan(100);
     expect([...harness.files.readsByPath.keys()]).toEqual(["manifest.json", "trends.json", "levels/brutal.json"]);
     expect(harness.errors).toEqual([]);
@@ -741,7 +766,7 @@ describe("a world's levels", () => {
     expect(harness.address.hash).toBe(`#swiat/brutal/poziomy?od=287&do=${top}`);
   });
 
-  test("a level pressed shows its professions, and pressed again lets go; the cells switch to changes", async () => {
+  test("a level pressed shows its professions, and pressed again lets go", async () => {
     const harness = openPage("#swiat/brutal/poziomy?od=60&do=70");
     startPage(harness.page);
     await harness.settle();
@@ -752,10 +777,6 @@ describe("a world's levels", () => {
     click(harness, '#board .level-bar[data-level-focus="64"]');
     await harness.settle();
     expect(boardText(harness)).toContain("Profesje: przedział 60–70");
-    click(harness, '#board [data-level-cells="change"]');
-    await harness.settle();
-    expect(element(harness, '#board [data-level-cells="change"]').getAttribute("aria-pressed")).toBe("true");
-    expect(boardText(harness)).toContain("Zmiana liczby graczy od");
   });
 
   test("Otchłań's level, typed and left, is cut to its minimum, and its chip sets the range", async () => {

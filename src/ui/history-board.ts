@@ -69,7 +69,7 @@ export function composeHistoryMarkup(board: Readonly<HistoryBoard>, view: Readon
       const charts = composeHistoryCharts(reading, view).map(
         ({ key }) => composeMarkup`<div class="chart-box"><canvas data-chart="${key}"></canvas></div>`,
       );
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · cała historia świata</p>${composeStatusMarkup(reading)}${composeSummaryMarkup(reading)}${composeThresholdMarkup(reading)}<div class="charts part">${charts}</div>${composeChangeTableMarkup(reading)}`;
+      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · cała historia świata</p>${composeStatusMarkup(reading)}${composeSummaryMarkup(reading)}${composeThresholdMarkup(reading)}<div class="charts">${charts}</div>${composeChangeTableMarkup(reading)}`;
     }
   }
 }
