@@ -38,6 +38,7 @@ import {
   composeBoardHeadingMarkup,
   composeFrameFailedMarkup,
   composeLoadingMarkup,
+  isLoadingMarkup,
   composeUndrawnMarkup,
 } from "@/src/ui/board-status.ts";
 import {
@@ -555,9 +556,9 @@ function onFrame(page: Page): void {
   page.charts = [];
   if (board instanceof Caught) {
     reportCaught(page, "board", board);
-    renderBoard(document, composeFrameFailedMarkup());
+    renderBoard(document, composeFrameFailedMarkup(), false);
   } else {
-    renderBoard(document, board);
+    renderBoard(document, board, isLoadingMarkup(board));
     page.charts = renderCharts(document, charts, page.io.chart, (caught) => reportCaught(page, "chart", caught));
   }
 

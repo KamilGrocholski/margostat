@@ -143,8 +143,15 @@ Each clears 3.5:1 as a line on every surface: `nomada` is the lowest, 3.55:1 on 
 world's name at the end of its line is drawn in its hue too**, so a name is found by its colour (the maintainer's
 choice, 2026-12-14). As text on the chart's card, `--surface-raised`, every hue but one reaches 4.5:1: `nomada` stops
 at 3.76:1, an accepted shortfall. A name under the hand or picked is **knocked out of its hue**: `--surface` glyphs
-over a stroke in the hue, which `nomada` again bounds at 4.07:1 (both measured 2026-12-14). A world that joins the
-tracked list gets its hue in the commit that adds it; a test holds the list and the tokens equal.
+over a stroke in the hue, which `nomada` again bounds at 4.07:1 (both measured 2026-12-14). **A world under the hand
+is lit in all three places it is drawn**, its line, its name and its row in the table, whichever of them the hand is
+over: the line thickens, the leader from its end to its name is drawn whole, and every other line and name steps back
+to a quarter of its opacity (the maintainer's choice, 2026-12-14). A world that joins the tracked list gets its hue in
+the commit that adds it; a test holds the list and the tokens equal.
+
+The index chart's axis reads as **the change since each world's first snapshot**, 0% where its index is 100, and the 0%
+line is drawn in `--border-control` as the one the others are read against. The table beside it takes the width its
+columns need and the chart takes the rest, so no column of the table is scrolled out of sight on a wide screen.
 
 ## Typography
 
@@ -211,7 +218,14 @@ being sticky, because a bar that covers half of a 390 px screen hides what it co
 **Tooltips**, like the live page's. A heading in `--accent`. One row per series, with its swatch and its numbers. A
 total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the
 document, so hovering redraws nothing. It stands beside the hand, 8 px from every edge. Over the board it also stays
-below the sticky bar; over the bar's own histogram it covers the bar's controls rather than leave the hand.
+below the sticky bar; over the bar's own histogram it covers the bar's controls rather than leave the hand. On the
+index chart it tells the round nearest the hand: its day, then every world shown with its count and its change since
+its first snapshot, the highest first as the lines stand there, and the world under the hand in bold.
+
+**Nothing jumps while a file is on the way.** The board keeps the height of what stood there until its file arrives,
+the histogram stands empty rather than going, and the sub-tabs of "Świat" stand in the top bar beside the world's
+list, so opening "Wszystkie światy" takes them off without moving anything below. On a phone the top bar wraps and
+they take a line of their own there.
 
 **Native controls stay native**, styled: `color-scheme: dark`, and a 2 px focus ring in `--accent`.
 

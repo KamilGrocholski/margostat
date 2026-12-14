@@ -62,10 +62,13 @@ describe("the bar composed", () => {
     expect([bar.from, bar.to, bar.title]).toEqual([5, 10, "5–10"]);
   });
 
-  test("before its file the top is unknown, the fields wait, and the note says why", () => {
+  test("before its file the top is unknown, the fields wait and the histogram stands empty; a failure or a gap says why", () => {
     const bar = composeBar(view({}), LEVEL_FILE_STATE.reading, DAYS, []);
-    expect([bar.top, bar.fromText, bar.toText, bar.histogram, bar.histogramNote]).toEqual([null, "", "", null, "Ładowanie…"]);
-    expect(composeBar(view({}), LEVEL_FILE_STATE.failed, DAYS, []).histogramNote).toBe("Nie udało się wczytać poziomów.");
+    // The board below says "Ładowanie…": the bar keeps its height and says nothing twice
+    expect([bar.top, bar.fromText, bar.toText, bar.histogram, bar.isHistogramWaiting, bar.histogramNote]).toEqual([null, "", "", null, true, ""]);
+    const failed = composeBar(view({}), LEVEL_FILE_STATE.failed, DAYS, []);
+    expect([failed.isHistogramWaiting, failed.histogramNote]).toEqual([false, "Nie udało się wczytać poziomów."]);
+    expect(composeBar(view({}), levelBar(), DAYS, []).isHistogramWaiting).toBe(false);
     expect(composeBar(view({ days: 14 }), levelBar({ counts: null, gap: LEVEL_BAR_GAP.daysBetweenPresets }), DAYS, []).histogramNote).toStartWith("Wykres poziomów liczy tylko");
   });
 

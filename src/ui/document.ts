@@ -18,7 +18,7 @@ import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeChartFailedMarkup } from "@/src/ui/board-status.ts";
 import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
 import type { HistoryChart } from "@/src/ui/history-board.ts";
-import { ALL_WORLDS_BOARD_INTENT, type AllWorldsBoardIntent } from "@/src/ui/all-worlds-board.ts";
+import { ALL_WORLDS_BOARD_INTENT, INDEX_CHART, type AllWorldsBoardIntent } from "@/src/ui/all-worlds-board.ts";
 import { LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
 import { composeHistogramTip } from "@/src/ui/histogram-tip.ts";
 import {
@@ -110,11 +110,25 @@ export function readMissingElementIds(document: Document): readonly string[] {
   return Object.values(ELEMENT_ID).filter((id) => document.getElementById(id) === null);
 }
 
-export function renderBoard(document: Document, markup: Markup): void {
+/**
+ * The board as composed. While it only waits for its file it keeps the height of what stood there,
+ * so the page under it and the scroll do not jump for the moment the file takes to arrive.
+ */
+export function renderBoard(document: Document, markup: Markup, isWaiting: boolean): void {
   const board = document.getElementById(ELEMENT_ID.board);
-  if (board !== null) {
-    board.innerHTML = markup.html;
+  if (board === null) {
+    return;
   }
+  if (isWaiting) {
+    if (board.style.minHeight === "") {
+      board.style.minHeight = `${formatInteger(Math.round(board.getBoundingClientRect().height))}px`;
+    } else {
+      // A wait already holds the height it started from
+    }
+  } else {
+    board.style.minHeight = "";
+  }
+  board.innerHTML = markup.html;
 }
 
 /** The tabs as the view stands: which is pressed, the worlds to choose from, the sections of a world. */
@@ -193,13 +207,24 @@ export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: bool
   const ticks = document.getElementById(ELEMENT_ID.histogramTicks);
   const note = document.getElementById(ELEMENT_ID.histogramNote);
   if (histogram !== null) {
-    histogram.toggleAttribute("hidden", bar.histogram === null);
+    // Waiting for its file it stands empty rather than going, so the bar keeps its height
+    histogram.toggleAttribute("hidden", bar.histogram === null ? !bar.isHistogramWaiting : false);
   }
   if (note !== null) {
     note.hidden = bar.histogramNote === "";
     note.textContent = bar.histogramNote;
   }
   if (bar.histogram === null) {
+    histogram?.querySelector('[data-part="bars"]')?.setAttribute("d", "");
+    for (const part of histogram?.querySelectorAll('[data-part="left"], [data-part="right"], [data-part="selection"]') ?? []) {
+      part.setAttribute("width", "0");
+    }
+    const marks = histogram?.querySelector('[data-part="marks"]');
+    if (marks !== null) {
+      if (marks !== undefined) {
+        marks.innerHTML = "";
+      }
+    }
     if (ticks !== null) {
       ticks.innerHTML = "";
     }
@@ -692,13 +717,47 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     if (!(event instanceof window.PointerEvent)) {
       return;
     }
-    const target = event.target;
-    const content = target instanceof window.Element ? readTipContent(document, target, event.clientX) : null;
+    const target = event.target instanceof window.Element ? event.target : null;
+    const world = target?.closest("[data-world-pick]")?.getAttribute("data-world-pick") ?? "";
+    const hoveredChart = target?.closest(".index-chart") ?? null;
+
+    // The world under the hand lit wherever "Wszystkie światy" draws it: its row, its line, its name
+    for (const chart of document.querySelectorAll(`#${ELEMENT_ID.board} .index-chart`)) {
+      if (chart.getAttribute("data-hovered") !== world) {
+        chart.setAttribute("data-hovered", world);
+        for (const drawn of document.querySelectorAll(`#${ELEMENT_ID.board} [data-world-pick]`)) {
+          drawn.classList.toggle("is-hovered", drawn.getAttribute("data-world-pick") === world);
+        }
+      } else {
+        // Lit already
+      }
+    }
+
+    // Over the index chart, the round nearest the hand: its dashed guide, and every world shown in it
+    let content: string | null = null;
+    for (const chart of document.querySelectorAll(`#${ELEMENT_ID.board} .index-chart`)) {
+      const guide = chart.querySelector("[data-index-guide]");
+      const round = chart === hoveredChart ? readIndexRound(chart, event.clientX) : null;
+      if (round === null) {
+        guide?.setAttribute("visibility", "hidden");
+        continue;
+      }
+      guide?.setAttribute("x1", formatInteger(round.x));
+      guide?.setAttribute("x2", formatInteger(round.x));
+      guide?.setAttribute("visibility", "visible");
+      content = chart.parentElement?.querySelector(`[data-index-round="${formatInteger(round.round)}"]`)?.innerHTML ?? null;
+    }
+    if (content === null) {
+      content = target === null ? null : readTipContent(document, target, event.clientX);
+    }
     if (content === null) {
       tooltip.hidden = true;
       return;
     }
     tooltip.innerHTML = content;
+    for (const row of tooltip.querySelectorAll("[data-tip-world]")) {
+      row.classList.toggle("is-hovered", row.getAttribute("data-tip-world") === world);
+    }
     tooltip.hidden = false;
     placeTooltip(document, tooltip, event.clientX, event.clientY);
   };
@@ -752,6 +811,32 @@ function readTipContent(document: Document, target: Element, clientX: number): s
     return null;
   }
   return tipped.querySelector(".tip-content")?.innerHTML ?? null;
+}
+
+/**
+ * The round of the index chart nearest the hand and where it stands in the chart's viewBox; `null`
+ * off the plot, over the names right of it, or where the chart's rounds do not read.
+ */
+function readIndexRound(chart: Element, clientX: number): { readonly round: number; readonly x: number } | null {
+  const box = chart.getBoundingClientRect();
+  const xs = parseCounts(chart.getAttribute("data-round-xs") ?? "");
+  if (xs === null) {
+    return null;
+  }
+  if (box.width <= 0) {
+    return null;
+  }
+  const x = ((clientX - box.left) * INDEX_CHART.width) / box.width;
+  if (x < INDEX_CHART.plotLeft) {
+    return null;
+  }
+  if (x > INDEX_CHART.plotRight) {
+    return null;
+  }
+  const distances = xs.map((roundX) => Math.abs(roundX - x));
+  const round = distances.indexOf(Math.min(...distances));
+  const roundX = xs[round];
+  return roundX === undefined ? null : { round, x: roundX };
 }
 
 /** A comma list of counts the bar wrote; `null` if any of it does not read. */

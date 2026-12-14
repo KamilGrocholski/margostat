@@ -132,3 +132,59 @@ describe("the worlds a click puts on the chart", () => {
     expect(applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.clear }).picked).toEqual([]);
   });
 });
+
+describe("the index chart read as a change", () => {
+  const rows = [row({}), row({ world: "brutal", change: -20 }), row({ world: "stara" })];
+  // Each round's tooltip as written: its heading, then each world's name, count and change
+  const roundTips = (document: ReturnType<typeof draw>["document"]) =>
+    [...document.querySelectorAll("[data-index-round]")].map((tip) => [
+      tip.querySelector("strong")!.textContent,
+      ...[...tip.querySelectorAll(".tip-row")].map((tipRow) => [...tipRow.querySelectorAll("span")].map((cell) => cell.textContent).slice(1).join("|")),
+    ]);
+
+  test("the axis says the change since each world's first snapshot, its 0% marked as the line the rest are read against", () => {
+    const { document } = draw(board(rows, CHART));
+    expect([...document.querySelectorAll(".index-chart .chart-text")].slice(0, 5).map((label) => label.textContent)).toEqual(["−20%", "−10%", "0%", "+10%", "+20%"]);
+    const base = [...document.querySelectorAll(".chart-grid-base")];
+    expect(base).toHaveLength(1);
+    // The 0% line stands where an index of 100 does: the middle of the five
+    expect(base[0]).toBe(document.querySelectorAll(".chart-grid")[2]!);
+  });
+
+  test("each round has a tooltip with every world walked in it, the highest first, and its x for the hand to find", () => {
+    const { document } = draw(board(rows, CHART));
+    expect(roundTips(document)).toEqual([
+      ["1 listopada 2026", "aether|50|±0,0%", "brutal|50|±0,0%", "stara|50|±0,0%"],
+      ["11 listopada 2026", "stara|50|±0,0%"],
+      ["21 listopada 2026", "aether|60|+20,0%", "brutal|40|−20,0%"],
+    ]);
+    // The plot runs from 58 to 820 over the twenty days, so the tenth stands halfway
+    expect(document.querySelector(".index-chart")!.getAttribute("data-round-xs")).toBe("58,439,820");
+    expect(document.querySelector('[data-index-round="2"] [data-tip-world="brutal"] span:last-child')!.getAttribute("class")).toBe("fall");
+    expect(document.querySelector(".column-table .ranking")).not.toBeNull();
+  });
+
+  test("with worlds picked the tooltips tell only them, and a round none of them was walked in is no round", () => {
+    const { document } = draw(board(rows, CHART), { picked: ["brutal"] });
+    expect(roundTips(document)).toEqual([
+      ["1 listopada 2026", "brutal|50|±0,0%"],
+      ["21 listopada 2026", "brutal|40|−20,0%"],
+    ]);
+  });
+
+  test("snapshots of one round walked hours apart are one round, and a world walked twice in it is told by the later", () => {
+    const HOUR = 3_600_000;
+    const chart: IndexChart = {
+      ...CHART,
+      lines: [
+        { world: "aether", startedAt: [START, START + 2 * HOUR, START + 20 * DAY], counts: [50, 55, 60], indexes: [100, 110, 120], isOtherPeriod: false },
+        { world: "brutal", startedAt: [START + 3 * HOUR, START + 20 * DAY + 11 * HOUR], counts: [50, 40], indexes: [100, 80], isOtherPeriod: false },
+      ],
+    };
+    const { document } = draw(board([row({}), row({ world: "brutal" })], chart));
+    expect(roundTips(document)).toEqual([
+      ["1 listopada 2026", "aether|55|+10,0%", "brutal|50|±0,0%"],
+      ["21 listopada 2026", "aether|60|+20,0%", "brutal|40|−20,0%"],
+    ]);
+  });
+});

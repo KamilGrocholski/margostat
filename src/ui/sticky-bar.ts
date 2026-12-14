@@ -64,6 +64,8 @@ export type Bar = {
   readonly presetValue: string;
   /** `null` while there is nothing to draw, with `histogramNote` saying why. */
   readonly histogram: Histogram | null;
+  /** Its file is on the way: it stands empty and says nothing, since the board says "Ładowanie…". */
+  readonly isHistogramWaiting: boolean;
   readonly histogramNote: string;
   readonly dayOptions: readonly BarOption[];
   readonly dayValue: string;
@@ -121,7 +123,7 @@ const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
 };
 
 const FILE_STATE_WORDS: Readonly<Record<LevelFileState, string>> = {
-  [LEVEL_FILE_STATE.reading]: "Ładowanie…",
+  [LEVEL_FILE_STATE.reading]: "",
   [LEVEL_FILE_STATE.failed]: "Nie udało się wczytać poziomów.",
 };
 
@@ -186,6 +188,7 @@ export function composeBar(
     ],
     presetValue: preset === null ? "" : preset.value,
     histogram: typeof levelBar === "string" ? null : composeHistogram(levelBar, from, to, view.days === null ? "" : formatDaysWords(view.days)),
+    isHistogramWaiting: levelBar === LEVEL_FILE_STATE.reading,
     histogramNote:
       typeof levelBar === "string" ? FILE_STATE_WORDS[levelBar] : levelBar.gap === null ? "" : GAP_WORDS[levelBar.gap],
     dayOptions: [...new Set([...days, dayValue])]

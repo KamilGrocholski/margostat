@@ -239,6 +239,31 @@ describe("an address changed by hand", () => {
 });
 
 describe("gestures", () => {
+  test("while the next board's file is on the way the board keeps its height and the histogram its place, so nothing jumps", async () => {
+    const harness = openPage("#swiat/brutal/profesje");
+    startPage(harness.page);
+    await harness.settle();
+    const board = element(harness, "#board") as unknown as HTMLElement;
+    (board as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ height: 707.4 }) as DOMRect;
+    expect(board.style.minHeight).toBe("");
+
+    (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
+    harness.flushFrames();
+    expect(boardText(harness)).toBe("Ładowanie…");
+    expect(board.style.minHeight).toBe("707px");
+    // The histogram stands empty rather than going, and the note says nothing the board already says
+    expect(element(harness, "#levelHistogram").hasAttribute("hidden")).toBe(false);
+    expect(element(harness, '#levelHistogram [data-part="bars"]').getAttribute("d")).toBe("");
+    expect(element(harness, '#levelHistogram [data-part="selection"]').getAttribute("width")).toBe("0");
+    expect((element(harness, "#histogramNote") as unknown as HTMLElement).hidden).toBe(true);
+
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
+    expect(board.style.minHeight).toBe("");
+    expect(element(harness, '#levelHistogram [data-part="bars"]').getAttribute("d")).toStartWith("M");
+    expect(harness.errors).toEqual([]);
+  });
+
   test("a section, another world and back: each world file read once, the address following", async () => {
     const harness = openPage("#swiat/brutal/profesje");
     startPage(harness.page);
@@ -952,6 +977,57 @@ describe("tooltips, marks and the author's links", () => {
     // Over the board, at 310 px, it would rise to 260 px: the bar stops it at 308 px
     hover(harness, element(harness, '#board .level-bar[data-level-focus="64"]'), 50, 310);
     expect(tooltip(harness).style.top).toBe("308px");
+  });
+
+  test("a world's row hovered lights its line and name on the chart and steps the rest back; anything else puts them back, with no frame", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const document = harness.window.document;
+    const lit = () => [...document.querySelectorAll("#board .is-hovered")].map((node) => `${node.tagName.toLowerCase()}|${node.getAttribute("data-world-pick")}`);
+    hover(harness, element(harness, '#board tr[data-world-pick="perkun"] td.number'));
+    expect(element(harness, "#board .index-chart").getAttribute("data-hovered")).toBe("perkun");
+    expect(lit()).toEqual(["tr|perkun", "g|perkun"]);
+    // A line hovered lights its own row the same way
+    hover(harness, element(harness, '#board .index-line[data-world-pick="brutal"] .index-leader'));
+    expect(lit()).toEqual(["tr|brutal", "g|brutal"]);
+    hover(harness, element(harness, "#board h1"));
+    expect(element(harness, "#board .index-chart").getAttribute("data-hovered")).toBe("");
+    expect(lit()).toEqual([]);
+    expect(harness.frames).toHaveLength(0);
+  });
+
+  test("the index chart hovered tells the round nearest the hand with the world under it marked, and a dashed guide stands at it", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const chart = element(harness, "#board .index-chart");
+    // One pixel per unit of the viewBox, so the hand's x is the chart's
+    (chart as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
+    const xs = chart.getAttribute("data-round-xs")!.split(",").map(Number);
+    expect(xs.length).toBeGreaterThan(1);
+    const guide = element(harness, "#board [data-index-guide]");
+    expect(guide.getAttribute("visibility")).toBe("hidden");
+
+    hover(harness, element(harness, '#board .index-line[data-world-pick="perkun"] .index-hit'), xs.at(-1)! - 3);
+    expect(tooltip(harness).hidden).toBe(false);
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe(element(harness, `#board [data-index-round="${xs.length - 1}"] strong`).textContent);
+    expect([...tooltip(harness).querySelectorAll("[data-tip-world]")].map((tipRow) => `${tipRow.getAttribute("data-tip-world")}|${tipRow.classList.contains("is-hovered")}`).sort()).toEqual(["brutal|false", "perkun|true"]);
+    expect([guide.getAttribute("x1"), guide.getAttribute("x2"), guide.getAttribute("visibility")]).toEqual([String(xs.at(-1)), String(xs.at(-1)), "visible"]);
+
+    // The first round, nearer the hand than the second
+    hover(harness, chart, xs[0]! + 1);
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe(element(harness, '#board [data-index-round="0"] strong').textContent);
+    expect(tooltip(harness).querySelector(".is-hovered")).toBeNull();
+
+    // Over the names right of the plot there is no round, and off the chart no guide
+    hover(harness, chart, 900);
+    expect(tooltip(harness).hidden).toBe(true);
+    expect(guide.getAttribute("visibility")).toBe("hidden");
+    hover(harness, chart, xs[0]! + 1);
+    hover(harness, element(harness, "#board h1"));
+    expect(guide.getAttribute("visibility")).toBe("hidden");
+    expect(harness.frames).toHaveLength(0);
   });
 
   test("the Elity II are marked under the histogram's axis", async () => {

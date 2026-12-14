@@ -37,6 +37,11 @@ export function composeLoadingMarkup(): Markup {
   return composeMarkup`<p class="quiet">Ładowanie…</p>`;
 }
 
+/** Whether a board is only the wait for its file, which the document draws holding the board's height. */
+export function isLoadingMarkup(markup: Readonly<Markup>): boolean {
+  return markup.html === composeLoadingMarkup().html;
+}
+
 export function composeUndrawnMarkup(failure: Readonly<FileFailureReading>): Markup {
   return composeMarkup`<p class="undrawn">Nie udało się wczytać ${FILE_WORDS[failure.file]}: ${REASON_WORDS[failure.code]}.</p>`;
 }

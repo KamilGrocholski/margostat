@@ -38,7 +38,7 @@ import {
 import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
 import { composeCountedWords, composeProfessionNames, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
-import { formatDaysWords } from "@/src/ui/sticky-bar.ts";
+import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
 export type AllWorldsBoardState = {
@@ -86,6 +86,19 @@ const AXIS_TEXT_TOP = 474;
 const CHART_TEXT_SIZE = 15;
 // A chart that runs over more months than this is one this program did not draw: the data starts in 2026.
 const MONTHS_MAXIMUM = 240;
+// A round walks every world in a little over an hour, and two rounds stood two days apart at the
+// closest (2026-09-12 and 2026-09-14, measured 2026-12-14 over manifest.json): a gap this long
+// between two snapshots starts a new round.
+const ROUND_SPAN_MILLISECONDS = 12 * 60 * 60 * 1000;
+
+/** What the document needs of the index chart's geometry to find the round under the hand. */
+export const INDEX_CHART = { width: CHART_WIDTH, plotLeft: PLOT_LEFT, plotRight: PLOT_RIGHT } as const;
+
+/** One round on the index chart: when it started, and each drawn world's snapshot in it. */
+type IndexRound = {
+  readonly startedAt: number;
+  readonly points: readonly { readonly world: string; readonly count: number; readonly index: number }[];
+};
 
 export function applyAllWorldsBoardIntent(state: Readonly<AllWorldsBoardState>, intent: Readonly<AllWorldsBoardIntent>): AllWorldsBoardState {
   switch (intent.kind) {
@@ -176,7 +189,7 @@ function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonl
   const smallNote = reading.rows.some(({ isSmall }) => isSmall)
     ? composeMarkup`<p class="small suspect">* Mniej niż ${formatCount(SMALL_COUNT)} graczy w tym przedziale po jednej ze stron: procent to kilka osób, nie trend.</p>`
     : composeMarkup``;
-  return composeMarkup`<div class="column"><div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}</div>`;
+  return composeMarkup`<div class="column column-table"><div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}</div>`;
 }
 
 function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[]): Markup {
@@ -200,7 +213,7 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   if (chart === null) {
     return composeMarkup`<section class="column column-wide">${title}<p class="quiet">Nie ma czego narysować.</p></section>`;
   }
-  const drawn = chart.lines.flatMap(({ world, startedAt, indexes }) => (indexes === null ? [] : [{ world, startedAt, indexes }]));
+  const drawn = chart.lines.flatMap(({ world, startedAt, counts, indexes }) => (indexes === null ? [] : [{ world, startedAt, counts, indexes }]));
   const unindexed = chart.lines.filter(({ indexes }) => indexes === null).map(({ world }) => world);
 
   // The index axis: a round step leaving about six lines, from below the lowest point to above the highest
@@ -211,8 +224,10 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   const grid = Array.from({ length: lineCount }, (_, index) => {
     const value = floor + index * step;
     const y = formatDecimal(calculateY(value), 1);
-    const label = Number.isInteger(value) ? formatCount(value) : formatFraction(value, 1);
-    return composeMarkup`<line class="chart-grid" x1="${formatInteger(PLOT_LEFT)}" x2="${formatInteger(PLOT_RIGHT)}" y1="${y}" y2="${y}"/><text class="chart-text" x="0" y="${formatDecimal(calculateY(value) + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${label}</text>`;
+    // An index of 100 is the world's first snapshot, so the axis reads as the change since it
+    const change = value - 100;
+    const label = change === 0 ? "0%" : `${Number.isInteger(change) ? formatSignedCount(change) : formatSignedFraction(change, 1)}%`;
+    return composeMarkup`<line class="chart-grid${change === 0 ? " chart-grid-base" : ""}" x1="${formatInteger(PLOT_LEFT)}" x2="${formatInteger(PLOT_RIGHT)}" y1="${y}" y2="${y}"/><text class="chart-text" x="0" y="${formatDecimal(calculateY(value) + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${label}</text>`;
   });
 
   // The months under the axis, each at its first day
@@ -264,13 +279,48 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     .sort((left, right) => left.order - right.order)
     .map(({ markup }) => markup);
 
-  const label = `Gracze każdego świata, ${composeRangeWords(view)}, jako indeks względem jego pierwszej migawki, od ${formatShortDay(encodeIsoDay(chart.start))} do ${formatShortDay(encodeIsoDay(chart.end))}`;
+  // The rounds the hand can point at: a dashed guide at one, and a tooltip with every world shown in it
+  const shown = picked.length === 0 ? drawn : drawn.filter(({ world }) => picked.includes(world));
+  const rounds = foldIndexRounds(shown);
+  const roundXs = rounds.map(({ startedAt }) => formatInteger(Math.round(calculateX(startedAt)))).join(",");
+  const guide = composeMarkup`<line class="index-guide" data-index-guide x1="0" x2="0" y1="${formatInteger(PLOT_TOP)}" y2="${formatInteger(PLOT_BOTTOM)}" visibility="hidden"/>`;
+  const tips = rounds.map(
+    ({ startedAt, points }, round) =>
+      composeMarkup`<div class="tip-content" data-index-round="${formatInteger(round)}"><strong>${formatLongDay(encodeIsoDay(startedAt))}</strong>${points.map(
+        ({ world, count, index }) =>
+          composeMarkup`<div class="tip-row" data-tip-world="${world}"><span class="swatch swatch-world ${pickHueClass(world)}"></span><span>${world}</span><span>${formatCount(count)}</span><span class="${pickToneClass(Math.round((index - 100) * 10))}">${formatSignedFraction(index - 100, 1)}%</span></div>`,
+      )}</div>`,
+  );
+
+  const label = `Zmiana liczby graczy każdego świata, ${composeRangeWords(view)}, od jego pierwszej migawki, od ${formatShortDay(encodeIsoDay(chart.start))} do ${formatShortDay(encodeIsoDay(chart.end))}`;
   const named = [
     chart.riser === null ? "" : `▲ najszybciej rośnie: ${chart.riser}.`,
     chart.faller === null ? "" : `▼ najszybciej maleje: ${chart.faller}.`,
     unindexed.length === 0 ? "" : `Bez linii (0 graczy w pierwszej migawce): ${unindexed.join(", ")}.`,
   ].filter((sentence) => sentence !== "");
-  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}">${grid}${months}${lines}</svg><p class="small">100 = pierwsza migawka świata w tym przedziale poziomów. ${named.join(" ")} Kliknij linię, podpis albo wiersz tabeli; kolejne kliknięcia dokładają światy.</p></section>`;
+  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}" data-round-xs="${roundXs}" data-hovered="">${grid}${months}${guide}${lines}</svg><div class="index-tips">${tips}</div><p class="small">Każda linia to zmiana liczby graczy świata w tym przedziale poziomów od jego pierwszej migawki (0%). ${named.join(" ")} Najedź na wykres, żeby zobaczyć liczby z jednego dnia; kliknij linię, podpis albo wiersz tabeli, kolejne kliknięcia dokładają światy.</p></section>`;
+}
+
+/**
+ * The rounds among the lines shown, each with every world's snapshot in it, the highest first as
+ * the lines stand at that round. A round runs on while no two snapshots stand more than
+ * `ROUND_SPAN_MILLISECONDS` apart; a world walked twice in one is told by its later snapshot.
+ */
+function foldIndexRounds(lines: readonly { readonly world: string; readonly startedAt: readonly number[]; readonly counts: readonly number[]; readonly indexes: readonly number[] }[]): readonly IndexRound[] {
+  const times = lines.flatMap(({ startedAt }) => startedAt).toSorted((left, right) => left - right);
+  const starts = times.filter((time, at) => (at === 0 ? true : time - assertDefined(times[at - 1], "a time before") > ROUND_SPAN_MILLISECONDS));
+  return starts.map((start, round) => {
+    const next = starts[round + 1] ?? Infinity;
+    const points = lines.flatMap(({ world, startedAt, counts, indexes }) => {
+      const at = startedAt.findLastIndex((time) => (time < start ? false : time < next));
+      if (at < 0) {
+        return [];
+      }
+      return [{ world, count: assertDefined(counts[at], "a count per point"), index: assertDefined(indexes[at], "an index per point") }];
+    });
+    assert(points.length > 0, "a round holds the snapshot that started it");
+    return { startedAt: start, points: points.toSorted((left, right) => right.index - left.index) };
+  });
 }
 
 function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {

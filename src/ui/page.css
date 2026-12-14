@@ -66,6 +66,11 @@
   box-sizing: border-box;
 }
 
+/* `hidden` wins over the display a rule below gives: `.sections` and `.histogram` both set one. */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   background: var(--surface);
@@ -117,10 +122,6 @@ a {
   flex-wrap: wrap;
   align-items: center;
   gap: var(--space-s);
-}
-
-.sections {
-  padding: var(--space-m) var(--space-xl) 0;
 }
 
 .tabs [aria-pressed="true"],
@@ -235,6 +236,12 @@ a {
   min-width: 0;
 }
 
+/* The table takes the width its columns need, so every one of them shows; the chart takes the rest. */
+.column-table {
+  flex: 1 0 auto;
+  max-width: 100%;
+}
+
 .column-wide {
   flex: 999 1 36em;
 }
@@ -291,6 +298,22 @@ a {
   stroke: var(--border);
 }
 
+/* 0%: every world's first snapshot, the line the others are read against. */
+.chart-grid-base {
+  stroke: var(--border-control);
+}
+
+/* The round the tooltip tells of (DESIGN.md, Tooltips). */
+.index-guide {
+  stroke: var(--text-quiet);
+  stroke-dasharray: var(--space-xs);
+  pointer-events: none;
+}
+
+.index-tips {
+  display: none;
+}
+
 .chart-text {
   fill: var(--text-quiet);
 }
@@ -328,13 +351,27 @@ a {
   stroke-opacity: 0.5;
 }
 
+/* A world under the hand, on the chart or in the table, stands out and the others step back. */
+.index-chart:not([data-hovered=""]) .index-line:not(.is-hovered) {
+  opacity: 0.25;
+}
+
 .index-line:hover .index-visible,
+.index-line.is-hovered .index-visible,
 .index-line-picked .index-visible {
   stroke-width: var(--space-xs);
 }
 
+.index-line:hover .index-leader,
+.index-line.is-hovered .index-leader,
+.index-line-picked .index-leader {
+  stroke-opacity: 1;
+  stroke-width: var(--focus-ring);
+}
+
 /* A name under the hand or picked is knocked out of its own hue: the stroke behind the glyphs is the highlight. */
 .index-line:hover text,
+.index-line.is-hovered text,
 .index-line-picked text {
   fill: var(--surface);
   stroke: currentColor;
@@ -451,7 +488,8 @@ a {
   cursor: pointer;
 }
 
-.ranking tr[data-world-pick]:hover td {
+.ranking tr[data-world-pick]:hover td,
+.ranking tr.is-hovered td {
   background: var(--track);
 }
 
@@ -653,6 +691,19 @@ a {
 
 .bar-title strong {
   font-size: var(--text-size-title);
+}
+
+/*
+ * An empty summary or period line keeps its line, so the bar does not shrink while its file is on
+ * the way. The period line stands on a line of its own: it wrapped there anyway at 1440 px.
+ */
+.bar-title .small:empty::before,
+.period-line:empty::before {
+  content: "\a0";
+}
+
+.period-line {
+  flex: 1 1 100%;
 }
 
 .stacked {
@@ -917,6 +968,16 @@ select {
 
 .tip-row > span:nth-child(2) {
   margin-right: auto;
+}
+
+/* The index chart's tooltip: the world under the hand among the others of its round. */
+.tip-row.is-hovered {
+  font-weight: bold;
+  background: var(--track);
+}
+
+.tip-row > span + span {
+  margin-left: var(--space-s);
 }
 
 /* The histogram's tooltip: a level's share of each named range it falls in, under the range's group. */

@@ -13,14 +13,14 @@
       <nav class="tabs" aria-label="Widok">
         <button type="button" id="tabAllWorlds" aria-pressed="true">Wszystkie światy</button>
         <label class="field">Świat <select id="worldSelect"></select></label>
+        <nav class="sections" id="sections" aria-label="Część świata" hidden>
+          <button type="button" data-section="profesje" aria-pressed="false">Profesje</button>
+          <button type="button" data-section="poziomy" aria-pressed="false">Poziomy</button>
+          <button type="button" data-section="historia" aria-pressed="false">Historia</button>
+        </nav>
       </nav>
       <nav class="author" aria-label="Od autora"><a href="https://github.com/KamilGrocholski/chary">Kod źródłowy</a><a href="https://kamilgrocholski.github.io/margometer/">MargoMeter — licznik obrażeń</a><a href="https://www.buymeacoffee.com/KamilGrocholski"><img src="vendor/bmc-button.png" width="145" height="40" alt="Postaw mi kawę (Buy Me a Coffee)" /></a></nav>
     </header>
-    <nav class="sections" id="sections" aria-label="Część świata" hidden>
-      <button type="button" data-section="profesje" aria-pressed="false">Profesje</button>
-      <button type="button" data-section="poziomy" aria-pressed="false">Poziomy</button>
-      <button type="button" data-section="historia" aria-pressed="false">Historia</button>
-    </nav>
     <section class="bar" id="bar" aria-label="Co jest liczone">
       <fieldset class="bar-row" id="levelPicker" aria-label="Wliczane poziomy" disabled>
         <div class="bar-title">
@@ -34,7 +34,7 @@
         <label class="stacked">Gotowy przedział<select id="namedRange"></select></label>
         <button type="button" id="allLevels" hidden>✕ Wszystkie poziomy</button>
       </fieldset>
-      <svg id="levelHistogram" class="histogram" viewBox="0 0 1000 64" preserveAspectRatio="none" role="img" aria-label="Postaci na każdym poziomie" hidden>
+      <svg id="levelHistogram" class="histogram" viewBox="0 0 1000 64" preserveAspectRatio="none" role="img" aria-label="Postaci na każdym poziomie">
         <path class="histogram-bars" data-part="bars" d="" />
         <rect class="histogram-shade" data-part="left" x="0" y="0" width="0" height="56" />
         <rect class="histogram-shade" data-part="right" x="0" y="0" width="0" height="56" />
@@ -43,13 +43,13 @@
         <g data-part="marks"></g>
       </svg>
       <div class="ticks" id="histogramTicks" aria-hidden="true"></div>
-      <p class="small" id="histogramNote">Ładowanie…</p>
+      <p class="small" id="histogramNote" hidden></p>
       <div class="bar-row">
         <label class="field">Stan z dnia<select id="daySelect"></select></label>
         <label class="field">Porównaj z<select id="baseSelect"></select></label>
         <label class="field">Ostatnio online<select id="daysSelect"></select></label>
         <label class="field">albo dni<input id="daysTyped" class="level" type="text" inputmode="numeric" autocomplete="off" placeholder="np. 14" /></label>
-        <span class="small" id="periodLine"></span>
+        <span class="small period-line" id="periodLine"></span>
       </div>
       <fieldset class="bar-row" id="professions">
         <legend class="small">Profesje</legend>
