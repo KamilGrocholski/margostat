@@ -603,6 +603,7 @@ finding its subject, and only the second catches one that finds too much.
 | `deploy.yml`: the gate before every publish; `ci.yml`: the gate and `site:build` on every push and pull request | **W1** |
 | `test/web/page-style.test.ts` | `DESIGN.md`'s Token Rule over `web/`, its `:root` equal to the token tables, its contrast figures measured |
 | `test/tools/language.test.ts` | **L1**–**L2** over `lib/`, `shared/`, `scraper/`, `web/`, `tools/` and `test/`: the files allowed to speak Polish, in both directions |
+| `test/tools/layers.test.ts` | **S9**, **A9** and **C6** over `lib/`, `shared/`, `scraper/`, `web/` and `tools/`, each file's layer read from `docs/structure.md`, whose rows it holds equal to the files |
 
 `main`'s `source-layout` and `type-agreement` guards went with the code they held. Their rules over this tree are
 held by reading until a guard of this file's runs.

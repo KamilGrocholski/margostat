@@ -221,6 +221,7 @@ which `data:rebuild` writes, is committed.
 | `test/tools/data-status.test.ts` | the report over `public/` as it stands, and what it refuses |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
 | `test/tools/language.test.ts` | the guard of `AGENTS.md` **L1**–**L2**: the files allowed to speak Polish, in both directions |
+| `test/tools/layers.test.ts` | the guard of `AGENTS.md` **S9**, **A9** and **C6**: each file's layer read from this map, and the map held equal to the files |
 | `test/tools/scrape.test.ts` | the round, replayed over the simulated ladder and store |
 | `test/tools/site-build.test.ts` | the site built for real into a temporary directory, no package in the bundle, and what the build refuses |
 | `test/tools/site-serve.test.ts` | the page laid over the data, a path that leaves them, and the command line |
