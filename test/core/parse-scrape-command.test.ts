@@ -8,9 +8,7 @@ import {
   type ScrapeCommand,
 } from "@/src/core/parse-scrape-command.ts";
 import { TRACKED_WORLDS, WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
-import { DEFAULT_INTERVAL_MS, MIN_INTERVAL_MS, readScraperCommand } from "@/src/scraper-cli.ts";
-import { DEFAULT_DROP_THRESHOLD } from "@/src/snapshot.ts";
-import { WORLDS } from "@/src/worlds.ts";
+import transcript from "@/test/transcripts/scrape-command.json";
 
 function expectCommand(argumentTexts: readonly string[]): ScrapeCommand {
   const command = parseScrapeCommand(argumentTexts);
@@ -26,60 +24,23 @@ function expectRefusal(argumentTexts: readonly string[]): string {
   return (command as CommandUnreadable).message;
 }
 
-describe("against the reference", () => {
+// What the reference answered, transcribed on 2026-12-14 before the reference tree was deleted (W8).
+describe("as the reference answered", () => {
   test("the tracked worlds, the defaults and the floor are the reference's", () => {
-    expect<readonly string[]>(TRACKED_WORLDS).toEqual(WORLDS);
-    expect(INTERVAL_MILLISECONDS_DEFAULT).toBe(DEFAULT_INTERVAL_MS);
-    expect(INTERVAL_MILLISECONDS_MINIMUM).toBe(MIN_INTERVAL_MS);
-    expect(DROP_THRESHOLD_DEFAULT).toBe(DEFAULT_DROP_THRESHOLD);
+    expect<readonly string[]>(TRACKED_WORLDS).toEqual(transcript.trackedWorlds);
+    expect(INTERVAL_MILLISECONDS_DEFAULT).toBe(transcript.intervalMillisecondsDefault);
+    expect(INTERVAL_MILLISECONDS_MINIMUM).toBe(transcript.intervalMillisecondsMinimum);
+    expect(DROP_THRESHOLD_DEFAULT).toBe(transcript.dropThresholdDefault);
   });
 
   // `--check` is the reference's `--dry-run` (design §6.1, AGENTS.md N13).
-  test.each([
-    [[]],
-    [["aether"]],
-    [[" Aether , tempest "]],
-    [["aether,tempest", "2000"]],
-    [["aether", "250"]],
-    [["aether", "249"]],
-    [["aether", "1000abc"]],
-    [["aether", "1e3"]],
-    [["aether", "-1"]],
-    [["aether", "1.5"]],
-    [["aether", ""]],
-    [[","]],
-    [[" "]],
-    [["../../tmp/x"]],
-    [["aether,../x,tempest"]],
-    [["Aether!"]],
-    [["--drop-threshold=0.1"]],
-    [["--drop-threshold=0"]],
-    [["--drop-threshold=1"]],
-    [["--drop-threshold=1.1"]],
-    [["--drop-threshold=-0.1"]],
-    [["--drop-threshold=0x1"]],
-    [["--drop-threshold="]],
-    [["--check"]],
-    [["--check", "aether"]],
-    [["--nope"]],
-    [["--check-it"]],
-  ])("%p reads as the reference reads it", (argumentTexts) => {
-    const reference = readScraperCommand(
-      argumentTexts.map((argument) => (argument === "--check" ? "--dry-run" : argument)),
-      WORLDS,
-    );
+  test.each(transcript.commands.map(([argumentTexts, expected]) => [argumentTexts as string[], expected] as const))("%p reads as the reference read it", (argumentTexts, expected) => {
     const command = parseScrapeCommand(argumentTexts);
-    if (!reference.ok) {
+    if (expected === null) {
       expect(command).toBeInstanceOf(CommandUnreadable);
       return;
     }
-    expect(command).toEqual({
-      worlds: reference.command.worlds,
-      intervalMilliseconds: reference.command.intervalMs,
-      dropThreshold: reference.command.dropThreshold,
-      isCheck: reference.command.isDryRun,
-      isHelp: false,
-    });
+    expect(command).toEqual({ ...(expected as object), isHelp: false } as ScrapeCommand);
   });
 });
 

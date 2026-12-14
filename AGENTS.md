@@ -22,11 +22,10 @@ automation, one request per second against a public ranking page. `PRODUCT.md` s
 - **Data source:** `https://www.margonem.pl/ladder/<world>?page=N`.
 - **Bun and TypeScript throughout.** One runtime dependency, `cheerio`, kept by design §9.2; one
   vendored library, Chart.js. `bun build` ships inside Bun and is not a dependency.
-- **The tasks are `package.json`'s.** Until design §11 step 9 they run the reference tree: `check` (the gate, **W1**),
-  `scrape` (every world, or `scrape aether,tempest 2000` for chosen worlds and an interval in milliseconds), `scrape:check`
-  (**R9**), `rebuild`, `build` and `serve`. Step 9 renames them to **N13**'s form. `data:status` (**V3**),
-  `site:build` and `site:serve` already have it and run `tools/`: the status of `public/`, and the new page built into
-  `dist/site/` and served over `public/`.
+- **The tasks are `package.json`'s**, each named by **N13** and running the file of that name under `tools/`:
+  `check` (the gate, **W1**), `scrape` (every world, or `scrape aether,tempest 2000` for chosen worlds and an interval
+  in milliseconds), `scrape:check` (**R9**), `data:rebuild` (the aggregates and the level files), `data:status`
+  (**V3**), `site:build` (the page into `dist/site/`) and `site:serve` (`dist/site/` served over `public/`).
 
 ## Authority and required context
 
@@ -63,19 +62,15 @@ _(by reading)_ is held by a reader and never by a machine.
 **Labels.** `[ASK]`: stop and ask the maintainer first. `[NEVER]` and the _Never_ list: not "prefer not to". Every
 other rule binds every time.
 
-### The reference tree
+### The transcripts
 
-The old tree stays on this branch as a **reference** until the new one replaces it. It is `src/*.ts`, `src/lib/`,
-`web/`, `test/*.ts`, `test/tools/`, `public/index.html`, `public/trends.html`, `public/404.html`, and the
-`package.json` tasks that run them.
+`main`'s code was the reference this tree was built against, and it is deleted here. What it answered stands in
+`test/transcripts/`, transcribed on 2026-12-14 before the deletion, and the code that answered it is `git show
+main:<path>` at `3712ecb`. A `§N` cited by a transcript is read against `main:AGENTS.md`.
 
-- **It is bound by `main:AGENTS.md`, not by this file.** A `§N` cited in it is read against `main:AGENTS.md`.
-- **It is never edited; it is deleted.** A file goes once its replacement has landed **and** no other file of the
-  reference tree imports it. So `src/lib/` stays until the last of its importers goes, and none is left after step 9.
-  Editing one for any other reason is `[ASK]`.
-- **What it computes is the expectation** (**W8**). The new code is tested against it side by side, in the gate.
-- Its tests and guards run in the gate until it is gone. A red one is a finding about the change that turned it
-  red, never a reason to edit the reference.
+- **A transcript is the expectation** (**W8**). A test reads it as it reads a captured page: material, not a sample.
+- **It is evidence like `test/fixtures/`** (**D1**), and it holds nicknames read out of them (`NOTICE.md`). The
+  code that could write it again is gone from this branch.
 
 ## Safety
 
@@ -145,9 +140,9 @@ What a function may touch, across `libs/`, `src/` and `tools/`. After Carmack.
 - **A3.** Split compound assertions: `assert(a); assert(b);`, never `assert(a && b)`.
 - **A4.** The message names the **invariant**, not the condition. _(by reading)_
 - **A5.** Assertions are live in the shipped bundle. Nothing strips them for production.
-- **A6. `libs/assert.ts` is the assertion module**, `assert` and `assertDefined`, carried over from `src/lib/assert.ts`.
-  Bun has no `@std/assert`. Its `AssertionFailure` stands outside both error hierarchies (**E3**): a broken invariant
-  has no code, because nobody handles it. Tests use `expect`.
+- **A6. `libs/assert.ts` is the assertion module**, `assert` and `assertDefined`, carried over from
+  `main:src/lib/assert.ts`. Bun has no `@std/assert`. Its `AssertionFailure` stands outside both error hierarchies
+  (**E3**): a broken invariant has no code, because nobody handles it. Tests use `expect`.
 - **A7. A failed assertion becomes state at the nearest boundary**, through `attempt` (**E4**). On the page, the
   board being drawn is undrawn and the next frame tries again (design §5.3). In a tool, it escapes `run` as the loud
   stack trace it is.
@@ -336,8 +331,8 @@ has to answer to, `set` in a property descriptor, `byProf` as a column of `trend
   with `undefined` columns (`main:AGENTS.md §9.5`). Tests keep the cast.
 - **C12. A construct with more than one spelling in JavaScript, or one that can answer a value nobody wrote, belongs
   to a primitive in `libs/`.** `Number("")` is `0`, and `0` is a good honor reading, so a cell that arrived empty must
-  not look like one that arrived as zero. The modules come over from `src/lib/` in design §11 step 1, and each one's
-  docblock lists what its construct invents:
+  not look like one that arrived as zero. The modules came over from `main:src/lib/` in design §11 step 1, and each
+  one's docblock lists what its construct invents:
 
   | Module | Owns |
   | --- | --- |
@@ -363,8 +358,10 @@ has to answer to, `set` in a property descriptor, `byProf` as a column of `trend
   held it.
 - **C17.** The standard library is asked before a function is written. Where its edge case differs from the one
   needed, keep your own and name the difference where the code stands.
-- **C18. The bundle is output, never a source.** `public/app.js` is gitignored and rebuilt by `bun build`, and no rule
-  or test reads it: one read over it would be read over a transformation of what it means to hold.
+- **C18. The bundle is output, never a source.** `dist/site/page.js` is gitignored and rebuilt by `site:build`, and no
+  rule or test reads its code for behaviour: one read over it would be read over a transformation of what it means
+  to hold. `test/tools/site-build.test.ts` builds its own copy to hold what goes into it (its export, its sources)
+  and nothing else.
 
 ## The ranking
 
@@ -405,8 +402,8 @@ The ranking is somebody else's service and our only source. Its markup and its c
 scraped then cannot be recovered now. It is evidence, not test data, and so is `test/fixtures/`. The formats are
 design §4 and `main:AGENTS.md §9.2`. What each field means, and the trap it carries, is `CONTEXT.md`'s.
 
-- **D1. `public/worlds/` and `test/fixtures/` are never edited to make anything pass, and any change at all is
-  `[ASK]`**: reformatting, a migration (even one provably lossless), a `git mv`.
+- **D1. `public/worlds/`, `test/fixtures/` and `test/transcripts/` are never edited to make anything pass, and any
+  change at all is `[ASK]`**: reformatting, a migration (even one provably lossless), a `git mv`.
 - **D2. A migration is lossless and verified row by row against the originals in git**, and it refuses rather than
   substitutes: a row it cannot read stops the migration.
 - **D3. Snapshots are discovered by reading the directory**, never from a hand-kept list of names.
@@ -502,7 +499,7 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
 ## Verification
 
 - **W1. Run the gate after every change, including a one-line edit.** The gate is `bun run check`: typecheck, then
-  every test. It does not build: nothing under test reads `public/app.js`. Nothing is done until it is green.
+  every test. It does not build `dist/site/`, and nothing under test reads it. Nothing is done until it is green.
 - **W2. Prove a new test can fail.** Break what it covers, watch it go red, restore from a copy. Confirm the break
   landed before reading the verdict. Say in the commit what you broke and what lit up.
 - **W3.** A mutation that lights nothing is a finding: a missing test or an inert line.
@@ -517,9 +514,9 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
   never a typed sample.
 - **W7. Read back the result of a scripted edit**, and the whole unit around it. A pattern that no longer matches
   does nothing and says nothing.
-- **W8. What the reference tree computes is the expectation**, and a difference is a finding in one of the two. The
-  branch may replace `main` only on design §11's conditions. `[NEVER]` update an expectation merely to make a change
-  pass.
+- **W8. What `main`'s code computed is the expectation**, as `test/transcripts/` holds it, and a difference is a
+  finding in one of the two. The branch may replace `main` only on design §11's conditions. `[NEVER]` update an
+  expectation merely to make a change pass.
 - **W9. What a round teaches goes to one of three places, in order**: a guard, if a machine can check it; a rule
   here, if it needs judgment, naming the cost that produced it; the commit message, if it is neither. There is no
   file of accumulated lessons.
@@ -563,7 +560,7 @@ read.
 ## Ask first
 
 - Committing or pushing (**G1**), and replacing `main` with this branch (**G6**).
-- Anything under `public/worlds/` or `test/fixtures/` (**D1**).
+- Anything under `public/worlds/`, `test/fixtures/` or `test/transcripts/` (**D1**).
 - The data contract (**D7**), and anything that changes what a round costs (**D9**).
 - Adding or removing a world. One that leaves stops being scraped; one that joins starts a history that cannot be
   backfilled.
@@ -572,7 +569,6 @@ read.
 - Turning off a compiler flag, or narrowing or turning off a guard, to pass.
 - Adding a file nothing uses yet (**C7**).
 - A new boundary (**E5**), a new unbounded collection (**S7**), a third severity (**U2**).
-- Editing a file of the reference tree rather than deleting it.
 
 ## Never
 
@@ -582,9 +578,9 @@ read.
 - **Fetch anything the repository does not publish.** The page reads only what this repository publishes, from its
   own origin. No CDN, no analytics, no font host. Chart.js and the Buy Me a Coffee image are vendored for this
   reason.
-- **Put `public/worlds/` or `test/fixtures/` under an open-source licence.** `LICENSE` is plain MIT and covers the
-  code only, with not a word about the data: GitHub detects a licence by similarity to a template, and a note about
-  scope would change the detected licence to "Other". `NOTICE.md` owns the scope.
+- **Put `public/worlds/`, `test/fixtures/` or `test/transcripts/` under an open-source licence.** `LICENSE` is
+  plain MIT and covers the code only, with not a word about the data: GitHub detects a licence by similarity to a
+  template, and a note about scope would change the detected licence to "Other". `NOTICE.md` owns the scope.
 - **Disguise the scraper as a browser** (**R10**).
 - **Comment the obvious** (**C2**).
 - **Leave a computable number in prose** (**V3**).
@@ -599,13 +595,9 @@ finding its subject, and only the second catches one that finds too much.
 | Guard | Holds |
 | --- | --- |
 | `bun run typecheck`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess` | **C16**, **S5**: parameters |
-| `deploy.yml`: the gate before every publish | **W1** on `main` |
+| `deploy.yml`: the gate before every publish; `ci.yml`: the gate and `site:build` on every push and pull request | **W1** |
 | `test/ui/page-style.test.ts` | `DESIGN.md`'s Token Rule over `src/ui/`, its `:root` equal to the token tables, its contrast figures measured |
+| `test/tools/language.test.ts` | **L1**–**L2** over `libs/`, `src/`, `tools/` and `test/`: the files allowed to speak Polish, in both directions |
 
-**The reference tree's guards** hold `main:AGENTS.md` over the reference tree and are not this file's:
-`test/tools/source-layout.test.ts` and `test/tools/type-agreement.test.ts`. `source-layout` reaches only the
-reference tree (`src/*.ts`, `src/lib/`, `web/`, `test/*.ts`, `test/tools/`), narrowed with the maintainer's agreement
-of 2026-12-13 when `src/core/margostat-tool-error.ts` was the first new file it flagged. Its rules over the new tree
-are held by reading until a guard of this file's runs. `test/language.test.ts` holds the same boundary as
-**L1**–**L2** and reaches `src/**/*.ts`, `web/*.ts` and `test/*.ts`: that takes in `src/core/`, but not `libs/` or the
-new test directories.
+`main`'s `source-layout` and `type-agreement` guards went with the code they held. Their rules over this tree are
+held by reading until a guard of this file's runs.

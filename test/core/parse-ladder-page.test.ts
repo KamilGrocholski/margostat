@@ -15,15 +15,7 @@ import {
   type LadderTable,
   type Rejection,
 } from "@/src/core/parse-ladder-page.ts";
-import {
-  getIntegerFromLadderText,
-  getProfessionId,
-  parseCharId as parseCharIdReference,
-  parseLastOnlineDays,
-  parseTable,
-  parseTotalPages,
-  type PlayerRow,
-} from "@/src/parser.ts";
+import transcript from "@/test/transcripts/ladder-page.json";
 
 const fixture = await Bun.file(new URL("../fixtures/ladder-aether-p1.html", import.meta.url).pathname).text();
 
@@ -34,17 +26,9 @@ function expectTable(answer: ReturnType<typeof parseLadderPage>): LadderTable {
   return answer;
 }
 
-function composeRowFromReference(row: PlayerRow): LadderRow {
-  const [, name, charId, level, profession, honor, days] = row;
-  return { name, charId, level, profession: profession as LadderRow["profession"], honor, days };
-}
-
-/** The reference's reading of the same text: `parseTable` and `parseTotalPages` over one load. */
-function parseWithReference(text: string) {
-  const $ = cheerio.load(text);
-  const { rows, errors } = parseTable($, "aether", 1);
-  return { rows: rows.map(composeRowFromReference), errors, totalPages: parseTotalPages($) };
-}
+// src/parser.ts's reading of the captured page and of the cells below, transcribed on 2026-12-14
+// before the reference tree was deleted (W8). It rejected no row of the page.
+const REFERENCE_ROWS = transcript.rows as LadderRow[];
 
 const HEADER = `<thead><tr><th>#</th><th>Gracz</th><th>Poziom</th><th>PH</th><th>Ostatnio online</th></tr></thead>`;
 
@@ -84,13 +68,12 @@ function expectFirstRow(row: Partial<RowText>): LadderRow {
   return table.rows[0]!;
 }
 
-describe("against the reference, on the captured page", () => {
+describe("as the reference read the captured page", () => {
   const table = expectTable(parseLadderPage(fixture));
-  const reference = parseWithReference(fixture);
 
   test("every row reads as the reference reads it, field by field and in order", () => {
     expect(table.rows).toHaveLength(ROWS_PER_PAGE);
-    expect(table.rows).toEqual(reference.rows);
+    expect(table.rows).toEqual(REFERENCE_ROWS);
   });
 
   // The contents of the boundary rows, not only the count (W5).
@@ -103,18 +86,17 @@ describe("against the reference, on the captured page", () => {
       honor: 9550,
       days: 0,
     });
-    expect(table.rows[99]).toEqual(reference.rows[99]!);
+    expect(table.rows[99]).toEqual(REFERENCE_ROWS[99]!);
   });
 
   test("the page count is the reference's, and nothing is rejected on either side", () => {
     expect(table.totalPages).toBe(390);
-    expect(table.totalPages).toBe(reference.totalPages);
+    expect(table.totalPages).toBe(transcript.totalPages);
     expect(table.rejected).toEqual([]);
-    expect(reference.errors).toEqual([]);
   });
 });
 
-describe("a row broken in the captured page is rejected where the reference rejects it", () => {
+describe("a row broken in the captured page is rejected where the reference rejected it", () => {
   const BROKEN_INDEX = 41;
 
   const breaks: readonly { reason: Rejection; mutate: (row: cheerio.Cheerio<any>) => void }[] = [
@@ -138,62 +120,40 @@ describe("a row broken in the captured page is rejected where the reference reje
     const text = $.html();
 
     const table = expectTable(parseLadderPage(text));
-    const reference = parseWithReference(text);
 
+    // The reference rejected the same row and kept every other one.
     expect(table.rejected.map(({ index, reason }) => ({ index, reason }))).toEqual([
       { index: BROKEN_INDEX, reason: entry.reason },
     ]);
-    expect(reference.errors).toHaveLength(1);
-    expect(reference.errors[0]).toStartWith(`row ${BROKEN_INDEX}`);
     expect(table.rows).toHaveLength(ROWS_PER_PAGE - 1);
-    expect(table.rows).toEqual(reference.rows);
+    expect(table.rows).toEqual(REFERENCE_ROWS.filter((_, index) => index !== BROKEN_INDEX));
   });
 });
 
-describe("the cell readers answer what the reference's answer", () => {
-  test.each([
-    "378t", " 9550 ", "-20", "0", "1", "-1", "-35", "600630", "600 630", "600 630",
-    "", "-", "brak", "1-2", "--5", "12abc", "3.5", "1e3", "0x10",
-  ])("parseLadderInteger(%p)", (text) => {
-    expect(parseLadderInteger(text)).toBe(getIntegerFromLadderText(text));
+describe("the cell readers answer what the reference's answered", () => {
+  test.each(transcript.integers.map(([text, value]) => [text as string, value as number | null] as const))("parseLadderInteger(%p) is %p", (text, value) => {
+    expect(parseLadderInteger(text)).toBe(value);
   });
 
-  test.each([
-    "/profile/view,6805038#char_729,aether",
-    "/profile/view,6805038",
-    "/profile/view,1#char_,aether",
-    "/profile/view,1#char_0,aether",
-    "",
-  ])("parseCharId(%p)", (href) => {
-    expect(parseCharId(href)).toBe(parseCharIdReference(href));
+  test.each(transcript.charIds.map(([href, value]) => [href as string, value as number | null] as const))("parseCharId(%p) is %p", (href, value) => {
+    expect(parseCharId(href)).toBe(value);
   });
 
-  // The reference folds two readings into one answer: `undefined` for a sentence it does not
-  // know and `null` for an account never used. Here the first is `null` and the second a count
-  // of days the page turns into `null`.
-  test.each([
-    "Mniej niż 24h temu", "1 dzień temu", "1 dni temu", "7 dni temu", "209 dni temu",
-    "9999 dni temu", "10000 dni temu", "20655 dni temu", "kiedyś tam", "",
-  ])("parseDaysAgo(%p)", (text) => {
+  // The transcript says "unread" for a sentence the reference did not know, and null for an account never used.
+  test.each(transcript.days.map(([text, days]) => [text as string, days as number | null | "unread"] as const))("parseDaysAgo(%p): %p", (text, days) => {
     const daysAgo = parseDaysAgo(text);
-    const reference = parseLastOnlineDays(text);
-    if (daysAgo === null) {
-      expect(reference).toBeUndefined();
-    } else if (daysAgo >= 10_000) {
-      expect(reference).toBeNull();
+    if (days === "unread") {
+      expect(daysAgo).toBeNull();
+    } else if (days === null) {
+      expect(daysAgo).toBeGreaterThanOrEqual(10_000);
     } else {
-      expect(reference).toBe(daysAgo);
+      expect(daysAgo).toBe(days);
     }
   });
 
-  test.each([
-    ["Wojownik", "306w"], ["Mag", "331m"], ["Paladyn", "362p"], ["Tropiciel", "378t"],
-    ["Tancerz ostrzy", "335b"], ["Łowca", "316h"], ["owca", "316h"], ["", "378t"],
-    // Unicode gives "ł" no decomposition, so only the hand fold reads this one, with no letter to fall back on.
-    ["Lowca", "316"], ["TANCERZ OSTRZY", "335"],
-    ["Nekromanta", "300"], ["Nekromanta", "300x"], ["", ""],
-  ])("pickProfession(%p, %p)", (title, levelText) => {
-    expect(pickProfession(title, levelText)).toBe(getProfessionId(title, levelText) as never);
+  // Unicode gives "ł" no decomposition, so only the hand fold reads "Lowca", with no letter to fall back on.
+  test.each(transcript.professions.map(([title, levelText, id]) => [title as string, levelText as string, id as number | null] as const))("pickProfession(%p, %p) is %p", (title, levelText, id) => {
+    expect(pickProfession(title, levelText)).toBe(id as never);
   });
 });
 
@@ -267,7 +227,7 @@ describe("the page's bounds are returned failures", () => {
   });
 });
 
-describe("the page count's fallbacks agree with the reference's", () => {
+describe("the page count's fallbacks, as the reference's were", () => {
   test.each([
     ["the page input's max", `<input name="page" max="123" type="number">`, 123],
     [
@@ -280,7 +240,6 @@ describe("the page count's fallbacks agree with the reference's", () => {
   ])("%s", (_, pagination, expected) => {
     const text = composePageMarkup([composeRowMarkup({})], pagination);
     expect(expectTable(parseLadderPage(text)).totalPages).toBe(expected);
-    expect(parseWithReference(text).totalPages).toBe(expected);
   });
 });
 

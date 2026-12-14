@@ -55,7 +55,7 @@ export function pickToneClass(change: number): string {
 
 /**
  * A transfer as the person paying for it reads it: under a megabyte in whole kilobytes, rounded
- * up, since "0,4 MB" says less than "360 KB" to somebody watching it arrive (`web/format.ts`).
+ * up, since "0,4 MB" says less than "360 KB" to somebody watching it arrive (`main:web/format.ts`).
  */
 export function formatBytes(bytes: number): string {
   if (bytes >= BYTES_IN_MEGABYTE) {

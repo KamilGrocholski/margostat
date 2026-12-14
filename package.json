@@ -10,14 +10,12 @@
   },
   "scripts": {
     "check": "bun run typecheck && bun test",
-    "build": "bun build web/app.ts --outdir public --target=browser --sourcemap=linked",
-    "scrape": "bun src/world-scraper.ts",
-    "scrape:check": "bun src/world-scraper.ts --dry-run",
-    "rebuild": "bun src/rebuild-data.ts",
-    "serve": "bun run build && bun src/server.ts",
+    "scrape": "bun tools/scrape.ts",
+    "scrape:check": "bun tools/scrape.ts --check",
+    "data:rebuild": "bun tools/data-rebuild.ts",
+    "data:status": "bun tools/data-status.ts",
     "site:build": "bun tools/site-build.ts",
     "site:serve": "bun tools/site-serve.ts",
-    "data:status": "bun tools/data-status.ts",
     "test": "bun test",
     "typecheck": "tsc --noEmit"
   },

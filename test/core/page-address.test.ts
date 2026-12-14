@@ -4,8 +4,8 @@ import { THRESHOLD } from "@/libs/vocabulary.ts";
 import { DAYS_MAXIMUM, DROP_REASON, encodeAddress, parseAddress } from "@/src/core/page-address.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
 import { BASE_KIND, SECTION, TAB, VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
-import { isMatch, readFiltersFromParams } from "@/web/filters.ts";
-import { readViewFromParams } from "@/web/history.ts";
+import { composeRowsDigest } from "@/test/core/rows-digest.ts";
+import transcript from "@/test/transcripts/old-links.json";
 
 let manifest: Manifest;
 
@@ -131,34 +131,16 @@ describe("an old link is read as the old page read it", () => {
   const rows = LEVELS.flatMap((level) =>
     [1, 2, 3, 4, 5, 6].flatMap((profession) => DAYS.map((days) => ({ level, profession, days }))),
   );
-  const snapshot = {
-    count: rows.length,
-    level: rows.map(({ level }) => level),
-    profession: rows.map(({ profession }) => profession),
-    honor: rows.map(() => 0),
-    days: rows.map(({ days }) => days),
-  };
-
-  const queries = ["", "minLevel=", "minLevel=abc", "minLevel=0", "minLevel=50", "minLevel=49.5", "minLevel=-5", "minLevel=600"].flatMap(
-    (minimum) =>
-      ["", "maxLevel=88", "maxLevel=88.9", "maxLevel=500", "maxLevel=1000", "maxLevel=10", "maxLevel=x"].flatMap((maximum) =>
-        ["", "maxDays=all", "maxDays=-5", "maxDays=0", "maxDays=7", "maxDays=7.5", "maxDays=20000", "maxDays=x"].flatMap((days) =>
-          ["", "prof=", "prof=1,4", "prof=9,x", "prof=2, 5"].map((professions) =>
-            [minimum, maximum, days, professions, "world=aether"].filter((part) => part !== "").join("&"),
-          ),
-        ),
-      ),
-  );
-
-  test(`${queries.length} links admit the rows the old filter admitted, or name what they cannot say`, () => {
+  // web/filters.ts's reading of each link and the rows it admitted, transcribed on 2026-12-14
+  // before the reference tree was deleted (W8).
+  test(`${transcript.queries.length} links admit the rows the old filter admitted, or name what they cannot say`, () => {
     let compared = 0;
-    for (const query of queries) {
-      const filters = readFiltersFromParams(new URLSearchParams(query));
+    for (const { query, isCrossing, professions, rows: admitted } of transcript.queries) {
       const { state, dropped } = parseAddress("", `?${query}`, manifest);
       const droppedParameters = dropped.map(({ parameter }) => parameter);
       // The address is rewritten from the state at once (design §3.3), so the state must be one it can carry.
       expect([query, readHash(encodeAddress(state))]).toEqual([query, { state, dropped: [] }]);
-      if (filters.minLevel > filters.maxLevel || filters.minLevel > 500 || filters.maxLevel < 1) {
+      if (isCrossing) {
         expect(droppedParameters).toContain("minLevel");
         expect(droppedParameters).toContain("maxLevel");
         continue;
@@ -168,11 +150,11 @@ describe("an old link is read as the old page read it", () => {
         const isRecent = state.days === null ? true : days !== null && days <= state.days;
         return isInRange && isRecent && state.professions.some((id) => id === profession);
       };
-      expect([query, rows.map(isAdmitted)]).toEqual([query, rows.map((_, index) => isMatch(snapshot, index, filters))]);
-      expect<readonly number[]>(state.professions).toEqual([...filters.professions].sort((left, right) => left - right));
+      expect([query, composeRowsDigest(rows.map(isAdmitted))]).toEqual([query, admitted]);
+      expect<readonly number[]>(state.professions).toEqual(professions);
       compared += 1;
     }
-    expect(compared).toBeGreaterThan(queries.length / 2);
+    expect(compared).toBeGreaterThan(transcript.queries.length / 2);
   });
 
   test("an index.html link opens Profesje; its history anchor, Historia", () => {
@@ -197,7 +179,6 @@ describe("an old link is read as the old page read it", () => {
     expect(crossing).toBeDefined();
     const day = encodeIsoDay(parseTimestamp(crossing!.startedAt!)!);
     const query = `world=${crossing!.name}&date=${crossing!.id}&prog=24h&udzial=1`;
-    expect(readViewFromParams(new URLSearchParams(query)).threshold).toBe(THRESHOLD.lastDay);
     expect(parseAddress("", `?${query}`, manifest)).toEqual({
       state: { ...VIEW_STATE_DEFAULT, tab: TAB.world, world: crossing!.name, section: SECTION.history, day, threshold: THRESHOLD.lastDay },
       dropped: [{ parameter: "udzial", reason: DROP_REASON.retired }],

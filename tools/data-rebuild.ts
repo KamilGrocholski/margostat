@@ -1,7 +1,7 @@
 /**
  * The rebuild (design §6.3): every snapshot pair under `public/worlds/`, found by reading the
- * directories, folded into `manifest.json` and `trends.json`, byte for byte what the reference
- * tree's `bun run rebuild` writes, `builtAt` aside, and into the level files of design §4.2. A file
+ * directories, folded into `manifest.json` and `trends.json`, byte for byte what
+ * `main`'s `bun run rebuild` wrote, `builtAt` aside, and into the level files of design §4.2. A file
  * it cannot read, or one that is no snapshot file at all, stops it with the file named, and nothing
  * is written: the data cannot be fetched again, so nothing is substituted for it. It reports what
  * it left out, and why.

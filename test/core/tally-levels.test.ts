@@ -5,7 +5,7 @@ import { foldProfessionShares } from "@/src/core/fold-comparison.ts";
 import { foldLevelClasses } from "@/src/core/fold-levels.ts";
 import { pickClassCount, tallyLevelClasses, tallyLevelRows, tallyWorldLevels } from "@/src/core/tally-levels.ts";
 import type { LevelRange } from "@/src/core/view-state.ts";
-import { summarizeFiltered } from "@/web/filters.ts";
+import transcript from "@/test/transcripts/tally-aether.json";
 import { readPublishedWorld, type PublishedWorld } from "@/test/core/published-world.ts";
 
 let aether: PublishedWorld;
@@ -32,11 +32,13 @@ describe("a preset of Ostatnio online is a number of classes", () => {
   });
 });
 
-describe("the tallies give what the reference's filter counts, over every snapshot of aether", () => {
+describe("the tallies give what the reference's filter counted, over every snapshot of aether", () => {
   const RANGES: (LevelRange | null)[] = [null, { from: 49, to: 88 }, { from: 1, to: 1 }, { from: 265, to: 500 }, { from: 300, to: 300 }];
   const PROFESSION_SETS: ProfessionId[][] = [[1, 2, 3, 4, 5, 6], [1], [2, 5]];
   const DAYS = [0, 7, 30, null];
 
+  // web/filters.ts's summarizeFiltered over each snapshot, transcribed on 2026-12-14 before the
+  // reference tree was deleted (W8), by snapshot id so that later snapshots leave it standing.
   test("count and professions, for each range, profession set and preset", () => {
     let compared = 0;
     for (const range of RANGES) {
@@ -45,26 +47,23 @@ describe("the tallies give what the reference's filter counts, over every snapsh
           const classCount = pickClassCount(days)!;
           const tally = tallyWorldLevels(aether.levels, range, classCount, professions);
           const everyProfession = tallyWorldLevels(aether.levels, range, classCount, [1, 2, 3, 4, 5, 6]);
-          for (const [snapshot, file] of aether.filters.entries()) {
-            const filters = {
-              minLevel: range?.from ?? -Infinity,
-              maxLevel: range?.to ?? Infinity,
-              minHonor: -Infinity,
-              maxHonor: Infinity,
-              maxDays: days ?? Infinity,
-              professions: new Set<number>(professions),
-            };
-            const summary = summarizeFiltered({ ...file, level: [...file.level], profession: [...file.profession], days: [...file.days], honor: file.level.map(() => 0) }, filters);
-            const label = [range, professions, days, snapshot];
-            expect([label, tally.counts[snapshot]]).toEqual([label, summary.total]);
-            expect([label, professions.map((id) => tally.professionCounts[id - 1]![snapshot])]).toEqual([label, professions.map((id) => summary.byProf[id - 1])]);
+          const expected = transcript.entries.filter((entry) => {
+            const isSameRange = JSON.stringify(entry.range) === JSON.stringify(range);
+            return isSameRange && JSON.stringify(entry.professions) === JSON.stringify(professions) && entry.days === days;
+          });
+          for (const entry of expected) {
+            const snapshot = aether.levels.id.indexOf(entry.id);
+            const label = [range, professions, days, entry.id];
+            expect([label, tally.counts[snapshot]]).toEqual([label, entry.total]);
+            expect([label, professions.map((id) => tally.professionCounts[id - 1]![snapshot])]).toEqual([label, professions.map((id) => entry.byProfession[id - 1])]);
             expect([label, tally.professionCounts.map((series) => series[snapshot])]).toEqual([label, everyProfession.professionCounts.map((series) => series[snapshot])]);
             compared += 1;
           }
         }
       }
     }
-    expect(compared).toBe(RANGES.length * PROFESSION_SETS.length * DAYS.length * aether.filters.length);
+    expect(compared).toBe(transcript.entries.length);
+    expect(compared).toBeGreaterThan(RANGES.length * PROFESSION_SETS.length * DAYS.length * 20);
   });
 
   test("levels.json gives the world file's count in any range, and its professions over every level only", () => {

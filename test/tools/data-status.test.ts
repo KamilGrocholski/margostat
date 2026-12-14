@@ -1,3 +1,4 @@
+import { readdirSync } from "node:fs";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
@@ -11,15 +12,24 @@ async function run(argumentTexts: string[], publicDirectory: string) {
   return { code, lines };
 }
 
-describe("against the reference tree", () => {
-  test("over public/ as it stands, it prints what src/data-status.ts prints, byte for byte", async () => {
-    const reference = Bun.spawnSync(["bun", "src/data-status.ts"]);
-    expect(reference.exitCode).toBe(0);
+describe("over public/ as it stands", () => {
+  // The layout is pinned in test/core/format-data-status.test.ts; this holds the measurement it is fed.
+  test("every world of trends.json, every snapshot file of theirs, and the Pages limit", async () => {
     const { code, lines } = await run([], "public");
     expect(code).toBe(EXIT_CODE.done);
     expect(lines).toHaveLength(1);
     expect(lines[0]![0]).toBe(STREAM.out);
-    expect(lines[0]![1]).toBe(reference.stdout.toString());
+    const trends = await Bun.file("public/trends.json").json();
+    const worlds = Object.keys(trends.worlds);
+    let snapshots = 0;
+    for (const world of worlds) {
+      snapshots += readdirSync(`public/worlds/${world}`).filter((name) => name.endsWith(".f.json")).length;
+    }
+    expect(lines[0]![1]).toContain(`  worlds     ${worlds.length}\n  snapshots  ${snapshots}\n`);
+    expect(lines[0]![1]).toContain(" of 1.00 GB — ");
+    for (const world of worlds) {
+      expect(lines[0]![1]).toContain(`\n  ${world.padEnd(9)} `);
+    }
   }, 60_000);
 });
 

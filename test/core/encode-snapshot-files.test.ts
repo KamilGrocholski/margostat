@@ -5,8 +5,7 @@ import { checkPopulation } from "@/src/core/check-population.ts";
 import { encodeSnapshotFiles, encodeSnapshotId, parseSnapshotFileName, type SnapshotMeta } from "@/src/core/encode-snapshot-files.ts";
 import { parseTimestamp } from "@/libs/timestamp.ts";
 import type { LadderRow } from "@/src/core/parse-ladder-page.ts";
-import { splitSnapshot } from "@/src/snapshot.ts";
-import type { PlayerRow } from "@/src/parser.ts";
+import transcript from "@/test/transcripts/snapshot-files.json";
 
 const META: SnapshotMeta = {
   world: "aether",
@@ -25,21 +24,11 @@ const ROWS: readonly LadderRow[] = [
   { name: "Widmo", charId: 5, level: 1, profession: 1, honor: 0, days: null },
 ];
 
-function composeReferenceRows(rows: readonly LadderRow[]): PlayerRow[] {
-  return rows.map((row, index) => [index + 1, row.name, row.charId, row.level, row.profession, row.honor, row.days]);
-}
-
-/** The reference's pair, written as the reference's walk writes it. */
-function encodeWithReference(rows: readonly LadderRow[], meta: SnapshotMeta) {
-  const { suspect, ...rest } = meta;
-  const { filters, names } = splitSnapshot(composeReferenceRows(rows), { ...rest, ...(suspect ? { suspect } : {}) });
-  return { filters: JSON.stringify(filters), names: JSON.stringify(names) };
-}
-
-describe("against the reference", () => {
+// The texts src/snapshot.ts wrote for the same rows, transcribed on 2026-12-14 before the reference tree was deleted (W8).
+describe("as the reference wrote it", () => {
   test("a quiet snapshot is the reference's text, byte for byte, with no suspect key", () => {
     const texts = encodeSnapshotFiles(ROWS, META);
-    expect(texts).toEqual(encodeWithReference(ROWS, META));
+    expect(texts).toEqual(transcript.quiet);
     expect(texts.filters).not.toContain("suspect");
   });
 
@@ -47,11 +36,11 @@ describe("against the reference", () => {
     const suspect = checkPopulation(ROWS.length, 100, 0.05);
     expect(suspect).not.toBeNull();
     const meta = { ...META, suspect };
-    expect(encodeSnapshotFiles(ROWS, meta)).toEqual(encodeWithReference(ROWS, meta));
+    expect(encodeSnapshotFiles(ROWS, meta)).toEqual(transcript.suspect);
   });
 
   test("an empty walk is written as an empty snapshot, as the reference writes it", () => {
-    expect(encodeSnapshotFiles([], META)).toEqual(encodeWithReference([], META));
+    expect(encodeSnapshotFiles([], META)).toEqual(transcript.empty);
   });
 
   test("the filter file carries no nickname and no charId", () => {

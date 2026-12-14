@@ -111,7 +111,7 @@ export function parseFilterFile(text: string): FilterFile | null {
 
   const startedAtValue = value["startedAt"];
   const startedAt = typeof startedAtValue === "string" ? startedAtValue : null;
-  // The guard writes a record or leaves the key out; anything the reference tree would read as
+  // The guard writes a record or leaves the key out; anything `main`'s code read as
   // set is read as set, so a snapshot it marked stays marked.
   const isSuspect = isSet(value["suspect"]);
 
@@ -121,7 +121,7 @@ export function parseFilterFile(text: string): FilterFile | null {
   return { count, level, profession, days, startedAt: startedAt === "" ? null : startedAt, isSuspect, overlapRows };
 }
 
-/** JavaScript's truthiness, spelled out for a JSON value: what the reference tree's `? 1 : 0` took as set. */
+/** JavaScript's truthiness, spelled out for a JSON value: what `main`'s `? 1 : 0` took as set. */
 function isSet(value: JsonValue | undefined): boolean {
   if (value === undefined) {
     return false;

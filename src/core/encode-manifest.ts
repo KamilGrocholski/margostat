@@ -1,8 +1,8 @@
 /**
  * `manifest.json` (design §4.1): every world and, for each of its snapshots, the id, when its walk
  * began, and where its files are. The page reads it first, to know what there is to fetch. A
- * snapshot is listed by its filter file; a names file alone is no snapshot. The bytes are the
- * reference tree's: two-space indentation, and `startedAt` and `names` left out where absent.
+ * snapshot is listed by its filter file; a names file alone is no snapshot. The bytes are
+ * `main`'s: two-space indentation, and `startedAt` and `names` left out where absent.
  */
 
 import { encodeJson } from "@/libs/json-text.ts";

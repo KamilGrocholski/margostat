@@ -1,21 +1,21 @@
 import { describe, expect, test } from "bun:test";
 import { parseRetryAfter } from "@/src/core/parse-retry-after.ts";
-import { parseRetryAfter as parseRetryAfterReference } from "@/src/retry.ts";
 
 const NOW = Date.UTC(2026, 7, 4, 12, 0, 0);
 
-describe("against the reference", () => {
-  // The reference answers `undefined` where this answers `null`.
+// What src/retry.ts answered, transcribed on 2026-12-14 before the reference tree was deleted (W8);
+// it answered `undefined` where this answers `null`.
+describe("as the reference answered", () => {
   test.each([
-    "0", "1", "7", " 7 ", "120", "-1", "1e3", "0x10", "", "nonsense",
-    "Tue, 04 Aug 2026 12:00:30 GMT", "Tue, 04 Aug 2026 11:00:00 GMT", "Tue, 04 Aug 2026 12:00:00 GMT",
-  ])("%p", (header) => {
-    expect(parseRetryAfter(header, NOW)).toBe(parseRetryAfterReference(header, NOW) ?? null);
+    ["0", 0], ["1", 1_000], ["7", 7_000], [" 7 ", 7_000], ["120", 120_000], ["-1", null], ["1e3", null], ["0x10", null],
+    ["", null], ["nonsense", null],
+    ["Tue, 04 Aug 2026 12:00:30 GMT", 30_000], ["Tue, 04 Aug 2026 11:00:00 GMT", 0], ["Tue, 04 Aug 2026 12:00:00 GMT", 0],
+  ] as const)("%p → %p", (header, milliseconds) => {
+    expect(parseRetryAfter(header, NOW)).toBe(milliseconds);
   });
 
   test("no header at all", () => {
     expect(parseRetryAfter(null, NOW)).toBeNull();
-    expect(parseRetryAfterReference(null, NOW)).toBeUndefined();
   });
 });
 

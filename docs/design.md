@@ -1,7 +1,7 @@
 # MargoStat, rewritten: from the page down to `libs/`
 
-**Status: accepted by the maintainer on 2026-12-13, after its seven calls were answered (§13). No code is written
-against it yet.** It is the architecture the tree is built to: a signature here that the code does not match is a
+**Status: accepted by the maintainer on 2026-12-13, after its seven calls were answered (§13). Built through §11
+step 9 on 2026-12-14.** It is the architecture the tree is built to: a signature here that the code does not match is a
 finding in one of the two. This document owns the layers, ports, types, the process and the failure map. The rules that bind the code
 belong to `AGENTS.md`, which the rewrite restates (§12). This document cites those rules and does not repeat them.
 
@@ -618,14 +618,19 @@ uses it (`AGENTS.md` **C7**).
 7. Core of the page: address, intents, picking snapshots, counting. Old links are tested in their old form.
 8. `src/ui/` and the page's runtime: the boards, the bar, the tooltips, then Historia on its two paths, with the
    equivalence test over every snapshot (`AGENTS.md` **C14**).
-9. `tools/data-status.ts`, `site:build` and `site:serve`. The workflows switch to the new tasks.
+9. `tools/data-status.ts`, `site:build` and `site:serve`. The workflows switch to the new tasks. The reference tree
+   is deleted, and what it answered is kept in `test/transcripts/` (`AGENTS.md`, _The transcripts_).
 
-**The branch may replace `main` when:**
-- `data:rebuild` matches `bun run rebuild` byte for byte;
-- the parser agrees on the fixture;
-- the filtered-history equivalence holds over every snapshot;
-- `scrape:check` is green against the live ranking;
-- every old link in the test list opens the view it named, or says what it dropped.
+**The branch may replace `main` when** each of these holds, and the test named beside it is what holds it:
+- `data:rebuild` matches `bun run rebuild` byte for byte: `test/tools/data-rebuild.test.ts`, against the committed
+  `manifest.json` and `trends.json`, which `main`'s rebuild wrote;
+- the parser agrees on the fixture: `test/core/parse-ladder-page.test.ts`, against `test/transcripts/ladder-page.json`;
+- the filtered-history equivalence holds over every snapshot: `test/core/fold-history-board.test.ts`, every world,
+  and `test/core/fold-history.test.ts` against `test/transcripts/history.json`;
+- `scrape:check` is green against the live ranking: by hand, and the date it last was goes in the commit that
+  replaces `main`;
+- every old link in the test list opens the view it named, or says what it dropped: `test/core/page-address.test.ts`,
+  against `test/transcripts/old-links.json`.
 
 ## 12. `AGENTS.md` and the companion files
 

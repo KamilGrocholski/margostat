@@ -1,9 +1,8 @@
 import { describe, expect, test } from "bun:test";
-import { readdirSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
 import { encodeTrends, foldSnapshot, foldWorldTrend, type WorldTrend } from "@/src/core/fold-trends.ts";
 import { parseFilterFile, type FilterFile } from "@/src/core/parse-filter-file.ts";
-import { buildWorldTrend, readFilterFile, summarizeSnapshot } from "@/src/trends.ts";
 
 const WORLDS = "public/worlds";
 
@@ -11,21 +10,19 @@ function compose(fields: Partial<FilterFile>): FilterFile {
   return { count: 0, level: [], profession: [], days: [], startedAt: "2026-12-13T08:29:29.885Z", isSuspect: false, overlapRows: null, ...fields };
 }
 
-describe("against the reference, every published world", () => {
-  test.each(readdirSync(WORLDS))("%s: each summary, and the world's trend", async (world) => {
-    const fileNames = readdirSync(path.join(WORLDS, world)).filter((fileName) => fileName.endsWith(".f.json"));
+// The committed trends.json is the reference rebuild's output over the same snapshots, its transcript (W6).
+describe("against the committed trends.json, every published world", () => {
+  const committed = JSON.parse(readFileSync("public/trends.json", "utf8")).worlds;
+  test.each(readdirSync(WORLDS))("%s: the world's trend, every summary in it", async (world) => {
+    const fileNames = readdirSync(path.join(WORLDS, world))
+      .filter((fileName) => fileName.endsWith(".f.json"))
+      .sort();
     const parsed = [];
-    const expected = [];
     for (const fileName of fileNames) {
       const text = await Bun.file(path.join(WORLDS, world, fileName)).text();
-      const id = fileName.slice(0, -".f.json".length);
-      const filters = parseFilterFile(text)!;
-      const referenceFilters = readFilterFile(JSON.parse(text))!;
-      expect(foldSnapshot(filters)).toEqual(summarizeSnapshot(referenceFilters));
-      parsed.push({ id, filters });
-      expected.push({ id, filters: referenceFilters });
+      parsed.push({ id: fileName.slice(0, -".f.json".length), filters: parseFilterFile(text)! });
     }
-    expect(foldWorldTrend(parsed, 17)).toEqual(buildWorldTrend(expected, 17));
+    expect(foldWorldTrend(parsed, committed[world].bytes)).toEqual(committed[world]);
   });
 });
 

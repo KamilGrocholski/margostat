@@ -7,7 +7,7 @@
 
 import { assert } from "@/libs/assert.ts";
 
-/** One request and three retries of the same page, as the reference tree has it. */
+/** One request and three retries of the same page, as `main` had it. */
 export const PAGE_ATTEMPTS_MAXIMUM = 4;
 
 export const BACKOFF_BASE_MILLISECONDS = 5_000;

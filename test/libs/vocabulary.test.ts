@@ -10,20 +10,18 @@ import {
   pickActivityBucket,
   pickActivityClass,
 } from "@/libs/vocabulary.ts";
-import * as reference from "@/src/shared.ts";
-import * as referenceHistory from "@/web/history.ts";
+import transcript from "@/test/transcripts/activity.json";
 
-describe("pickActivityBucket against the reference", () => {
-  const days = [null, -1, -35, 0, 1, 6, 7, 8, 29, 30, 31, 32, 365, 9999];
-
-  test.each(days)("%p days", (value) => {
-    expect(pickActivityBucket(value)).toBe(reference.getActivityBucket(value));
-    expect(isNeverOnline(value)).toBe(reference.isNeverOnline(value));
+// What src/shared.ts and web/history.ts answered, transcribed on 2026-12-14 before the reference tree was deleted (W8).
+describe("pickActivityBucket as the reference answered", () => {
+  test.each(transcript.days.map(([days, bucket, isNever]) => [days as number | null, bucket as number, isNever as boolean] as const))("%p days: bucket %p, never online %p", (value, bucket, isNever) => {
+    expect(pickActivityBucket(value)).toBe(bucket);
+    expect(isNeverOnline(value)).toBe(isNever);
   });
 
   test("the bounds and the counts are the reference's", () => {
-    expect(ACTIVITY_BUCKET_COUNT).toBe(reference.ACTIVITY_BUCKET_COUNT);
-    expect(NEVER_ONLINE_BUCKET).toBe(reference.NEVER_ONLINE_BUCKET);
+    expect(ACTIVITY_BUCKET_COUNT).toBe(transcript.bucketCount);
+    expect(NEVER_ONLINE_BUCKET).toBe(transcript.neverOnlineBucket);
   });
 });
 
@@ -66,8 +64,8 @@ describe("pickActivityClass: the buckets with the two inactive ones folded", () 
 describe("Historia's thresholds, against the reference's", () => {
   test("each covers the same buckets under the same word of the address", () => {
     expect<{ key: string; buckets: number[] }[]>(ACTIVITY_THRESHOLDS.map(({ key, buckets }) => ({ key, buckets: [...buckets] }))).toEqual(
-      referenceHistory.ACTIVITY_THRESHOLDS.map(({ key, buckets }) => ({ key, buckets })),
+      transcript.thresholds,
     );
-    expect(THRESHOLD_DEFAULT).toBe(referenceHistory.DEFAULT_THRESHOLD);
+    expect(THRESHOLD_DEFAULT).toBe(transcript.thresholdDefault as typeof THRESHOLD_DEFAULT);
   });
 });

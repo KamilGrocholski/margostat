@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { AssertionFailure, assert, assertDefined } from "@/libs/assert.ts";
 
-// Carried over from test/lib.test.ts, which holds src/lib/assert.ts, the reference.
+// Carried over from main:test/lib.test.ts, which held main:src/lib/assert.ts.
 
 describe("assert", () => {
   test("a held invariant returns nothing and throws nothing", () => {

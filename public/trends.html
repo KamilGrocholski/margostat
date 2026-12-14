@@ -7,9 +7,8 @@
   <meta name="robots" content="noindex" />
   <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='7' fill='%2314171c'/><rect x='6' y='17' width='4' height='9' fill='%233987e5'/><rect x='12' y='12' width='4' height='14' fill='%23199e70'/><rect x='18' y='7' width='4' height='19' fill='%23c98500'/><rect x='24' y='14' width='4' height='12' fill='%23d55181'/></svg>" />
   <style>
-    /* The fourth copy of the palette — there is no CSS build step and index.html's block has
-       to stay inline, so the three pages cannot share one. `dashboard.test.ts` holds these
-       equal to index.html's, because a copy nobody compares is a copy that drifts. */
+    /* `main`'s palette, not DESIGN.md's tokens, and no test holds it: the page shows for an
+       instant before it forwards. `test/ui/page-style.test.ts` reaches only `src/ui/`. */
     :root {
       --bg: #0d0f12;
       --text: #e6e9ee;
@@ -43,11 +42,9 @@
   </style>
 </head>
 <body>
-  <!-- A world's history no longer lives on a page of its own: the snapshot cross-section
-       and the history stand under one filter in index.html. This page remains for one
-       reason only — so links shared earlier keep working. The two views' parameter sets
-       never collided (`world/date/prog/udzial` against `minLevel/…/prof`), so the query
-       string carries over whole and lands in the same view state. -->
+  <!-- A world's history no longer lives on a page of its own. This page remains for one
+       reason only — so links shared earlier keep working. It forwards its query string whole,
+       and index.html translates the old keys (design §3.3, AGENTS.md L4). -->
   <p>
     Trendy są teraz częścią <a id="target" href="index.html">widoku świata</a>.<br />
     Za chwilę nastąpi przekierowanie.

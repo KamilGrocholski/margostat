@@ -1,7 +1,7 @@
 # Structure
 
-The tree, one row per file, and one per directory for `public/worlds/`, `test/fixtures/`, `design/` and the reference
-tree. What a file is for is its own docblock's to say (`AGENTS.md` **C4**). A row here is the way to it, and a file
+The tree, one row per file, and one per directory for `public/worlds/`, `test/fixtures/`, `test/transcripts/` and
+`design/`. What a file is for is its own docblock's to say (`AGENTS.md` **C4**). A row here is the way to it, and a file
 joins this map in the commit that creates it. The rules are `AGENTS.md`'s. This map stands apart from them because a
 session reads the rules every time, and the map only when a file comes or goes.
 
@@ -14,9 +14,9 @@ hold.
 | Path | For |
 | --- | --- |
 | `.github/FUNDING.yml` | the Sponsor button GitHub shows: the author's Buy Me a Coffee |
-| `.github/workflows/ci.yml` | the gate on a pull request |
-| `.github/workflows/deploy.yml` | the gate, then the publish of `public/` to Pages, on a push to `main` |
-| `.gitignore` | what git never carries: the built bundle, logs, installs |
+| `.github/workflows/ci.yml` | the gate and `site:build`, on a push and a pull request |
+| `.github/workflows/deploy.yml` | the gate, then `data:rebuild` and `site:build`, and `dist/site/` laid over `public/` published to Pages, on a push to `main` |
+| `.gitignore` | what git never carries: `dist/`, the level files `data:rebuild` writes, logs, installs |
 | `AGENTS.md` | the rules every change binds to, and the register of the guards that hold them |
 | `CLAUDE.md` | points Claude Code at `AGENTS.md` |
 | `CONTEXT.md` | the canonical terms, what each field of the data means, and the spellings each term forbids |
@@ -97,7 +97,7 @@ Pure: no clock, no disk, no network, no `async` (design §8).
 | `src/core/fold-level-bar.ts` | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
 | `src/core/fold-levels.ts` | a world's snapshots folded by level, profession and class into its level file and its part of `levels.json`, held to its trend |
 | `src/core/fold-trends.ts` | a snapshot folded into a summary, a world's summaries into its trend, and `trends.json`'s text |
-| `src/core/format-data-status.ts` | what `data:status` prints, laid out from the measurements, in the reference tree's words |
+| `src/core/format-data-status.ts` | what `data:status` prints, laid out from the measurements, in the words `main`'s `bun run data:status` printed |
 | `src/core/ladder-bounds.ts` | the ranking's page size, the longest walk and the never-online days, apart from the parser, so the page bundles no `cheerio` |
 | `src/core/margostat-error.ts` | the base of the page's failures, and their codes (**E3**) |
 | `src/core/margostat-tool-error.ts` | the base of the scraper's and the tools' failures, and their codes (**E3**) |
@@ -189,11 +189,14 @@ Each a `run(arguments, io)` answering an exit code (**E12**).
 
 ## `public/`
 
-What Pages serves. Everything in it but the bundle is committed.
+The data Pages serves, with `dist/site/` laid over it by `deploy.yml`. Everything in it but `levels.json` and `levels/`,
+which `data:rebuild` writes, is committed.
 
 | Path | For |
 | --- | --- |
 | `public/.nojekyll` | tells Pages to serve the directory as it is |
+| `public/404.html` | the page Pages answers for a path it does not hold |
+| `public/trends.html` | the old history page's address, forwarding its query string to `index.html`, where design §3.3 translates it |
 | `public/manifest.json` | the manifest: every world's snapshots and when each began (`CONTEXT.md`) |
 | `public/trends.json` | the aggregate: every world's history, one row per snapshot |
 | `public/vendor/chart.umd.min.js` | Chart.js, vendored (`NOTICE.md`) |
@@ -207,19 +210,17 @@ What Pages serves. Everything in it but the bundle is committed.
 | --- | --- |
 | `test/fixtures/` | a captured ranking page and a snapshot in an old schema: evidence, never edited (**D1**) |
 | `test/libs/` | the tests of `libs/`, one file per module |
-| `test/core/` | the tests of `src/core/`, one file per module, against the reference tree where it computes the same |
+| `test/core/` | the tests of `src/core/`, one file per module, against `test/transcripts/` where `main`'s code computed the same |
+| `test/core/rows-digest.ts` | which rows a filter admits, as a count and a digest, the shape a transcript holds them in |
 | `test/core/published-world.ts` | one world's published snapshots folded as the rebuild folds them, for the tests that need real level files |
 | `test/runtime/` | the tests of `src/runtime/`: a walk replayed over the simulated ladder and store, the page driven over `happy-dom` |
 | `test/ui/` | the tests of `src/ui/`, and the guard holding `page.css` to `DESIGN.md`'s tokens and contrast figures |
-| `test/tools/data-status.test.ts` | the report, byte for byte against `src/data-status.ts` over `public/`, and what it refuses |
+| `test/tools/data-status.test.ts` | the report over `public/` as it stands, and what it refuses |
 | `test/tools/data-rebuild.test.ts` | the rebuild, byte for byte against the committed aggregates, and over crafted directories |
-| `test/tools/scrape.test.ts` | the round, replayed the same way; it stands beside the reference tree's guards until step 9 |
+| `test/tools/language.test.ts` | the guard of `AGENTS.md` **L1**–**L2**: the files allowed to speak Polish, in both directions |
+| `test/tools/scrape.test.ts` | the round, replayed over the simulated ladder and store |
 | `test/tools/site-build.test.ts` | the site built for real into a temporary directory, no package in the bundle, and what the build refuses |
 | `test/tools/site-serve.test.ts` | the page laid over the data, a path that leaves them, and the command line |
+| `test/tools/source-text.ts` | a source file split into its comments, strings and regular expressions, for the language guard |
+| `test/transcripts/` | what `main`'s code answered, transcribed on 2026-12-14 before it was deleted: the expectation, never edited (**W8**, **D1**) |
 | `test/ports/` | the tests of `src/ports/`, against a local server and a temp directory, and read-only over `public/worlds/` |
-
-## The reference tree
-
-| Path | For |
-| --- | --- |
-| `src/*.ts`, `src/lib/`, `web/`, `test/*.ts`, `test/tools/`, `public/index.html`, `public/trends.html`, `public/404.html` | `main`'s code, the expectation the new code is tested against; deleted step by step, never edited (`AGENTS.md`, _The reference tree_) |

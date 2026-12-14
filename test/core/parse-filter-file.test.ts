@@ -2,7 +2,6 @@ import { describe, expect, test } from "bun:test";
 import { readdirSync } from "node:fs";
 import path from "node:path";
 import { parseFilterFile } from "@/src/core/parse-filter-file.ts";
-import { readFilterFile } from "@/src/trends.ts";
 
 const WORLDS = "public/worlds";
 
@@ -24,22 +23,21 @@ function encode(fields: Record<string, unknown>): string {
 
 describe("against every published filter file", () => {
   const worlds = readdirSync(WORLDS);
-  test.each(worlds)("%s: read whole, and the columns the reference reads", async (world) => {
+  test.each(worlds)("%s: read whole, every column as the file holds it", async (world) => {
     const fileNames = readdirSync(path.join(WORLDS, world)).filter((fileName) => fileName.endsWith(".f.json"));
     expect(fileNames.length).toBeGreaterThan(0);
     for (const fileName of fileNames) {
       const text = await Bun.file(path.join(WORLDS, world, fileName)).text();
       const parsed = parseFilterFile(text);
-      const expected = readFilterFile(JSON.parse(text));
+      const expected = JSON.parse(text);
       expect(parsed).not.toBeNull();
-      expect(expected).not.toBeNull();
-      expect(parsed!.count).toBe(expected!.count);
-      expect(parsed!.level).toEqual(expected!.level);
-      expect(parsed!.profession).toEqual(expected!.profession);
-      expect(parsed!.days).toEqual(expected!.days);
-      expect(parsed!.startedAt).toBe(expected!.startedAt ?? null);
-      expect(parsed!.isSuspect).toBe(Boolean(expected!.suspect));
-      expect(parsed!.overlapRows).toBe(JSON.parse(text).overlapRows ?? null);
+      expect(parsed!.count).toBe(expected.count);
+      expect(parsed!.level).toEqual(expected.level);
+      expect(parsed!.profession).toEqual(expected.profession);
+      expect(parsed!.days).toEqual(expected.days);
+      expect(parsed!.startedAt).toBe(expected.startedAt ?? null);
+      expect(parsed!.isSuspect).toBe(Boolean(expected.suspect));
+      expect(parsed!.overlapRows).toBe(expected.overlapRows ?? null);
     }
   });
 });

@@ -56,7 +56,7 @@ export const MARGONEM_ORIGIN = "https://www.margonem.pl";
 // AGENTS.md R10: the scraper says what it is.
 export const USER_AGENT = "Mozilla/5.0 (margostat scraper)";
 
-// The reference tree's timeout, kept; no request on record has come near it.
+// `main`'s timeout, kept; no request on record has come near it.
 const REQUEST_MILLISECONDS_MAXIMUM = 30_000;
 
 export function initMargonemLadder(origin: string, clock: Clock): LadderPort {

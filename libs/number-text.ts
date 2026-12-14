@@ -61,7 +61,7 @@ export function parseDecimal(text: string): number | null {
 
 /**
  * `parseDecimal` with an optional minus: what the old page's links carry in `minLevel` and
- * `maxDays`, read as the old page read them (`src/lib/number.ts`, `getFiniteNumberFromText`).
+ * `maxDays`, read as the old page read them (`main:src/lib/number.ts`, `getFiniteNumberFromText`).
  */
 export function parseSignedDecimal(text: string): number | null {
   if (!SIGNED_DECIMAL_TEXT.test(text)) {

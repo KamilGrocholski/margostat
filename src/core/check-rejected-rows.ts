@@ -22,7 +22,7 @@ export class LadderRowsRejected extends MargoStatToolError {
   }
 }
 
-// The reference tree's threshold.
+// `main`'s threshold.
 export const REJECTED_SHARE_MAXIMUM = 0.01;
 
 export function checkRejectedRows(table: LadderTable): LadderRowsRejected | null {

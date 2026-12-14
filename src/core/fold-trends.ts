@@ -2,7 +2,7 @@
  * `trends.json` (schema 2, design §4.1): every world's history folded into a few numbers per
  * snapshot, which the page draws without fetching a snapshot. A summary is the shape the page
  * computes itself when a filter is set, so the two paths cannot be told apart on a chart
- * (AGENTS.md C14). The bytes are the reference tree's, `builtAt` aside.
+ * (AGENTS.md C14). The bytes are `main`'s, `builtAt` aside.
  */
 
 import { assert, assertDefined } from "@/libs/assert.ts";

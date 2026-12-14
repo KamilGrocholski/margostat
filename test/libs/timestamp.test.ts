@@ -1,15 +1,5 @@
 import { describe, expect, test } from "bun:test";
 import { encodeIsoDay, parseIsoDay, parseTimestamp } from "@/libs/timestamp.ts";
-import { getMillisecondsFromIsoText } from "@/src/lib/timestamp.ts";
-
-const TEXTS = [
-  "2026-12-13T08:29:29.885Z",
-  "Tue, 04 Aug 2026 12:00:30 GMT",
-  "1970-01-01T00:00:00.000Z",
-  "",
-  "nope",
-  "2026-13-45T99:99:99Z",
-];
 
 describe("parseTimestamp", () => {
   test("reads an ISO time and an HTTP-date", () => {
@@ -24,10 +14,6 @@ describe("parseTimestamp", () => {
 
   test.each(["", "nope", "2026-13-45T99:99:99Z"])("%p is null, never NaN", (text) => {
     expect(parseTimestamp(text)).toBeNull();
-  });
-
-  test.each(TEXTS)("%p answers what the reference reader answers", (text) => {
-    expect(parseTimestamp(text)).toBe(getMillisecondsFromIsoText(text));
   });
 });
 

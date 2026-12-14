@@ -9,8 +9,8 @@ reader on GitHub.
 
 | What | On what terms |
 | --- | --- |
-| `src/`, `web/`, `libs/`, `tools/`, `test/*.ts`, `public/*.html`, `docs/`, `design/` | MIT, `LICENSE` |
-| `public/worlds/`, `public/manifest.json`, `public/trends.json`, the level files, `test/fixtures/` | **not open source**: Margonem's ranking, below |
+| `src/`, `libs/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT, `LICENSE` |
+| `public/worlds/`, `public/manifest.json`, `public/trends.json`, the level files, `test/fixtures/`, `test/transcripts/` | **not open source**: Margonem's ranking, below |
 | `public/vendor/chart.umd.min.js` | Chart.js, MIT, below |
 | `public/vendor/bmc-button.png`, `design/2026-12-13-redesign/local-preview/bmc-button.png` | Buy Me a Coffee's, below |
 
@@ -22,8 +22,9 @@ affiliated with, endorsed by, or approved by the operator.
 **What is here.** The game's public player ranking, read one page at a time at
 `https://www.margonem.pl/ladder/<world>?page=N`, as it stood on the day of each round. `public/worlds/` holds it as
 snapshots, the aggregates under `public/` are folded from them, and `test/fixtures/` holds one captured page and one
-snapshot in an old schema. The game's own words appear where the code must spell them: world names, profession names
-and letters, the ranking's column headings, and the phrase it uses for days since last online.
+snapshot in an old schema. `test/transcripts/` holds what `main`'s code read out of them, nicknames included. The
+game's own words appear where the code must spell them: world names, profession names and letters, the ranking's
+column headings, and the phrase it uses for days since last online.
 
 **On what basis.** The ranking database belongs to Margonem's publisher, both under the game's terms of service and
 under the sui generis database right. A licence can be granted only by whoever holds the rights, so the data is not

@@ -6,7 +6,7 @@ import { AssertionFailure } from "@/libs/assert.ts";
 import { DirectoryOverBound, StoreFailed } from "@/src/ports/file-system.ts";
 import { SNAPSHOTS_MAXIMUM } from "@/src/core/encode-snapshot-files.ts";
 import { initDiskSnapshotStore, SnapshotUnreadable } from "@/src/ports/snapshot-store.ts";
-import { getLatestSnapshotCount } from "@/src/snapshot.ts";
+import { parseFilterFile } from "@/src/core/parse-filter-file.ts";
 
 const root = await mkdtemp(path.join(tmpdir(), "margostat-store-"));
 afterAll(() => rm(root, { recursive: true, force: true }));
@@ -14,15 +14,15 @@ afterAll(() => rm(root, { recursive: true, force: true }));
 const store = initDiskSnapshotStore(root);
 const TEXTS = { filters: '{"schema":3,"kind":"filter","count":2}', names: '{"schema":3,"kind":"names","count":2}' };
 
-describe("the latest count, against the reference, over every published world", () => {
-  test("each world's latest snapshot reads as the reference reads it", async () => {
+describe("the latest count, over every published world", () => {
+  test("each world's is the count of its newest filter file, read whole", async () => {
     const published = initDiskSnapshotStore("public/worlds");
     const worlds = await readdir("public/worlds");
     expect(worlds.length).toBeGreaterThan(15);
     for (const world of worlds) {
-      const count = await published.readLatestCount(world);
-      expect(`${world}: ${count}`).toBe(`${world}: ${await getLatestSnapshotCount(path.join("public/worlds", world))}`);
-      expect(typeof count).toBe("number");
+      const newest = (await readdir(path.join("public/worlds", world))).filter((name) => name.endsWith(".f.json")).sort().at(-1)!;
+      const file = parseFilterFile(await Bun.file(path.join("public/worlds", world, newest)).text())!;
+      expect(`${world}: ${await published.readLatestCount(world)}`).toBe(`${world}: ${file.count}`);
     }
   });
 });

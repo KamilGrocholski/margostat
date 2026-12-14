@@ -1,9 +1,7 @@
 // Splitting a source file into comments, code and string literals.
 //
-// Not a test — a helper the tests share. `dashboard.test.ts` needs the code with the prose
-// removed (a paragraph explaining why a module does not reach for `document` contains that
-// word), and `language.test.ts` needs the opposite halves: the comments on their own and the
-// string literals on their own.
+// Not a test: the language guard's reader. `language.test.ts` needs a source in two halves: the
+// comments on their own and the string literals on their own.
 //
 // These are regexes over text, not a parser, so they are approximate in exactly one direction
 // that matters: a `//` or `/* */` sequence inside a string literal is read as a comment. In
@@ -46,9 +44,9 @@ export function getCommentBlocks(source: string): string[] {
 /**
  * The regular-expression literals, comments removed first.
  *
- * Needed because a source can hold text in a pattern and nowhere else: `parser.ts` matches
- * the ranking's "N dni temu" with a regex, and once the profession names moved out of it,
- * that pattern was the only Polish left in the file — invisible to `stringLiterals`, so the
+ * Needed because a source can hold text in a pattern and nowhere else: the old parser matched
+ * the ranking's "N dni temu" with a regex, and once the profession names moved out of it, that
+ * pattern was the only Polish left in the file, invisible to `getStringLiterals`, so the
  * language boundary would have been dropped rather than held.
  *
  * A `/` opens a literal only where a value may start, which is what the prefix class below

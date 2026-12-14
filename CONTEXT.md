@@ -216,5 +216,6 @@ service, client
 **`Caught`**: What a `catch` held, whatever was thrown, as `attempt` answers it (**E4**). _Avoid_: exception, error
 (for the value)
 
-**Reference tree**: The old code, kept on `rewrite/2026-12` as the expectation the new code is tested against until
-it replaces it (`AGENTS.md`, _The reference tree_). _Avoid_: legacy, old code (in rules)
+**Transcript**: What `main`'s code answered over real material, recorded under `test/transcripts/` on 2026-12-14
+before that code was deleted from `rewrite/2026-12`. It is the expectation the new code is tested against
+(`AGENTS.md`, _The transcripts_, **W8**), evidence and not a sample. _Avoid_: golden file, legacy

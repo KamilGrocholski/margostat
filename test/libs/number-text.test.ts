@@ -1,7 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { formatDecimal, formatInteger, parseInteger, parseIntegerValue, parseSignedDecimal } from "@/libs/number-text.ts";
-import { getFiniteNumberFromText, getIntegerFromText } from "@/src/lib/number.ts";
 
 const READ = [
   ["0", 0],
@@ -22,12 +21,6 @@ describe("parseInteger", () => {
 
   test.each([...REFUSED])("%p is refused", (text) => {
     expect(parseInteger(text)).toBeNull();
-  });
-
-  test("answers what the reference reader answers, over both tables", () => {
-    for (const text of [...READ.map(([read]) => read), ...REFUSED]) {
-      expect(`${text} → ${parseInteger(text)}`).toBe(`${text} → ${getIntegerFromText(text)}`);
-    }
   });
 });
 
@@ -85,6 +78,5 @@ describe("parseSignedDecimal reads what the old page's links carried, as the old
     ["9".repeat(400), null],
   ] as const)("%p → %p", (text, expected) => {
     expect(parseSignedDecimal(text)).toBe(expected);
-    expect(parseSignedDecimal(text)).toBe(getFiniteNumberFromText(text));
   });
 });

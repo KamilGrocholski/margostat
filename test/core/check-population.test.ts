@@ -1,48 +1,29 @@
 import { describe, expect, test } from "bun:test";
-import { Glob } from "bun";
 import { AssertionFailure } from "@/libs/assert.ts";
 import { checkPopulation } from "@/src/core/check-population.ts";
-import { checkPopulationDrop, DEFAULT_DROP_THRESHOLD } from "@/src/snapshot.ts";
+import { DROP_THRESHOLD_DEFAULT } from "@/src/core/parse-scrape-command.ts";
+import transcript from "@/test/transcripts/population-check.json";
 
-describe("against the reference", () => {
-  const previousCounts = [null, 0, 1, 2, 20, 10_000, 39_287, 82_922];
-  const thresholds = [0, DEFAULT_DROP_THRESHOLD, 0.1, 0.5, 1];
-
+// What src/snapshot.ts answered, transcribed on 2026-12-14 before the reference tree was deleted (W8).
+describe("as the reference answered", () => {
   test("every count around every previous one, at every threshold, answers the same, sentence and all", () => {
     let flagged = 0;
-    for (const previousCount of previousCounts) {
-      const previous = previousCount ?? 100;
-      const counts = [0, 1, previous - 1, previous, previous + 1, Math.floor(previous * 0.95), Math.floor(previous * 0.95) - 1, Math.floor(previous / 2)];
-      for (const count of counts.filter((candidate) => candidate >= 0)) {
-        for (const threshold of thresholds) {
-          const drop = checkPopulation(count, previousCount, threshold);
-          expect(drop).toEqual(checkPopulationDrop(count, previousCount, threshold));
-          if (drop !== null) flagged += 1;
-        }
-      }
+    for (const [count, previousCount, threshold, expected] of transcript.grid) {
+      const drop = checkPopulation(count as number, previousCount as number | null, threshold as number);
+      expect([count, previousCount, threshold, drop]).toEqual([count, previousCount, threshold, expected]);
+      if (drop !== null) flagged += 1;
     }
     // Both sides of the threshold were asked about, not only the quiet one.
     expect(flagged).toBeGreaterThan(20);
   });
 
-  // Every published world, each snapshot against the one before it, as a round would have asked.
+  // Every published snapshot the transcript names, against the one before it, as a round would have asked.
   test("over every pair of consecutive published snapshots, the two agree", async () => {
-    let pairs = 0;
-    for await (const worldDirectory of new Glob("public/worlds/*").scan({ onlyFiles: false })) {
-      const ids = [...new Glob(`${worldDirectory}/*.f.json`).scanSync(".")].sort();
-      let previousCount: number | null = null;
-      for (const file of ids) {
-        const head = await Bun.file(file).slice(0, 1000).text();
-        const count = Number(head.match(/"count":(\d+)/)?.[1]);
-        expect(Number.isSafeInteger(count)).toBe(true);
-        expect(checkPopulation(count, previousCount, DEFAULT_DROP_THRESHOLD)).toEqual(
-          checkPopulationDrop(count, previousCount, DEFAULT_DROP_THRESHOLD),
-        );
-        previousCount = count;
-        pairs += 1;
-      }
+    for (const [file, count, previousCount, expected] of transcript.published) {
+      expect((await Bun.file(`public/worlds/${file}`).json()).count).toBe(count);
+      expect([file, checkPopulation(count as number, previousCount as number | null, DROP_THRESHOLD_DEFAULT)]).toEqual([file, expected]);
     }
-    expect(pairs).toBeGreaterThan(400);
+    expect(transcript.published.length).toBeGreaterThan(400);
   });
 });
 

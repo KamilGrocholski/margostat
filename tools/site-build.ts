@@ -1,8 +1,8 @@
 /**
- * `site:build` (design §11 step 9): the new page, put together in `dist/site/`: the markup and the
+ * `site:build` (design §11 step 9): the page, put together in `dist/site/`: the markup and the
  * stylesheet of `src/ui/`, and `page.js`, the bundle of the browser entry. The data stays in
- * `public/`, and `site:serve` lays the one over the other. Until the switch, `public/index.html`
- * is the reference tree's and nothing here writes into `public/`.
+ * `public/`, and `site:serve` and `deploy.yml` lay the one over the other: nothing here writes
+ * into `public/`.
  */
 
 import { mkdir } from "node:fs/promises";

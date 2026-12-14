@@ -32,7 +32,7 @@ export const INTERVAL_MILLISECONDS_MINIMUM = 250;
 
 export const INTERVAL_MILLISECONDS_DEFAULT = 1000;
 
-// More than 5% of a world lost between rounds is suspect, as the reference tree has it.
+// More than 5% of a world lost between rounds is suspect, as `main` had it.
 export const DROP_THRESHOLD_DEFAULT = 0.05;
 
 const CHECK_FLAG = "--check";

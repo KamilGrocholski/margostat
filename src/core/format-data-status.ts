@@ -1,7 +1,7 @@
 /**
  * What `data:status` prints (AGENTS.md V3, D8): the figures of `public/` that go stale on the next
  * round, measured when asked and never kept in prose. The measurements come in whole; this only
- * lays them out, in the reference tree's words and columns, which `test/tools/data-status.test.ts`
+ * lays them out, in `main`'s words and columns, which `test/tools/data-status.test.ts`
  * holds byte for byte against `src/data-status.ts` until that file goes.
  */
 

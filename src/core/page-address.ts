@@ -64,7 +64,7 @@ export const DAYS_MAXIMUM = NEVER_ONLINE_DAYS - 1;
 /** "Ostatnio online" counting every character, as the address spells it. */
 export const DAYS_EVERYONE = "wszyscy";
 
-// The old page wrote `maxDays=all` for no limit (`web/filters.ts`, NO_LIMIT_PARAM).
+// The old page wrote `maxDays=all` for no limit (`main:web/filters.ts`, NO_LIMIT_PARAM).
 const OLD_DAYS_EVERYONE = "all";
 
 // The old page's anchor of its history section (`public/index.html`).
@@ -190,8 +190,8 @@ function parseParameter<Value>(
 }
 
 /**
- * A link of the old page, as its readers read it (`web/filters.ts` `readFiltersFromParams`,
- * `web/history.ts` `readViewFromParams`), translated by design §3.3's table. The old readers fell
+ * A link of the old page, as its readers read it (`main:web/filters.ts` `readFiltersFromParams`,
+ * `main:web/history.ts` `readViewFromParams`), translated by design §3.3's table. The old readers fell
  * back to a default in silence; here the same fallback is named.
  */
 function parseOldLink(parameters: URLSearchParams, isHistoryAnchor: boolean, manifest: Manifest): AddressReading {

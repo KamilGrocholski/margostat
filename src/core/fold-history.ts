@@ -49,7 +49,7 @@ export type HistorySummary = {
   readonly points: number;
   readonly total: number;
   readonly change: number;
-  /** `null` from a first point of nobody, where `web/history.ts` wrote 0 (AGENTS.md U6). */
+  /** `null` from a first point of nobody, where `main:web/history.ts` wrote 0 (AGENTS.md U6). */
   readonly percent: number | null;
   readonly days: number;
 };
@@ -137,7 +137,7 @@ export function foldFilteredHistory(files: readonly (Readonly<FilterFile> | null
 }
 
 /**
- * The filtered path's rule, `web/filters.ts`' `isMatch` without honor. Never online is checked
+ * The filtered path's rule, `main:web/filters.ts`' `isMatch` without honor. Never online is checked
  * before the days, because a sentinel would pass every comparison (AGENTS.md U9).
  */
 export function isMatch(file: Readonly<FilterFile>, index: number, filter: Readonly<Filter>): boolean {
@@ -187,7 +187,7 @@ export function pickUsableThresholds(days: number | null): readonly Threshold[] 
 
 /**
  * The chosen threshold if it still says something, else the widest left; `null` where none is.
- * `web/history.ts` tried the default before the widest. The usable thresholds are always the
+ * `main:web/history.ts` tried the default before the widest. The usable thresholds are always the
  * narrowest ones, so wherever the default is usable and the choice is not, the widest left is the
  * default.
  */
@@ -227,7 +227,7 @@ export function foldHistorySummary(total: readonly number[], startedAt: readonly
     points: total.length,
     total: count,
     change,
-    // In `web/history.ts`' order of operations, so the two agree to the last bit.
+    // In `main:web/history.ts`' order of operations, so the two agree to the last bit.
     percent: first > 0 ? (change / first) * 100 : null,
     days: (assertDefined(startedAt[startedAt.length - 1], "a time per point") - assertDefined(startedAt[0], "a time per point")) / MILLISECONDS_PER_DAY,
   };

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Glob } from "bun";
-import { getCommentBlocks, getRegexLiterals, getStringLiterals } from "@/test/source-text.ts";
+import { getCommentBlocks, getRegexLiterals, getStringLiterals } from "@/test/tools/source-text.ts";
 
 // The guard for the language boundary in AGENTS.md: English everywhere except the text a
 // player reads and the keys that match material captured from Margonem.
@@ -11,8 +11,8 @@ import { getCommentBlocks, getRegexLiterals, getStringLiterals } from "@/test/so
 const POLISH = /[ąćęłńóśźżĄĆĘŁŃÓŚŹŻ]/;
 
 // The game's own names for its professions. They are proper nouns of somebody else's system,
-// so a comment written in English may still have to spell one — `parser.ts` reads them out of
-// the ranking's HTML and `src/shared.ts` prints them on a chart.
+// so a comment written in English may still have to spell one: `parse-ladder-page.ts` reads them
+// out of the ranking's markup and the page prints them.
 const GAME_NAMES = ["Wojownik", "Mag", "Paladyn", "Tropiciel", "Tancerz ostrzy", "Łowca"];
 
 /**
@@ -23,45 +23,45 @@ const GAME_NAMES = ["Wojownik", "Mag", "Paladyn", "Tropiciel", "Tancerz ostrzy",
  * machine can hold is *which files are allowed to*. A further one appearing is a decision
  * somebody should have to make on purpose.
  *
- * `phrase` exists because a Polish string can carry no diacritic at all — `history.ts` says
- * "≤ 7 dni", which the detector above is blind to. Without naming the phrase, that file would
- * silently drop out of the second direction of the check.
+ * `phrase` exists because a Polish string can carry no diacritic at all: "≤ 7 dni" is one, and
+ * the detector above is blind to it. Without naming the phrase, a file holding only such strings
+ * would silently drop out of the second direction of the check.
  */
 const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
-  // The dashboard — the text a player reads.
-  { file: "web/app.ts" },
-  { file: "web/charts.ts" },
-  { file: "web/controls.ts" },
-  { file: "web/format.ts" },
-  { file: "web/panels.ts" },
-  { file: "web/filters.ts" },
-  { file: "src/shared.ts" },
-  { file: "web/history.ts", phrase: "≤ 7 dni" },
-  // Keys that match Margonem's own HTML, and the sentence the scraper writes for a player.
-  { file: "src/parser.ts" },
-  { file: "src/snapshot.ts" },
-  { file: "src/core/check-population.ts" },
-  // The rewritten page's copy: every Polish string a player reads lives in src/ui/ (design §10).
+  // The page's copy: every Polish string a player reads lives in src/ui/ (design §10).
   { file: "src/ui/all-worlds-board.ts" },
   { file: "src/ui/board-status.ts" },
   { file: "src/ui/count-text.ts" },
+  { file: "src/ui/history-board.ts" },
   { file: "src/ui/named-ranges.ts" },
   { file: "src/ui/sticky-bar.ts" },
-  { file: "src/ui/world-professions-board.ts" },
   { file: "src/ui/world-levels-board.ts" },
-  { file: "src/ui/history-board.ts" },
-  // Tests pinning the Polish interface, and samples of captured material.
-  // This file is on the list because it spells the game's professions and the phrase it holds
-  // `web/history.ts` to — a guard exempting itself would be the first thing to go stale.
-  { file: "test/language.test.ts" },
-  { file: "test/dashboard.test.ts" },
-  { file: "test/parser.test.ts" },
-  { file: "test/snapshot.test.ts" },
+  { file: "src/ui/world-professions-board.ts" },
+  // The professions as the ranking names them, and the sentence a suspect snapshot carries to the page.
+  { file: "libs/vocabulary.ts" },
+  { file: "src/core/check-population.ts" },
+  // Tests pinning the Polish interface, the ranking's spelling and the suspect sentence.
+  // This file is on the list because it spells the game's professions: a guard exempting
+  // itself would be the first thing to go stale.
+  { file: "test/tools/language.test.ts" },
+  { file: "test/core/check-population.test.ts" },
+  { file: "test/core/fold-world-levels.test.ts" },
+  { file: "test/core/parse-filter-file.test.ts" },
+  { file: "test/core/parse-ladder-page.test.ts" },
+  { file: "test/libs/text-order.test.ts" },
+  { file: "test/runtime/page.test.ts" },
+  { file: "test/tools/scrape.test.ts" },
+  { file: "test/ui/all-worlds-board.test.ts" },
+  { file: "test/ui/count-text.test.ts" },
+  { file: "test/ui/history-board.test.ts" },
+  { file: "test/ui/sticky-bar.test.ts" },
+  { file: "test/ui/world-levels-board.test.ts" },
+  { file: "test/ui/world-professions-board.test.ts" },
 ];
 
 // Every directory holding a source of ours. A new one that is not here is a whole layer
 // the boundary stops being checked over, which is why the first test below counts.
-const SCANNED = ["src/**/*.ts", "web/*.ts", "test/*.ts"];
+const SCANNED = ["libs/**/*.ts", "src/**/*.ts", "tools/**/*.ts", "test/**/*.ts"];
 
 const sources = new Map<string, string>();
 for (const pattern of SCANNED) {
@@ -115,8 +115,8 @@ describe("the language boundary", () => {
     // somewhere else — and the list would go on guarding nothing while looking like it did.
     for (const { file, phrase } of SPEAKS_POLISH) {
       const source = sources.get(file)!;
-      // Patterns count as well as strings: `parser.ts` reads the ranking's "N dni temu" with
-      // a regex, and it is the only Polish left in that file.
+      // Patterns count as well as strings: a reader of the ranking can hold its "N dni temu" in
+      // a regex and nowhere else.
       const written = [...getStringLiterals(source), ...getRegexLiterals(source)];
       const speaks = phrase
         ? written.some((literal) => literal.includes(phrase))

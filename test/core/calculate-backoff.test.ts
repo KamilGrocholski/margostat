@@ -6,21 +6,20 @@ import {
   calculateBackoffMilliseconds,
   PAGE_ATTEMPTS_MAXIMUM,
 } from "@/src/core/calculate-backoff.ts";
-import { BACKOFF_BASE_MS, getBackoffMs, MAX_BACKOFF_MS, MAX_PAGE_RETRIES } from "@/src/retry.ts";
-
-describe("against the reference", () => {
-  test("the bounds are the reference's", () => {
-    expect(BACKOFF_BASE_MILLISECONDS).toBe(BACKOFF_BASE_MS);
-    expect(BACKOFF_MILLISECONDS_MAXIMUM).toBe(MAX_BACKOFF_MS);
-    expect(PAGE_ATTEMPTS_MAXIMUM).toBe(MAX_PAGE_RETRIES + 1);
+// What src/retry.ts answered, transcribed on 2026-12-14 before the reference tree was deleted (W8).
+describe("as the reference answered", () => {
+  test("the bounds: 5 s doubling, 2 min at most, four attempts of a page", () => {
+    expect(BACKOFF_BASE_MILLISECONDS).toBe(5_000);
+    expect(BACKOFF_MILLISECONDS_MAXIMUM).toBe(120_000);
+    expect(PAGE_ATTEMPTS_MAXIMUM).toBe(4);
   });
 
-  test.each([1, 2, 3])("retry %p answers the reference's pause for every hint", (retry) => {
-    for (const suggested of [null, 0, 1, 1_000, 5_000, 60_000, 999_999]) {
-      expect(`${suggested}: ${calculateBackoffMilliseconds(retry, suggested)}`).toBe(
-        `${suggested}: ${getBackoffMs(retry, suggested ?? undefined)}`,
-      );
-    }
+  test.each([
+    [1, [5_000, 5_000, 5_000, 5_000, 5_000, 60_000, 120_000]],
+    [2, [10_000, 10_000, 10_000, 10_000, 10_000, 60_000, 120_000]],
+    [3, [20_000, 20_000, 20_000, 20_000, 20_000, 60_000, 120_000]],
+  ])("retry %p, for every hint", (retry, pauses) => {
+    expect([null, 0, 1, 1_000, 5_000, 60_000, 999_999].map((suggested) => calculateBackoffMilliseconds(retry, suggested))).toEqual(pauses);
   });
 });
 
