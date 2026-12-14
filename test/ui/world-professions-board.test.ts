@@ -144,6 +144,6 @@ describe("the new characters", () => {
 test("what cannot be counted is said in the board's place, under its heading", () => {
   const { text, cells } = draw({ kind: WORLD_PROFESSIONS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
   expect(cells).toEqual([]);
-  expect(text).toStartWith("aether · Profesje");
+  expect(text).toStartWith("Aether · Profesje");
   expect(text).toContain("Profesje świata liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
 });

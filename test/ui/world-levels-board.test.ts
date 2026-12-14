@@ -160,7 +160,7 @@ describe("the board's own state", () => {
 describe("a gap", () => {
   test("is said in the board's place, under its heading", () => {
     const { text, document } = draw({ kind: WORLD_LEVELS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
-    expect(document.querySelector("h1")!.textContent).toBe("aether · Poziomy");
+    expect(document.querySelector("h1")!.textContent).toBe("Aether · Poziomy");
     expect(text).toContain("Poziomy świata liczą tylko graczy online dziś");
     expect(document.querySelectorAll("table")).toHaveLength(0);
   });

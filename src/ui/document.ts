@@ -14,6 +14,7 @@ import { ABYSS_LEVEL_MINIMUM } from "@/src/core/fold-world-levels.ts";
 import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/src/core/page-address.ts";
 import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
+import { formatWorldName } from "@/src/core/world-name.ts";
 import { composeMarkup } from "@/src/ui/markup.ts";
 import { composeChartFailedMarkup, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
@@ -175,7 +176,7 @@ export function renderTabs(document: Document, view: Readonly<ViewState>, worlds
 
   const select = readSelect(document, ELEMENT_ID.worldSelect);
   if (select !== null) {
-    renderOptions(document, select, [{ label: "", options: ["", ...worlds].map((world) => ({ value: world, text: world === "" ? "—" : world })) }]);
+    renderOptions(document, select, [{ label: "", options: ["", ...worlds].map((world) => ({ value: world, text: world === "" ? "—" : formatWorldName(world) })) }]);
     select.value = isWorld ? (view.world ?? "") : "";
   }
 }

@@ -170,7 +170,7 @@ describe("a first visit", () => {
     startPage(harness.page);
     (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("Brutal · Profesje");
     expect(harness.files.readsByPath.has("levels.json")).toBe(false);
   });
 
@@ -194,7 +194,7 @@ describe("a first visit", () => {
     expect(worldTab.getAttribute("aria-pressed")).toBe("false");
     worldTab.click();
     await harness.settle();
-    expect(boardHeading(harness)).toBe(`${first} · Profesje`);
+    expect(boardHeading(harness)).toBe(`${first.charAt(0).toUpperCase()}${first.slice(1)} · Profesje`);
     expect(worldTab.getAttribute("aria-pressed")).toBe("true");
     expect(element(harness, "#tabAllWorlds").getAttribute("aria-pressed")).toBe("false");
     const select = element(harness, "#worldSelect") as unknown as HTMLSelectElement;
@@ -207,7 +207,7 @@ describe("a first visit", () => {
     expect(select.value).toBe("");
     worldTab.click();
     await harness.settle();
-    expect(boardHeading(harness)).toBe("perkun · Profesje");
+    expect(boardHeading(harness)).toBe("Perkun · Profesje");
   });
 
   test("however often the view goes stale before a frame, one frame comes", async () => {
@@ -224,7 +224,7 @@ describe("an address and an old link", () => {
     startPage(harness.page);
     await harness.settle();
     expect(harness.writes).toEqual(["#swiat/brutal/profesje?dni=wszyscy"]);
-    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("Brutal · Profesje");
     expect(harness.files.readsByPath.has("levels.json")).toBe(false);
     expect(harness.files.readsByPath.get("levels/brutal.json")).toBe(1);
     expect((element(harness, "#worldSelect") as unknown as HTMLSelectElement).value).toBe("brutal");
@@ -237,7 +237,7 @@ describe("an address and an old link", () => {
     startPage(harness.page);
     await harness.settle();
     expect(harness.writes).toEqual([]);
-    expect(boardHeading(harness)).toBe("brutal · Poziomy");
+    expect(boardHeading(harness)).toBe("Brutal · Poziomy");
   });
 });
 
@@ -248,7 +248,7 @@ describe("an address changed by hand", () => {
     await harness.settle();
     harness.changeAddress("#swiat/perkun/poziomy?dni=7");
     await harness.settle();
-    expect(boardHeading(harness)).toBe("perkun · Poziomy");
+    expect(boardHeading(harness)).toBe("Perkun · Poziomy");
     expect(harness.page.view.days).toBe(7);
     expect(harness.files.readsByPath.get("levels/perkun.json")).toBe(1);
     expect(harness.writes).toEqual(["#wszystkie"]);
@@ -296,7 +296,7 @@ describe("gestures", () => {
 
     (element(harness, '[data-section="historia"]') as unknown as HTMLElement).click();
     harness.flushFrames();
-    expect(boardHeading(harness)).toBe("brutal · Historia");
+    expect(boardHeading(harness)).toBe("Brutal · Historia");
     expect(harness.address.hash).toBe("#swiat/brutal/historia");
 
     const select = element(harness, "#worldSelect") as unknown as HTMLSelectElement;
@@ -305,7 +305,7 @@ describe("gestures", () => {
     harness.flushFrames();
     expect(boardText(harness)).toBe("Ładowanie…");
     await harness.settle();
-    expect(boardHeading(harness)).toBe("perkun · Historia");
+    expect(boardHeading(harness)).toBe("Perkun · Historia");
 
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
@@ -370,7 +370,7 @@ describe("what fails is replaced in place, and said once", () => {
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("Brutal · Profesje");
     // Back to every world: the failure is drawn again from state, and said once.
     (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
     harness.flushFrames();
@@ -404,7 +404,7 @@ describe("what fails is replaced in place, and said once", () => {
     select.value = "brutal";
     select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("Brutal · Profesje");
   });
 
   test("markup without the board stops the page before it reads anything", () => {
@@ -642,7 +642,7 @@ describe("every world's board", () => {
     startPage(harness.page);
     await harness.settle();
     const rows = rowCells(harness);
-    expect(rows.map(([world]) => world)).toEqual(["brutal", "perkun"]);
+    expect(rows.map(([world]) => world)).toEqual(["Brutal", "Perkun"]);
     expect(rows.map(([, count]) => Number(count))).toEqual([trendCount("brutal", 1), trendCount("perkun", 1)]);
     const change = trendCount("perkun", 1) - trendCount("perkun", 2);
     expect(rows[1]![2]).toBe(`${change < 0 ? "▼ −" : "▲ +"}${Math.abs(change)}`);
@@ -687,7 +687,7 @@ describe("every world's board", () => {
     await harness.files.releaseRound();
     harness.flushFrames();
     // The world files were asked for once levels.json named its worlds, and have not answered yet.
-    expect(rowCells(harness).map(([world]) => world).sort()).toEqual(["brutal", "perkun"]);
+    expect(rowCells(harness).map(([world]) => world).sort()).toEqual(["Brutal", "Perkun"]);
     expect(boardText(harness)).toContain(`Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 0 z 2, zostało ${bothFilesPrice()}.`);
     await harness.settle();
     expect(boardText(harness)).not.toContain("Wczytywanie");
@@ -710,7 +710,7 @@ describe("every world's board", () => {
     const last = brutal.id.length - 1;
     // Mag is the second profession; seen within 30 days is the first three classes, summed over every level.
     const mages = [0, 1, 2].reduce((sum: number, activity: number) => sum + brutal.byProfessionClass[1][activity].reduce((levels: number, series: number[]) => levels + series[last]!, 0), 0);
-    expect(rowCells(harness).find(([world]) => world === "brutal")![1]).toBe(`${mages}`);
+    expect(rowCells(harness).find(([world]) => world === "Brutal")![1]).toBe(`${mages}`);
     expect(professionNames(harness)).toEqual(["Mag"]);
     expect(boardHeading(harness)).toBe("Wszystkie światy");
     expect(boardText(harness)).toContain("Gracze online ≤ 30 dni, Mag");
@@ -720,8 +720,8 @@ describe("every world's board", () => {
     const harness = openPage("#wszystkie?prof=2", "", [["levels/perkun.json", new PublishedFileRefused("levels/perkun.json", 404)]]);
     startPage(harness.page);
     await harness.settle();
-    expect(rowCells(harness)).toEqual([[...rowCells(harness)[0]!], ["perkun", "nie udało się wczytać jego poziomów"]]);
-    expect(rowCells(harness)[0]![0]).toBe("brutal");
+    expect(rowCells(harness)).toEqual([[...rowCells(harness)[0]!], ["Perkun", "nie udało się wczytać jego poziomów"]]);
+    expect(rowCells(harness)[0]![0]).toBe("Brutal");
     expect(harness.errors).toEqual(["MargoStat/PublishedFileRefused: HTTP 404 for levels/perkun.json\n"]);
   });
 
@@ -770,7 +770,7 @@ describe("a world's professions", () => {
     const harness = openPage("#swiat/brutal/profesje?dni=14");
     startPage(harness.page);
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Profesje");
+    expect(boardHeading(harness)).toBe("Brutal · Profesje");
     expect(boardText(harness)).toContain("Profesje świata liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
     expect(harness.window.document.querySelectorAll("#board table")).toHaveLength(0);
   });
@@ -783,7 +783,7 @@ describe("a world's levels", () => {
     const harness = openPage("#swiat/brutal/poziomy");
     startPage(harness.page);
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Poziomy");
+    expect(boardHeading(harness)).toBe("Brutal · Poziomy");
     const trend = JSON.parse(published.get("trends.json")!).worlds.brutal;
     const last = trend.id.length - 1;
     const counted = [0, 1, 2].reduce((sum: number, bucket: number) => sum + trend.act[bucket][last], 0);
@@ -860,7 +860,7 @@ describe("a world's history", () => {
     const harness = openPage("#swiat/brutal/historia?dni=wszyscy");
     startPage(harness.page);
     await harness.settle();
-    expect(boardHeading(harness)).toBe("brutal · Historia");
+    expect(boardHeading(harness)).toBe("Brutal · Historia");
     expect(chartKeys(harness)).toEqual(["population", "active", "professions"]);
     expect(populationData(harness)).toEqual(brutalTrend().total);
     expect(harness.window.document.querySelectorAll("#board tbody tr")).toHaveLength(brutalTrend().id.length);

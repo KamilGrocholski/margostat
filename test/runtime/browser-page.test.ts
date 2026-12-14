@@ -65,7 +65,7 @@ describe("the page started in a browser", () => {
       "https://example.org/chary/manifest.json",
       "https://example.org/chary/trends.json",
     ]);
-    expect(window.document.getElementById("boardTitle")!.textContent).toBe("brutal · Historia");
+    expect(window.document.getElementById("boardTitle")!.textContent).toBe("Brutal · Historia");
     expect(drawn).toEqual(["population", "active", "professions"]);
     expect(window.location.hash).toBe("#swiat/brutal/historia");
     expect(errors).toEqual([]);

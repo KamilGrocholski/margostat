@@ -348,6 +348,17 @@ a {
   flex: 999 1 36em;
 }
 
+/*
+ * Poziomy's range tables in even columns, each as wide as the widest needs: 515 px at most (luvia's
+ * Tytani, measured 2026-12-14 in Chrome over aether, luvia and tempest). Squeezed three abreast they
+ * scrolled sideways inside their cards, and a lone last one stretched across the whole card.
+ */
+.range-tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(40em, 100%), 1fr));
+  gap: var(--space-l) var(--space-xl);
+}
+
 /* Wide tables scroll inside themselves, so a phone never scrolls the page sideways. */
 .table-scroll {
   overflow-x: auto;
@@ -701,17 +712,22 @@ a {
   background: var(--text);
 }
 
+/*
+ * A profession's name and its figures stand on one line. At 20em four columns fit 1320 px and
+ * "Tancerz ostrzy" beside "14 689 · 8,2% −404, −0,08 pp" took two lines (seen 2026-12-14); at 24em
+ * the six stand three by three.
+ */
 .shares {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(20em, 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(24em, 100%), 1fr));
   gap: var(--space-m) var(--space-xl);
 }
 
 .share-line {
   display: flex;
-  flex-wrap: wrap;
   gap: 0 var(--space-s);
   margin-bottom: var(--space-xs);
+  white-space: nowrap;
 }
 
 .share-line > span:last-child {

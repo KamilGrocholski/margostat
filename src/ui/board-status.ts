@@ -7,6 +7,7 @@
 import { PAGE_FAILURE_CODE, type PageFailureCode } from "@/src/core/margostat-error.ts";
 import { PAGE_FILE, type PageFile } from "@/src/core/page-files.ts";
 import { SECTION, TAB, type Section, type ViewState } from "@/src/core/view-state.ts";
+import { formatWorldName } from "@/src/core/world-name.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 
 /**
@@ -67,7 +68,7 @@ export function composeBoardTitle(view: Readonly<ViewState>): string {
   if (view.tab === TAB.allWorlds) {
     return "Wszystkie światy";
   }
-  return `${view.world ?? ""} · ${SECTION_WORDS[view.section]}`;
+  return `${formatWorldName(view.world ?? "")} · ${SECTION_WORDS[view.section]}`;
 }
 
 /** The view's title over what stands in a board's place, with no line under it yet. */

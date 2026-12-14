@@ -225,5 +225,5 @@ function composeRangeTablesMarkup(reading: Readonly<WorldLevelsReading>): Markup
     return composeMarkup`<div class="column table-scroll"><table class="ranking"><thead><tr><th>${label}</th><th class="number">Mapa</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Od ${since}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   });
   const against = reading.baseDay === null ? "" : `${formatLongDay(reading.atDay)} wobec ${formatLongDay(reading.baseDay)} i `;
-  return composeMarkup`<section class="part"><h2>Wszystkie przedziały naraz <span class="quiet">· ${against}od ${formatLongDay(reading.firstDay)}</span></h2><div class="columns">${tables}</div></section>`;
+  return composeMarkup`<section class="part"><h2>Wszystkie przedziały naraz <span class="quiet">· ${against}od ${formatLongDay(reading.firstDay)}</span></h2><div class="range-tables">${tables}</div></section>`;
 }

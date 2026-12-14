@@ -83,8 +83,8 @@ describe("the table's marks", () => {
     expect(cells[0]![4]).toBe("period suspect|21.07 → 01.08 · inny okres");
     expect(cells[1]![3]).toBe("number suspect|+7,0% *");
     expect(cells.slice(2)).toEqual([
-      ["|luvia", "quiet|jeszcze nieśledzony"],
-      ["|perkun", "quiet|nie udało się wczytać jego poziomów"],
+      ["|Luvia", "quiet|jeszcze nieśledzony"],
+      ["|Perkun", "quiet|nie udało się wczytać jego poziomów"],
     ]);
     expect(text).toContain("* Mniej niż 50 graczy");
     // The professions wait for the world files, counted as they come.
@@ -108,7 +108,7 @@ describe("the worlds a click puts on the chart", () => {
     expect(text).toContain("wszystkie światy");
     expect(document.querySelector("[data-world-clear]")).toBeNull();
     // The fastest riser and faller keep their sign at the line's end
-    expect([...document.querySelectorAll(".index-line text")].map((label) => label.textContent)).toEqual(["▲ aether", "▼ brutal", "stara"]);
+    expect([...document.querySelectorAll(".index-line text")].map((label) => label.textContent)).toEqual(["▲ Aether", "▼ Brutal", "Stara"]);
   });
 
   test("picked, a world is drawn last and thick, the rest grey, and the chart can be shown whole again", () => {
@@ -157,9 +157,9 @@ describe("the index chart read as a change", () => {
   test("each round has a tooltip with every world walked in it, the highest first, and its x for the hand to find", () => {
     const { document } = draw(board(rows, CHART));
     expect(roundTips(document)).toEqual([
-      ["1 listopada 2026", "aether|50|±0,0%", "brutal|50|±0,0%", "stara|50|±0,0%"],
-      ["11 listopada 2026", "stara|50|±0,0%"],
-      ["21 listopada 2026", "aether|60|+20,0%", "brutal|40|−20,0%"],
+      ["1 listopada 2026", "Aether|50|±0,0%", "Brutal|50|±0,0%", "Stara|50|±0,0%"],
+      ["11 listopada 2026", "Stara|50|±0,0%"],
+      ["21 listopada 2026", "Aether|60|+20,0%", "Brutal|40|−20,0%"],
     ]);
     // The plot runs from 58 to 820 over the twenty days, so the tenth stands halfway
     expect(document.querySelector(".index-chart")!.getAttribute("data-round-xs")).toBe("58,439,820");
@@ -170,8 +170,8 @@ describe("the index chart read as a change", () => {
   test("with worlds picked the tooltips tell only them, and a round none of them was walked in is no round", () => {
     const { document } = draw(board(rows, CHART), { picked: ["brutal"] });
     expect(roundTips(document)).toEqual([
-      ["1 listopada 2026", "brutal|50|±0,0%"],
-      ["21 listopada 2026", "brutal|40|−20,0%"],
+      ["1 listopada 2026", "Brutal|50|±0,0%"],
+      ["21 listopada 2026", "Brutal|40|−20,0%"],
     ]);
   });
 
@@ -186,8 +186,8 @@ describe("the index chart read as a change", () => {
     };
     const { document } = draw(board([row({}), row({ world: "brutal" })], chart));
     expect(roundTips(document)).toEqual([
-      ["1 listopada 2026", "aether|55|+10,0%", "brutal|50|±0,0%"],
-      ["21 listopada 2026", "aether|60|+20,0%", "brutal|40|−20,0%"],
+      ["1 listopada 2026", "Aether|55|+10,0%", "Brutal|50|±0,0%"],
+      ["21 listopada 2026", "Aether|60|+20,0%", "Brutal|40|−20,0%"],
     ]);
   });
 });

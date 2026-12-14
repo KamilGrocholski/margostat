@@ -25,6 +25,7 @@ import type { ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
 import { TRACKED_WORLDS, WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
 import { BASE_KIND, type ViewState } from "@/src/core/view-state.ts";
+import { formatWorldName } from "@/src/core/world-name.ts";
 import {
   formatBytes,
   formatCount,
@@ -178,7 +179,7 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
     others.length === 0
       ? composeMarkup``
       : composeMarkup`<p class="notice"><strong>Nie wszystkie światy są z tego samego dnia.</strong> Z innego dnia: ${others
-          .map(({ world, atDay }) => `${world} (${formatShortDay(atDay)})`)
+          .map(({ world, atDay }) => `${formatWorldName(world)} (${formatShortDay(atDay)})`)
           .join(", ")}. W tabeli mają własny okres i są poza sumą.</p>`;
   return composeMarkup`<div class="summary"><div><span class="small">Najnowsze migawki</span><strong>${scope}</strong>${
     others.length === 0 ? "" : ` · ${formatCount(others.length)} z innego dnia`
@@ -190,7 +191,7 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
 function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonly string[]): Markup {
   const rows = reading.rows.map((row) => composeRowMarkup(row, picked));
   const missing = reading.missing.map(
-    ({ world, reason }) => composeMarkup`<tr class="missing"><td>${world}</td><td colspan="4" class="quiet">${MISSING_WORDS[reason]}</td></tr>`,
+    ({ world, reason }) => composeMarkup`<tr class="missing"><td>${formatWorldName(world)}</td><td colspan="4" class="quiet">${MISSING_WORDS[reason]}</td></tr>`,
   );
   const smallNote = reading.rows.some(({ isSmall }) => isSmall)
     ? composeMarkup`<p class="small suspect">* Mniej niż ${formatCount(SMALL_COUNT)} graczy w tym przedziale po jednej ze stron: procent to kilka osób, nie trend.</p>`
@@ -208,7 +209,7 @@ function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[]): M
   const arrow = row.change > 0 ? "▲ " : row.change < 0 ? "▼ " : "";
   // The two days stay together; only "inny okres" may go to a line of its own.
   const period = composeMarkup`<span class="nowrap">${formatShortDay(row.baseDay)} → ${formatShortDay(row.atDay)}</span>${row.isOtherPeriod ? composeMarkup` <span class="nowrap">· inny okres</span>` : composeMarkup``}`;
-  const name = composeMarkup`<button type="button" class="world-name${isOn ? "" : " quiet"}" aria-pressed="${isPicked ? "true" : "false"}"><span class="swatch swatch-world ${isOn ? pickHueClass(row.world) : ""}"></span>${row.world}</button>`;
+  const name = composeMarkup`<button type="button" class="world-name${isOn ? "" : " quiet"}" aria-pressed="${isPicked ? "true" : "false"}"><span class="swatch swatch-world ${isOn ? pickHueClass(row.world) : ""}"></span>${formatWorldName(row.world)}</button>`;
   return composeMarkup`<tr data-world-pick="${row.world}" aria-selected="${isPicked ? "true" : "false"}"><td class="world">${name}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
 }
 
@@ -279,7 +280,7 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
       return {
         // Greyed lines go first, then the shown ones, the picked last, so nothing crosses over a picked line
         order: isPicked ? 2 : isOn ? 1 : 0,
-        markup: composeMarkup`<g class="index-line ${state} ${isOn ? pickHueClass(end.world) : ""}" data-world-pick="${end.world}"><polyline class="index-hit" points="${end.points}"/><polyline class="index-visible" points="${end.points}"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${end.world}</text></g>`,
+        markup: composeMarkup`<g class="index-line ${state} ${isOn ? pickHueClass(end.world) : ""}" data-world-pick="${end.world}"><polyline class="index-hit" points="${end.points}"/><polyline class="index-visible" points="${end.points}"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${formatWorldName(end.world)}</text></g>`,
       };
     })
     .sort((left, right) => left.order - right.order)
@@ -294,14 +295,14 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     ({ startedAt, points }, round) =>
       composeMarkup`<div class="tip-content" data-index-round="${formatInteger(round)}"><strong>${formatLongDay(encodeIsoDay(startedAt))}</strong>${points.map(
         ({ world, count, index }) =>
-          composeMarkup`<div class="tip-row" data-tip-world="${world}"><span class="swatch swatch-world ${pickHueClass(world)}"></span><span>${world}</span><span>${formatCount(count)}</span><span class="${pickToneClass(Math.round((index - 100) * 10))}">${formatSignedFraction(index - 100, 1)}%</span></div>`,
+          composeMarkup`<div class="tip-row" data-tip-world="${world}"><span class="swatch swatch-world ${pickHueClass(world)}"></span><span>${formatWorldName(world)}</span><span>${formatCount(count)}</span><span class="${pickToneClass(Math.round((index - 100) * 10))}">${formatSignedFraction(index - 100, 1)}%</span></div>`,
       )}</div>`,
   );
 
   const label = `Zmiana liczby graczy każdego świata, ${composeRangeWords(view)}, od jego pierwszej migawki, od ${formatShortDay(encodeIsoDay(chart.start))} do ${formatShortDay(encodeIsoDay(chart.end))}`;
   const named = [
-    chart.riser === null ? "" : `▲ najszybciej rośnie: ${chart.riser}.`,
-    chart.faller === null ? "" : `▼ najszybciej maleje: ${chart.faller}.`,
+    chart.riser === null ? "" : `▲ najszybciej rośnie: ${formatWorldName(chart.riser)}.`,
+    chart.faller === null ? "" : `▼ najszybciej maleje: ${formatWorldName(chart.faller)}.`,
     unindexed.length === 0 ? "" : `Bez linii (0 graczy w pierwszej migawce): ${unindexed.join(", ")}.`,
   ].filter((sentence) => sentence !== "");
   return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}" data-round-xs="${roundXs}" data-hovered="">${grid}${months}${guide}${lines}</svg><div class="index-tips">${tips}</div><p class="small">Każda linia to zmiana liczby graczy świata w tym przedziale poziomów od jego pierwszej migawki (0%). ${named.join(" ")} Najedź na wykres, żeby zobaczyć liczby z jednego dnia; kliknij linię, podpis albo wiersz tabeli, kolejne kliknięcia dokładają światy.</p></section>`;

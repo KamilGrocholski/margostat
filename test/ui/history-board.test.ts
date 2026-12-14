@@ -121,7 +121,7 @@ describe("the filtered path's status line", () => {
 
 test("a gap is said under the heading", () => {
   const { document, text } = draw({ kind: HISTORY_BOARD.gap, gap: HISTORY_GAP.notInTrends });
-  expect(document.querySelector("h1")!.textContent).toBe("aether · Historia");
+  expect(document.querySelector("h1")!.textContent).toBe("Aether · Historia");
   expect(text).toContain("Ten świat nie ma jeszcze żadnej migawki w historii.");
 });
 
