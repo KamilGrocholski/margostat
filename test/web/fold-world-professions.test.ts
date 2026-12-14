@@ -1,8 +1,9 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/lib/assert.ts";
+import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import type { WorldLevels } from "@/shared/fold-levels.ts";
-import { foldWorldProfessionsBoard, SHARE_SMALL_COUNT, WORLD_PROFESSIONS_BOARD, type WorldProfessionsBoard } from "@/web/fold-world-professions.ts";
+import { foldWorldProfessionsBoard, SHARE_SMALL_COUNT, WORLD_PROFESSIONS_BOARD, type WorldProfessionsBoard, type WorldProfessionsReading } from "@/web/fold-world-professions.ts";
 import { parseManifest, type Manifest } from "@/shared/parse-manifest.ts";
 import { BASE_KIND, VIEW_STATE_DEFAULT, type ViewState } from "@/web/view-state.ts";
 import { readPublishedWorld, type PublishedWorld } from "@/test/web/published-world.ts";
@@ -12,6 +13,8 @@ const drawn = (board: WorldProfessionsBoard) => {
   if (board.kind !== WORLD_PROFESSIONS_BOARD.drawn) throw new Error(`a gap: ${board.gap}`);
   return board.reading;
 };
+const newCounts = (reading: WorldProfessionsReading) => reading.newCharacters.professions?.map(({ count }) => count) ?? null;
+const shareDay = (milliseconds: number) => new Date(milliseconds).toISOString().slice(0, 10);
 
 let manifest: Manifest;
 let aether: PublishedWorld;
@@ -25,15 +28,20 @@ describe("aether as the mockup draws it: 2026-12-13 against 2026-12-02, seen wit
   // The mockup's own data, Swiat-profesje.dc.html's readData, summed by its sumRange.
   test("every level", () => {
     const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13" })));
-    expect([reading.atDay, reading.baseDay, reading.elapsedDays]).toEqual(["2026-12-13", "2026-12-02", 11]);
+    expect([reading.atDay, reading.comparison]).toEqual(["2026-12-13", { day: "2026-12-02", elapsedDays: 11, total: 8599 }]);
     expect(reading.professions.map(({ count }) => count)).toEqual([2209, 1641, 1279, 1254, 692, 1216]);
     expect(reading.professions.map(({ baseCount }) => baseCount)).toEqual([2223, 1734, 1331, 1281, 757, 1273]);
-    expect([reading.total, reading.baseTotal]).toEqual([8291, 8599]);
-    expect(reading.newCharacters).toEqual({ sinceDay: "2026-12-02", counts: [151, 37, 44, 33, 12, 24], firstStatedDay: "2026-08-16" });
+    expect(reading.total).toBe(8291);
+    expect([reading.newCharacters.sinceDay, newCounts(reading), reading.newCharacters.firstStatedDay]).toEqual(["2026-12-02", [151, 37, 44, 33, 12, 24], "2026-08-16"]);
+    // Each new character's row carries its profession's share at the picked snapshot, the bar's mark.
+    expect(reading.newCharacters.professions!.map(({ id, name, share }) => [id, name, share])).toEqual(
+      PROFESSIONS.map(({ id, name }, index) => [id, name, reading.professions[index]!.share]),
+    );
     // Every snapshot up to the picked one, the first on the mockup's first day.
-    expect(reading.shares.startedAt).toHaveLength(22);
-    expect(new Date(reading.shares.startedAt[0]!).toISOString().slice(0, 10)).toBe("2026-04-17");
-    expect(reading.shares.shares.at(-1)).toEqual(reading.professions.map(({ share }) => share!));
+    expect(reading.shares.lines.map(({ id, points }) => [id, points.length])).toEqual(PROFESSIONS.map(({ id }) => [id, 22]));
+    expect([shareDay(reading.shares.start), shareDay(reading.shares.end)]).toEqual(["2026-04-17", "2026-12-13"]);
+    expect(reading.shares.lines.every(({ points, last }) => points.at(-1) === last)).toBe(true);
+    expect(reading.shares.lines.map(({ last }) => [last.startedAt, last.share])).toEqual(reading.professions.map(({ share }) => [reading.shares.end, share!]));
     expect(reading.isSmall).toBe(false);
   });
 
@@ -41,7 +49,7 @@ describe("aether as the mockup draws it: 2026-12-13 against 2026-12-02, seen wit
     const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13", range: { from: 22, to: 61 } })));
     expect(reading.professions.map(({ count }) => count)).toEqual([679, 525, 365, 302, 204, 304]);
     expect(reading.professions.map(({ baseCount }) => baseCount)).toEqual([642, 542, 369, 301, 215, 319]);
-    expect(reading.newCharacters.counts).toEqual([43, 16, 10, 16, 6, 10]);
+    expect(newCounts(reading)).toEqual([43, 16, 10, 16, 6, 10]);
   });
 });
 
@@ -50,7 +58,7 @@ describe("the new characters", () => {
     const previous = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13" })));
     for (const kind of [BASE_KIND.first, BASE_KIND.month] as const) {
       const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13", base: { kind } })));
-      expect(reading.baseDay).not.toBe("2026-12-02");
+      expect(reading.comparison!.day).not.toBe("2026-12-02");
       expect(reading.newCharacters).toEqual(previous.newCharacters);
     }
   });
@@ -58,17 +66,18 @@ describe("the new characters", () => {
   test("are unknown, not 0, before the first snapshot that tells characters apart, which is named", () => {
     const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-08-15" })));
     expect(reading.newCharacters.sinceDay).not.toBeNull();
-    expect(reading.newCharacters.counts).toBeNull();
+    expect(newCounts(reading)).toBeNull();
     expect(reading.newCharacters.firstStatedDay).toBe("2026-08-16");
-    expect(drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-08-16" }))).newCharacters.counts).not.toBeNull();
+    expect(newCounts(drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-08-16" }))))).not.toBeNull();
   });
 
   test("the world's first snapshot has nothing before it, to compare or to be new against", () => {
     const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-04-17" })));
-    expect([reading.baseDay, reading.baseTotal, reading.elapsedDays]).toEqual([null, null, null]);
+    expect(reading.comparison).toBeNull();
     expect(reading.professions.every(({ baseCount, sharePoints }) => baseCount === null && sharePoints === null)).toBe(true);
-    expect(reading.newCharacters).toEqual({ sinceDay: null, counts: null, firstStatedDay: "2026-08-16" });
-    expect(reading.shares.startedAt).toHaveLength(1);
+    expect(reading.newCharacters).toEqual({ sinceDay: null, professions: null, firstStatedDay: "2026-08-16" });
+    expect(reading.shares.lines.every(({ points }) => points.length === 1)).toBe(true);
+    expect(reading.shares.start).toBe(reading.shares.end);
   });
 });
 
@@ -76,18 +85,20 @@ describe("what the bar keeps", () => {
   test("narrowed professions narrow the total, never the shares, which stay of all six (U10)", () => {
     const every = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13" })));
     const mages = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13", professions: [2, 5] })));
-    expect([mages.total, mages.baseTotal]).toEqual([1641 + 692, 1734 + 757]);
+    expect([mages.total, mages.comparison!.total]).toEqual([1641 + 692, 1734 + 757]);
     expect(mages.professions).toEqual(every.professions);
     expect(mages.shares).toEqual(every.shares);
   });
 
   test("a range nobody stood in draws no share for that snapshot, and every other snapshot's shares sum to 100", () => {
     const reading = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13", range: { from: 392, to: 500 } })));
-    const shares = reading.shares.shares;
+    const every = drawn(foldWorldProfessionsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13" })));
+    const snapshots = every.shares.lines[0]!.points.map(({ startedAt }) => startedAt);
     // Nobody stood at 392 or above in aether before its 20th snapshot, measured over public/worlds at 0ae5535.
-    expect(shares.map((six) => six !== null)).toEqual([...Array(19).fill(false), true, true, true]);
-    for (const six of shares) {
-      if (six !== null) expect(six.reduce((sum, share) => sum + share, 0)).toBeCloseTo(100, 9);
+    expect(reading.shares.lines.map(({ points }) => points.map(({ startedAt }) => startedAt))).toEqual(PROFESSIONS.map(() => snapshots.slice(19)));
+    expect(reading.shares.start).toBe(snapshots[0]!);
+    for (const [index] of snapshots.slice(19).entries()) {
+      expect(reading.shares.lines.reduce((sum, { points }) => sum + points[index]!.share, 0)).toBeCloseTo(100, 9);
     }
   });
 
@@ -124,12 +135,14 @@ describe("a world of a few players", () => {
     expect(fold(SHARE_SMALL_COUNT - 1).isSmall).toBe(true);
     expect(fold(SHARE_SMALL_COUNT).isSmall).toBe(false);
     expect(fold(0).isSmall).toBe(true);
-    expect(fold(0).shares.shares).toEqual([[100, 0, 0, 0, 0, 0], null]);
+    expect(fold(0).shares.lines.map(({ points }) => points.map(({ startedAt, share }) => [shareDay(startedAt), share]))).toEqual(
+      [100, 0, 0, 0, 0, 0].map((share) => [["2026-12-02", share]]),
+    );
   });
 
   test("0 new characters is a count, told apart from none told", () => {
-    expect(drawn(foldWorldProfessionsBoard(fewManifest, few([1, 1], [null, 0]), "tiny", view({ world: "tiny" }))).newCharacters.counts).toEqual([0, 0, 0, 0, 0, 0]);
-    expect(drawn(foldWorldProfessionsBoard(fewManifest, few([1, 1], [null, null]), "tiny", view({ world: "tiny" }))).newCharacters.counts).toBeNull();
+    expect(newCounts(drawn(foldWorldProfessionsBoard(fewManifest, few([1, 1], [null, 0]), "tiny", view({ world: "tiny" }))))).toEqual([0, 0, 0, 0, 0, 0]);
+    expect(newCounts(drawn(foldWorldProfessionsBoard(fewManifest, few([1, 1], [null, null]), "tiny", view({ world: "tiny" }))))).toBeNull();
   });
 
   test("a first snapshot telling new characters is a bug of ours", () => {

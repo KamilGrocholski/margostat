@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
+import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { foldProfessionShares } from "@/web/fold-comparison.ts";
 import { WORLD_PROFESSIONS_BOARD, type WorldProfessionsBoard, type WorldProfessionsReading } from "@/web/fold-world-professions.ts";
@@ -13,16 +14,26 @@ const view = (patch: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEF
 // Wojownik gains a share, Mag loses one, Paladyn's share holds to the hundredth, the rest are nobody.
 const now = [600, 200, 200, 0, 0, 0];
 const before = [500, 250, 199, 0, 0, 0];
+// The new characters per profession, each with its share of the counted at the picked snapshot.
+const freshRows = (counts: number[], counted: number[] = now) =>
+  PROFESSIONS.map(({ id, name }, index) => ({ id, name, count: counts[index]!, share: foldProfessionShares(counted, null)[index]!.share }));
+// Each profession's line over the snapshots, with no point where nobody was counted.
+const shareSeries = (startedAt: number[], shares: (number[] | null)[]) => ({
+  start: startedAt[0]!,
+  end: startedAt.at(-1)!,
+  lines: PROFESSIONS.flatMap(({ id, name }, profession) => {
+    const points = startedAt.flatMap((milliseconds, snapshot) => (shares[snapshot] === null ? [] : [{ startedAt: milliseconds, share: shares[snapshot]![profession]! }]));
+    return points.length === 0 ? [] : [{ id, name, points, last: points.at(-1)! }];
+  }),
+});
 const reading = (patch: Partial<WorldProfessionsReading> = {}): WorldProfessionsReading => ({
   atDay: "2026-12-13",
-  baseDay: "2026-12-02",
-  elapsedDays: 11,
   total: 1000,
-  baseTotal: 949,
+  comparison: { day: "2026-12-02", elapsedDays: 11, total: 949 },
   professions: foldProfessionShares(now, before),
   isSmall: false,
-  shares: { startedAt: [0, 11 * DAY], shares: [[52.7, 26.3, 21, 0, 0, 0], [60, 20, 20, 0, 0, 0]] },
-  newCharacters: { sinceDay: "2026-12-02", counts: [30, 10, 0, 0, 0, 0], firstStatedDay: "2026-08-16" },
+  shares: shareSeries([0, 11 * DAY], [[52.7, 26.3, 21, 0, 0, 0], [60, 20, 20, 0, 0, 0]]),
+  newCharacters: { sinceDay: "2026-12-02", professions: freshRows([30, 10, 0, 0, 0, 0]), firstStatedDay: "2026-08-16" },
   ...patch,
 });
 const board = (patch: Partial<WorldProfessionsReading> = {}): WorldProfessionsBoard => ({ kind: WORLD_PROFESSIONS_BOARD.drawn, reading: reading(patch) });
@@ -106,7 +117,7 @@ describe("the bars of gains and losses", () => {
   });
 
   test("only the professions the bar keeps, and a first snapshot with no mark and nothing to compare", () => {
-    const { bars, growths, text } = draw(board({ baseDay: null, baseTotal: null, elapsedDays: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
+    const { bars, growths, text } = draw(board({ comparison: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
     // No change of share, and no growth to rank: the size stands alone
     expect(bars).toEqual([
       ["Mag", "width: 100.0%", null, "200 · 20,0%", null],
@@ -124,7 +135,7 @@ describe("the bars of gains and losses", () => {
   });
 
   test("a small world is marked under the bars, and one day is a day", () => {
-    const { text } = draw(board({ isSmall: true, elapsedDays: 1 }));
+    const { text } = draw(board({ isSmall: true, comparison: { day: "2026-12-12", elapsedDays: 1, total: 949 } }));
     expect(text).toContain("Na tych poziomach liczy się tylko 1000 postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.");
     expect(text).toContain("(1 dzień)");
     expect(draw(board()).text).not.toContain("kilka osób");
@@ -141,12 +152,12 @@ describe("the share chart", () => {
       ["share-line-b", 2],
       ["share-line-h", 2],
     ]);
-    const gap = draw(board({ shares: { startedAt: [0, DAY, 2 * DAY], shares: [[50, 50, 0, 0, 0, 0], null, [60, 40, 0, 0, 0, 0]] } }), view({ professions: [1, 2] }));
+    const gap = draw(board({ shares: shareSeries([0, DAY, 2 * DAY], [[50, 50, 0, 0, 0, 0], null, [60, 40, 0, 0, 0, 0]]) }), view({ professions: [1, 2] }));
     expect(gap.lines).toEqual([
       ["share-line-w", 2],
       ["share-line-m", 2],
     ]);
-    expect(draw(board({ shares: { startedAt: [0], shares: [null] } })).text).toContain("Na tych poziomach nikt nie był liczony w żadnej migawce.");
+    expect(draw(board({ shares: shareSeries([0], [null]) })).text).toContain("Na tych poziomach nikt nie był liczony w żadnej migawce.");
   });
 });
 
@@ -163,12 +174,12 @@ describe("the new characters", () => {
   });
 
   test("the most numerous first, a tie in the game's order", () => {
-    const { fresh } = draw(board({ newCharacters: { sinceDay: "2026-12-02", counts: [10, 30, 0, 10, 0, 0], firstStatedDay: "2026-08-16" } }), view({ professions: [1, 2, 3, 4] }));
+    const { fresh } = draw(board({ newCharacters: { sinceDay: "2026-12-02", professions: freshRows([10, 30, 0, 10, 0, 0]), firstStatedDay: "2026-08-16" } }), view({ professions: [1, 2, 3, 4] }));
     expect(fresh.map(([letter]) => letter)).toEqual(["m", "w", "t", "p"]);
   });
 
   test("a mark past the widest bar stops at its end", () => {
-    const { fresh } = draw(board({ professions: foldProfessionShares([100, 900, 0, 0, 0, 0], null) }), view({ professions: [1, 2] }));
+    const { fresh } = draw(board({ newCharacters: { sinceDay: "2026-12-02", professions: freshRows([30, 10, 0, 0, 0, 0], [100, 900, 0, 0, 0, 0]), firstStatedDay: "2026-08-16" } }), view({ professions: [1, 2] }));
     expect(fresh.map(([, , mark]) => mark)).toEqual(["left: 13.3%", "left: 100.0%"]);
   });
 
@@ -179,13 +190,13 @@ describe("the new characters", () => {
   });
 
   test("unknown is said, never drawn as 0: before the first snapshot that tells, and at the world's first", () => {
-    const early = draw(board({ atDay: "2026-08-01", newCharacters: { sinceDay: "2026-07-21", counts: null, firstStatedDay: "2026-08-16" } }));
+    const early = draw(board({ atDay: "2026-08-01", newCharacters: { sinceDay: "2026-07-21", professions: null, firstStatedDay: "2026-08-16" } }));
     expect(early.text).toContain("Dla migawek sprzed 16 sierpnia 2026 nie da się wskazać nowych postaci.");
     expect(early.fresh).toEqual([]);
     expect(early.text).not.toContain("około");
-    const later = draw(board({ newCharacters: { sinceDay: "2026-12-02", counts: null, firstStatedDay: "2026-08-16" } }));
+    const later = draw(board({ newCharacters: { sinceDay: "2026-12-02", professions: null, firstStatedDay: "2026-08-16" } }));
     expect(later.text).toContain("Dla tej migawki nie da się wskazać nowych postaci.");
-    const first = draw(board({ newCharacters: { sinceDay: null, counts: null, firstStatedDay: null } }));
+    const first = draw(board({ newCharacters: { sinceDay: null, professions: null, firstStatedDay: null } }));
     expect(first.text).toContain("To pierwsza migawka tego świata");
   });
 });

@@ -55,3 +55,20 @@ export function calculateLabelHeights(ends: readonly number[], spacing: number, 
   }
   return heights.map((height) => Math.max(top, height));
 }
+
+/** The items with the height each one's name stands at, placed as `calculateLabelHeights` places their ends. */
+export function calculateLabelPlaces<Item extends { readonly endY: number }>(
+  items: readonly Item[],
+  spacing: number,
+  top: number,
+  bottom: number,
+): readonly (Item & { readonly labelY: number })[] {
+  const heights = calculateLabelHeights(
+    items.map(({ endY }) => endY),
+    spacing,
+    top,
+    bottom,
+  );
+  assert(heights.length === items.length, "a height per item");
+  return items.map((item, index) => ({ ...item, labelY: assertDefined(heights[index], "a height per item") }));
+}

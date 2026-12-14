@@ -6,10 +6,8 @@
  * drawn, and a share stays of all six (AGENTS.md U10).
  */
 
-import { assertDefined } from "@/lib/assert.ts";
 import { formatDecimal, formatInteger } from "@/lib/number-text.ts";
 import { encodeIsoDay } from "@/lib/timestamp.ts";
-import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/web/fold-level-bar.ts";
 import {
   WORLD_PROFESSIONS_BOARD,
@@ -20,7 +18,7 @@ import {
 } from "@/web/fold-world-professions.ts";
 import type { ViewState } from "@/web/view-state.ts";
 import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/web/board-status.ts";
-import { calculateLabelHeights, calculateValueAxis } from "@/web/chart-layout.ts";
+import { calculateLabelPlaces, calculateValueAxis } from "@/web/chart-layout.ts";
 import { formatCount, formatFraction, formatShortDay, formatSignedCount } from "@/web/count-text.ts";
 import { composeCountedWords, composeRangeWords, PROFESSION_LETTER } from "@/web/counted-words.ts";
 import { composeMarkup, type Markup } from "@/web/markup.ts";
@@ -66,40 +64,29 @@ export function composeWorldProfessionsMarkup(board: Readonly<WorldProfessionsBo
 }
 
 function composePeriodWords(reading: Readonly<WorldProfessionsReading>): string {
-  const { baseDay, elapsedDays } = reading;
-  if (baseDay === null) {
+  const comparison = reading.comparison;
+  if (comparison === null) {
     return `migawka z ${formatLongDay(reading.atDay)}, bez porównania`;
   }
-  const elapsed = elapsedDays === 1 ? "1 dzień" : `${formatCount(assertDefined(elapsedDays, "a comparison is some days back"))} dni`;
-  return `${formatLongDay(reading.atDay)} wobec ${formatLongDay(baseDay)} (${elapsed})`;
+  const elapsed = comparison.elapsedDays === 1 ? "1 dzień" : `${formatCount(comparison.elapsedDays)} dni`;
+  return `${formatLongDay(reading.atDay)} wobec ${formatLongDay(comparison.day)} (${elapsed})`;
 }
 
 function composeGainsMarkup(reading: Readonly<WorldProfessionsReading>, view: Readonly<ViewState>): Markup {
-  const { total, baseTotal, baseDay } = reading;
-  const change = baseTotal === null ? "" : `, ${formatSignedCount(total - baseTotal)} od ${formatShortDay(assertDefined(baseDay, "a compared total has its day"))}`;
+  const { total, comparison } = reading;
+  const change = comparison === null ? "" : `, ${formatSignedCount(total - comparison.total)} od ${formatShortDay(comparison.day)}`;
   const sixCount = reading.professions.reduce((sum, { count }) => sum + count, 0);
   const smallNote = reading.isSmall
     ? composeMarkup`<p class="small suspect">Na tych poziomach liczy się tylko ${formatCount(sixCount)} postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
-  const mark = baseDay === null ? "" : ` Kreska: udział ${formatLongDay(baseDay)}.`;
+  const mark = comparison === null ? "" : ` Kreska: udział ${formatLongDay(comparison.day)}.`;
   return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><p class="small">Udział ze wszystkich sześciu profesji na tych poziomach.${mark}</p>${composeProfessionRankingsMarkup(reading.professions, view.professions)}${smallNote}</section>`;
 }
 
 function composeChartMarkup(series: Readonly<ShareSeries>, view: Readonly<ViewState>): Markup {
   const title = composeMarkup`<h2>Udział profesji w czasie <span class="quiet">· ${composeRangeWords(view)}</span></h2>`;
-  const start = assertDefined(series.startedAt[0], "a world file holds a snapshot");
-  const end = assertDefined(series.startedAt.at(-1), "a world file holds a snapshot");
-  const kept = PROFESSIONS.flatMap(({ id, name }, profession) => {
-    if (!view.professions.includes(id)) {
-      return [];
-    }
-    // A snapshot that counted nobody has no point (AGENTS.md U7).
-    const points = series.startedAt.flatMap((milliseconds, snapshot) => {
-      const shares = series.shares[snapshot] ?? null;
-      return shares === null ? [] : [{ milliseconds, share: assertDefined(shares[profession], "a share per profession") }];
-    });
-    return points.length === 0 ? [] : [{ letter: PROFESSION_LETTER[id], name, points }];
-  });
+  const { start, end } = series;
+  const kept = series.lines.filter(({ id }) => view.professions.includes(id));
   if (kept.length === 0) {
     return composeMarkup`<section class="column column-wide">${title}<p class="quiet">Na tych poziomach nikt nie był liczony w żadnej migawce.</p></section>`;
   }
@@ -118,20 +105,16 @@ function composeChartMarkup(series: Readonly<ShareSeries>, view: Readonly<ViewSt
   const days = composeMarkup`<text class="chart-text" x="${formatInteger(PLOT_LEFT)}" y="${formatInteger(AXIS_TEXT_TOP)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${formatShortDay(encodeIsoDay(start))}</text><text class="chart-text" x="${formatInteger(PLOT_RIGHT)}" y="${formatInteger(AXIS_TEXT_TOP)}" font-size="${formatInteger(CHART_TEXT_SIZE)}" text-anchor="end">${formatShortDay(encodeIsoDay(end))}</text>`;
 
   // Each profession's line, its end, and its name and last share right of the plot, pushed apart
-  const ends = kept.map(({ points }) => {
-    const last = assertDefined(points.at(-1), "a drawn line has a point");
-    return { x: calculateX(last.milliseconds), y: calculateY(last.share), share: last.share };
-  });
-  const labelHeights = calculateLabelHeights(
-    ends.map(({ y }) => y),
+  const placed = calculateLabelPlaces(
+    kept.map((line) => ({ line, endX: calculateX(line.last.startedAt), endY: calculateY(line.last.share) })),
     LABEL_SPACING,
     LABEL_TOP,
     LABEL_BOTTOM,
   );
-  const lines = kept.map(({ letter, name, points }, index) => {
-    const lineEnd = assertDefined(ends[index], "an end per line");
-    const labelY = assertDefined(labelHeights[index], "a name per line");
-    const polyline = points.map(({ milliseconds, share }) => `${formatDecimal(calculateX(milliseconds), 1)},${formatDecimal(calculateY(share), 1)}`).join(" ");
+  const lines = placed.map(({ line: { id, name, points, last }, endX, endY, labelY }) => {
+    const letter = PROFESSION_LETTER[id];
+    const lineEnd = { x: endX, y: endY, share: last.share };
+    const polyline = points.map(({ startedAt, share }) => `${formatDecimal(calculateX(startedAt), 1)},${formatDecimal(calculateY(share), 1)}`).join(" ");
     return composeMarkup`<g class="share-line-${letter}"><polyline points="${polyline}"/><circle cx="${formatDecimal(lineEnd.x, 1)}" cy="${formatDecimal(lineEnd.y, 1)}" r="3"/><line class="share-leader" x1="${formatDecimal(lineEnd.x, 1)}" y1="${formatDecimal(lineEnd.y, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><rect x="${formatInteger(LABEL_SWATCH_LEFT)}" y="${formatDecimal(labelY - SWATCH_SIZE / 2, 1)}" width="${formatInteger(SWATCH_SIZE)}" height="${formatInteger(SWATCH_SIZE)}"/><text class="share-name" x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${name} ${formatFraction(lineEnd.share, 1)}%</text></g>`;
   });
 
@@ -153,8 +136,8 @@ function composeNewCharactersMarkup(reading: Readonly<WorldProfessionsReading>, 
   if (sinceDay === null) {
     return composeMarkup`<section class="column"><h2>Nowe postacie</h2>${note}<p class="quiet">To pierwsza migawka tego świata: nie ma poprzedniej, z którą można porównać.</p></section>`;
   }
-  const counts = fresh.counts;
-  if (counts === null) {
+  const professions = fresh.professions;
+  if (professions === null) {
     // Before the first snapshot that tells them, the day it starts is the useful thing to say.
     const firstStatedDay = fresh.firstStatedDay ?? reading.atDay;
     const missing =
@@ -165,19 +148,11 @@ function composeNewCharactersMarkup(reading: Readonly<WorldProfessionsReading>, 
   }
 
   // Each kept profession's new characters, on one scale with its share among the counted players
-  const sixTotal = counts.reduce((sum, count) => sum + count, 0);
-  const rows = PROFESSIONS.flatMap(({ id, name }, index) =>
-    view.professions.includes(id)
-      ? [
-          {
-            letter: PROFESSION_LETTER[id],
-            name,
-            count: assertDefined(counts[index], "a count per profession"),
-            share: assertDefined(reading.professions[index], "a share per profession").share,
-          },
-        ]
-      : [],
-  ).toSorted((left, right) => right.count - left.count);
+  const sixTotal = professions.reduce((sum, { count }) => sum + count, 0);
+  const rows = professions
+    .filter(({ id }) => view.professions.includes(id))
+    .map(({ id, name, count, share }) => ({ letter: PROFESSION_LETTER[id], name, count, share }))
+    .toSorted((left, right) => right.count - left.count);
   const keptTotal = rows.reduce((sum, { count }) => sum + count, 0);
   const title = `Nowe postacie od ${formatLongDay(sinceDay)}: ${keptTotal > 0 ? `około ${formatCount(keptTotal)}` : "żadnej"}`;
   if (keptTotal === 0) {

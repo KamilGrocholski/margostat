@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { calculateLabelHeights, calculateValueAxis } from "@/web/chart-layout.ts";
+import { calculateLabelHeights, calculateLabelPlaces, calculateValueAxis } from "@/web/chart-layout.ts";
 
 describe("the value axis", () => {
   test("a round step around what is drawn, and 0 to 100 around nothing", () => {
@@ -16,5 +16,16 @@ describe("the names right of a plot", () => {
     expect(calculateLabelHeights([100, 200], 20, 10, 290)).toEqual([100, 200]);
     expect(calculateLabelHeights([0, 5], 20, 10, 290)).toEqual([10, 20]);
     expect(calculateLabelHeights([], 20, 10, 290)).toEqual([]);
+  });
+});
+
+describe("the names placed beside what they name", () => {
+  test("each item keeps its own fields and gets the height its end was placed at", () => {
+    expect(calculateLabelPlaces([{ name: "a", endY: 300 }, { name: "b", endY: 100 }, { name: "c", endY: 105 }], 20, 10, 290)).toEqual([
+      { name: "a", endY: 300, labelY: 290 },
+      { name: "b", endY: 100, labelY: 90 },
+      { name: "c", endY: 105, labelY: 110 },
+    ]);
+    expect(calculateLabelPlaces([], 20, 10, 290)).toEqual([]);
   });
 });
