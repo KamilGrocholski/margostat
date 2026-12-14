@@ -101,6 +101,12 @@ describe("contrast, measured again", () => {
     const worlds = TRACKED_WORLDS.flatMap((world) => SURFACES.map((surface) => calculateContrast(token(`--world-${world}`), token(surface))));
     expect(Math.min(...worlds).toFixed(2)).toBe("3.55");
     expect(calculateContrast(token("--world-nomada"), token("--track")).toFixed(2)).toBe("3.55");
+    // A world's name in its hue on the chart's card, and knocked out of its hue in --surface.
+    const names = TRACKED_WORLDS.filter((world) => calculateContrast(token(`--world-${world}`), token("--surface-raised")) < 4.5);
+    expect(names).toEqual(["nomada"]);
+    expect(calculateContrast(token("--world-nomada"), token("--surface-raised")).toFixed(2)).toBe("3.76");
+    const knockedOut = TRACKED_WORLDS.map((world) => calculateContrast(token("--surface"), token(`--world-${world}`)));
+    expect(Math.min(...knockedOut).toFixed(2)).toBe("4.07");
   });
 });
 

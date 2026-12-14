@@ -73,6 +73,7 @@ export function composeHistogramTip(tip: Readonly<HistogramTip>): Markup {
 
 function composeProfessionRowsMarkup(atLevel: readonly number[], kept: readonly ProfessionId[]): Markup {
   const six = atLevel.reduce((sum, count) => sum + count, 0);
+  // The most numerous first, as a bar's tooltip on Poziomy; a tie keeps the game's order
   const rows = PROFESSIONS.flatMap(({ id, name }, index) => {
     if (!kept.includes(id)) {
       return [];
@@ -81,11 +82,13 @@ function composeProfessionRowsMarkup(atLevel: readonly number[], kept: readonly 
     if (count === null) {
       return [];
     }
-    // Nobody on the level: zero players, and no share to speak of (AGENTS.md U6)
-    const share = six > 0 ? `${formatFraction((100 * count) / six, 1)}%` : "—";
-    return [
-      composeMarkup`<div class="tip-row"><span class="swatch swatch-${PROFESSION_LETTER[id]}"></span><span>${name}</span><span class="number">${formatCount(count)}</span><span class="number quiet">${share}</span></div>`,
-    ];
-  });
+    return [{ id, name, count }];
+  })
+    .sort((left, right) => right.count - left.count)
+    .map(({ id, name, count }) => {
+      // Nobody on the level: zero players, and no share to speak of (AGENTS.md U6)
+      const share = six > 0 ? `${formatFraction((100 * count) / six, 1)}%` : "—";
+      return composeMarkup`<div class="tip-row"><span class="swatch swatch-${PROFESSION_LETTER[id]}"></span><span>${name}</span><span class="number">${formatCount(count)}</span><span class="number quiet">${share}</span></div>`;
+    });
   return composeMarkup`${rows}`;
 }

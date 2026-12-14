@@ -139,10 +139,12 @@ found in the table and along its line; until then every line was quiet but the f
 | `--world-zemyna` | `#f19dcd` | zemyna: hue 326°, lightness 78% |
 | `--world-zorza` | `#e9678c` | zorza: hue 343°, lightness 66% |
 
-Each clears 3.5:1 as a line on every surface: `nomada` is the lowest, 3.55:1 on `--track` (measured 2026-12-14). Not
-every one reaches 4.5:1 as text, so **a world's name is drawn in `--text`**, its hue on the line, the dot and the
-swatch beside it. A world that joins the tracked list gets its hue in the commit that adds it; a test holds the list
-and the tokens equal.
+Each clears 3.5:1 as a line on every surface: `nomada` is the lowest, 3.55:1 on `--track` (measured 2026-12-14). **A
+world's name at the end of its line is drawn in its hue too**, so a name is found by its colour (the maintainer's
+choice, 2026-12-14). As text on the chart's card, `--surface-raised`, every hue but one reaches 4.5:1: `nomada` stops
+at 3.76:1, an accepted shortfall. A name under the hand or picked is **knocked out of its hue**: `--surface` glyphs
+over a stroke in the hue, which `nomada` again bounds at 4.07:1 (both measured 2026-12-14). A world that joins the
+tracked list gets its hue in the commit that adds it; a test holds the list and the tokens equal.
 
 ## Typography
 
@@ -208,7 +210,8 @@ being sticky, because a bar that covers half of a 390 px screen hides what it co
 
 **Tooltips**, like the live page's. A heading in `--accent`. One row per series, with its swatch and its numbers. A
 total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the
-document, so hovering redraws nothing. It keeps 8 px from every edge and stays below the sticky bar.
+document, so hovering redraws nothing. It stands beside the hand, 8 px from every edge. Over the board it also stays
+below the sticky bar; over the bar's own histogram it covers the bar's controls rather than leave the hand.
 
 **Native controls stay native**, styled: `color-scheme: dark`, and a 2 px focus ring in `--accent`.
 

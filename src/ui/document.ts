@@ -765,7 +765,11 @@ function parseCounts(text: string): number[] | null {
 const TOOLTIP_MARGIN = 8;
 const TOOLTIP_OFFSET = 12;
 
-/** Beside the hand, inside the window by the margin, and below the sticky bar. */
+/**
+ * Beside the hand and inside the window by the margin. Over the board it stays below the sticky
+ * bar; over the bar's own histogram it stays beside the hand, because the bar runs on two rows of
+ * controls past the histogram and its bottom edge was a hand's height away from the level read.
+ */
 function placeTooltip(document: Document, tooltip: HTMLElement, clientX: number, clientY: number): void {
   const window = document.defaultView;
   if (window === null) {
@@ -774,7 +778,8 @@ function placeTooltip(document: Document, tooltip: HTMLElement, clientX: number,
   const box = tooltip.getBoundingClientRect();
   const barBottom = document.getElementById(ELEMENT_ID.bar)?.getBoundingClientRect().bottom ?? 0;
   const left = Math.max(TOOLTIP_MARGIN, Math.min(window.innerWidth - box.width - TOOLTIP_MARGIN, clientX + TOOLTIP_OFFSET));
-  const top = Math.max(barBottom + TOOLTIP_MARGIN, Math.min(window.innerHeight - box.height - TOOLTIP_MARGIN, clientY + TOOLTIP_OFFSET));
+  const floor = clientY < barBottom ? TOOLTIP_MARGIN : barBottom + TOOLTIP_MARGIN;
+  const top = Math.max(floor, Math.min(window.innerHeight - box.height - TOOLTIP_MARGIN, clientY + TOOLTIP_OFFSET));
   tooltip.style.left = `${formatInteger(Math.round(left))}px`;
   tooltip.style.top = `${formatInteger(Math.round(top))}px`;
 }

@@ -295,7 +295,7 @@ a {
   fill: var(--text-quiet);
 }
 
-/* A world's line in its own hue, set as its colour by its world's class; a greyed one has none. */
+/* A world's line and name in its own hue, set as its colour by its world's class; a greyed one has none. */
 .index-line {
   color: var(--text-quiet);
   cursor: pointer;
@@ -320,7 +320,7 @@ a {
 }
 
 .index-line text {
-  fill: var(--text);
+  fill: currentColor;
 }
 
 .index-leader {
@@ -333,17 +333,20 @@ a {
   stroke-width: var(--space-xs);
 }
 
+/* A name under the hand or picked is knocked out of its own hue: the stroke behind the glyphs is the highlight. */
+.index-line:hover text,
 .index-line-picked text {
+  fill: var(--surface);
+  stroke: currentColor;
+  stroke-width: var(--space-s);
+  stroke-linejoin: round;
+  paint-order: stroke;
   font-weight: bold;
 }
 
 .index-line-off .index-visible,
 .index-line-off .index-leader {
   stroke-opacity: 0.4;
-}
-
-.index-line-off text {
-  fill: var(--text-quiet);
 }
 
 .world-aether {

@@ -902,8 +902,8 @@ describe("a world's history", () => {
 });
 
 describe("tooltips, marks and the author's links", () => {
-  const hover = (harness: Harness, target: { dispatchEvent(event: never): unknown }, clientX = 0) =>
-    target.dispatchEvent(new harness.window.PointerEvent("pointermove", { clientX, clientY: 10, bubbles: true }) as never);
+  const hover = (harness: Harness, target: { dispatchEvent(event: never): unknown }, clientX = 0, clientY = 10) =>
+    target.dispatchEvent(new harness.window.PointerEvent("pointermove", { clientX, clientY, bubbles: true }) as never);
   const tooltip = (harness: Harness) => element(harness, "#tooltip") as unknown as HTMLElement;
 
   test("a bar of Poziomy hovered writes its tooltip, and nothing else hovered hides it, with no frame asked for", async () => {
@@ -932,6 +932,26 @@ describe("tooltips, marks and the author's links", () => {
     expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 64");
     expect(tooltip(harness).textContent!.replace(/ /g, " ")).toContain(`${counts[63]!.toLocaleString("pl-PL").replace(/ /g, " ")}`);
     expect(harness.frames).toHaveLength(0);
+  });
+
+  test("over the bar's histogram the tooltip stays beside the hand, and over the board below the bar", async () => {
+    const harness = openPage("#swiat/brutal/poziomy");
+    startPage(harness.page);
+    await harness.settle();
+    // The bar ends at 300 px and the histogram stands inside it. A tooltip 500 px tall in a window
+    // 768 px high would rise to 260 px to stay inside it.
+    expect(harness.window.innerHeight).toBe(768);
+    (element(harness, "#bar") as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ bottom: 300 }) as DOMRect;
+    (tooltip(harness) as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ width: 200, height: 500 }) as DOMRect;
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: 100 }) as DOMRect;
+    hover(harness, histogram, 50, 100);
+    expect(tooltip(harness).hidden).toBe(false);
+    // 12 px under the hand, not 8 px under the bar
+    expect(tooltip(harness).style.top).toBe("112px");
+    // Over the board, at 310 px, it would rise to 260 px: the bar stops it at 308 px
+    hover(harness, element(harness, '#board .level-bar[data-level-focus="64"]'), 50, 310);
+    expect(tooltip(harness).style.top).toBe("308px");
   });
 
   test("the Elity II are marked under the histogram's axis", async () => {

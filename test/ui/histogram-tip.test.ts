@@ -33,14 +33,15 @@ describe("a level's tooltip", () => {
     expect(draw({ level: 1, who: "" }).counted).toBe("1 postać · 0,0% wszystkich poziomów");
   });
 
-  test("each kept profession on the level, a share of all six", () => {
+  test("each kept profession on the level, the most first, a share of all six", () => {
+    // Paladyn and Tropiciel tie at zero and keep the game's order
     expect(draw({}).professions).toEqual([
-      ["Wojownik", "16", "25,0%"],
       ["Mag", "32", "50,0%"],
-      ["Paladyn", "0", "0,0%"],
-      ["Tropiciel", "0", "0,0%"],
+      ["Wojownik", "16", "25,0%"],
       ["Tancerz ostrzy", "12", "18,8%"],
       ["Łowca", "4", "6,3%"],
+      ["Paladyn", "0", "0,0%"],
+      ["Tropiciel", "0", "0,0%"],
     ]);
     // Narrowed to Mag: still half of the level, not all of it (U10)
     expect(draw({ professions: [2] }).professions).toEqual([["Mag", "32", "50,0%"]]);
