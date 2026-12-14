@@ -140,6 +140,7 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | Path | Layer | For |
 | --- | --- | --- |
 | `web/apply-intent.ts` | core | a gesture's intent and the view state it leaves (design §5.2) |
+| `web/chart-layout.ts` | core | the geometry the boards' SVG charts share: a value axis in round steps, and the names right of a plot pushed apart |
 | `web/fold-all-worlds.ts` | core | "Wszystkie światy": every world against its comparison, ranked, the sums over the common day, and each world as an index over time, from `levels.json` or every world's own file |
 | `web/fold-comparison.ts` | core | a count against its comparison, per week over the real time, and the professions' shares |
 | `web/fold-history-board.ts` | core | "Świat → Historia": the path the bar's filter takes (`trends.json`, the world file, the filter files), the points on the aggregate's axis, the threshold still worth drawing, the change table, the summary, and what the filter files still on their way cost |
@@ -161,7 +162,6 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | `web/page.ts` | runtime | the page: its state, the files it reads once each, and the one frame that draws it (design §5) |
 | `web/all-worlds-board.ts` | ui | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the chart of every world over time in each world's hue, drawing what the table is ordered by, and the professions; the worlds a click put on the chart, and what each ranking is ordered by |
 | `web/board-status.ts` | ui | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
-| `web/chart-layout.ts` | ui | the geometry the boards' SVG charts share: a value axis in round steps, and the names right of a plot pushed apart |
 | `web/count-text.ts` | ui | counts, changes and percentages as a Polish reader writes them, and a count of worlds with its plural |
 | `web/counted-words.ts` | ui | the words a board uses to say who it counts, and each profession's colour letter |
 | `web/document.ts` | ui | the only module that touches the document: it writes the boards, the tabs and the bar, paints a drag, and reads a gesture as an intent |

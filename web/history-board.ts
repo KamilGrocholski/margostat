@@ -6,11 +6,10 @@
  * the files still on their way cost (AGENTS.md U14), and a file that failed leaves a hole (U7).
  */
 
-import { assertDefined } from "@/lib/assert.ts";
 import { formatInteger } from "@/lib/number-text.ts";
 import { encodeIsoDay } from "@/lib/timestamp.ts";
-import { ACTIVITY_THRESHOLDS, PROFESSIONS, THRESHOLD, type Threshold } from "@/shared/vocabulary.ts";
-import { HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, type HistoryBoard, type HistoryGap, type HistoryReading } from "@/web/fold-history-board.ts";
+import { ACTIVITY_THRESHOLDS, THRESHOLD, type Threshold } from "@/shared/vocabulary.ts";
+import { HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, type HistoryBoard, type HistoryGap, type HistoryReading, type TimedCount } from "@/web/fold-history-board.ts";
 import type { ViewState } from "@/web/view-state.ts";
 import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/web/board-status.ts";
 import { formatBytes, formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/web/count-text.ts";
@@ -79,8 +78,6 @@ export function composeHistoryMarkup(board: Readonly<HistoryBoard>, view: Readon
 
 /** What each chart draws; one with nothing to draw is not drawn. */
 export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Readonly<ViewState>): readonly HistoryChart[] {
-  const axisMinimum = assertDefined(reading.axis[0], "the aggregate holds a snapshot");
-  const axisMaximum = assertDefined(reading.axis.at(-1), "the aggregate holds a snapshot");
   const isFiltered = reading.path !== HISTORY_PATH.aggregate;
   const suspect = reading.points.map(({ isSuspect }) => isSuspect);
   const tipTitles = reading.points.map(({ startedAt }) => `${formatLongDay(encodeIsoDay(startedAt))} (${formatUtcTime(startedAt)} UTC)`);
@@ -89,8 +86,8 @@ export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Re
     key,
     title,
     series,
-    axisMinimum,
-    axisMaximum,
+    axisMinimum: reading.axisMinimum,
+    axisMaximum: reading.axisMaximum,
     ticks: reading.axis,
     isLegendShown,
     tipTitles,
@@ -102,43 +99,30 @@ export function composeHistoryCharts(reading: Readonly<HistoryReading>, view: Re
     [{ label: isFiltered ? "Pasujących" : "Populacja", token: "accent", points: reading.points.map(({ startedAt, total }) => ({ x: startedAt, y: total })), suspect }],
     false,
   );
-  const threshold = reading.threshold;
   const active =
-    threshold === null
+    reading.active === null
       ? []
       : [
           compose(
             HISTORY_CHART.active,
-            `Aktywni ${THRESHOLD_WORDS[threshold]} w czasie`,
-            [
-              {
-                label: `Aktywni ${THRESHOLD_WORDS[threshold]}`,
-                token: "rise",
-                points: reading.points.map(({ startedAt, active: count }) => ({ x: startedAt, y: assertDefined(count, "a point has a count at the threshold drawn") })),
-                suspect,
-              },
-            ],
+            `Aktywni ${THRESHOLD_WORDS[reading.active.threshold]} w czasie`,
+            [{ label: `Aktywni ${THRESHOLD_WORDS[reading.active.threshold]}`, token: "rise", points: reading.active.counts.map(drawPoint), suspect }],
             false,
           ),
         ];
   const professions = compose(
     HISTORY_CHART.professions,
     "Profesje w czasie",
-    PROFESSIONS.flatMap(({ id, name }, index) =>
-      view.professions.includes(id)
-        ? [
-            {
-              label: name,
-              token: `profession-${PROFESSION_LETTER[id]}`,
-              points: reading.points.map(({ startedAt, byProfession }) => ({ x: startedAt, y: assertDefined(byProfession[index], "a count per profession") })),
-              suspect,
-            },
-          ]
-        : [],
+    reading.professionLines.flatMap(({ id, name, counts }) =>
+      view.professions.includes(id) ? [{ label: name, token: `profession-${PROFESSION_LETTER[id]}`, points: counts.map(drawPoint), suspect }] : [],
     ),
     true,
   );
   return [population, ...active, professions];
+}
+
+function drawPoint({ startedAt, count }: Readonly<TimedCount>): { readonly x: number; readonly y: number } {
+  return { x: startedAt, y: count };
 }
 
 /** "14:05", the UTC hour and minute a walk began. */
@@ -163,20 +147,19 @@ function composeStatusMarkup(reading: Readonly<HistoryReading>): Markup {
 }
 
 function composeSummaryMarkup(reading: Readonly<HistoryReading>): Markup {
-  const summary = reading.summary;
-  if (summary === null) {
+  if (reading.summary === null) {
     return composeMarkup`<p class="quiet">Żadna migawka nie jest jeszcze wczytana.</p>`;
   }
-  const first = assertDefined(reading.points[0], "a summary has a first point");
+  const summary = reading.summary.figures;
   const percent = summary.percent === null ? "" : ` (${formatSignedFraction(summary.percent, 1)}%)`;
-  return composeMarkup`<div class="summary"><div><span class="quiet">Ostatnia migawka</span> <strong>${formatCount(summary.total)}</strong></div><div><span class="quiet">Zmiana od ${formatLongDay(encodeIsoDay(first.startedAt))}</span> <strong class="${pickToneClass(summary.change)}">${formatSignedCount(summary.change)}${percent}</strong></div><div><span class="quiet">Migawek</span> <strong>${formatCount(summary.points)}</strong> <span class="quiet">w ${formatCount(Math.round(summary.days))} dni</span></div></div>`;
+  return composeMarkup`<div class="summary"><div><span class="quiet">Ostatnia migawka</span> <strong>${formatCount(summary.total)}</strong></div><div><span class="quiet">Zmiana od ${formatLongDay(encodeIsoDay(reading.summary.firstStartedAt))}</span> <strong class="${pickToneClass(summary.change)}">${formatSignedCount(summary.change)}${percent}</strong></div><div><span class="quiet">Migawek</span> <strong>${formatCount(summary.points)}</strong> <span class="quiet">w ${formatCount(Math.round(summary.days))} dni</span></div></div>`;
 }
 
 /** The thresholds that still say something under "Ostatnio online" (U11), the one drawn pressed. */
 function composeThresholdMarkup(reading: Readonly<HistoryReading>): Markup {
   const buttons = ACTIVITY_THRESHOLDS.flatMap(({ key }) =>
     reading.usableThresholds.includes(key)
-      ? [composeMarkup`<button class="chip" type="button" data-threshold="${key}" aria-pressed="${key === reading.threshold ? "true" : "false"}">${THRESHOLD_WORDS[key]}</button>`]
+      ? [composeMarkup`<button class="chip" type="button" data-threshold="${key}" aria-pressed="${key === reading.active?.threshold ? "true" : "false"}">${THRESHOLD_WORDS[key]}</button>`]
       : [],
   );
   if (buttons.length === 0) {
@@ -188,12 +171,11 @@ function composeThresholdMarkup(reading: Readonly<HistoryReading>): Markup {
 /** The newest at the top; the oldest has no change, which is unknown and not zero (U6). */
 function composeChangeTableMarkup(reading: Readonly<HistoryReading>): Markup {
   const rows = reading.points
-    .map((point, index) => ({ point, change: assertDefined(reading.changes[index], "a change row per point") }))
-    .reverse()
-    .map(({ point, change }) => {
-      const mark = point.isSuspect ? composeMarkup` <span class="suspect" title="migawka może być obcięta">⚠</span>` : composeMarkup``;
+    .toReversed()
+    .map(({ startedAt, isSuspect, change }) => {
+      const mark = isSuspect ? composeMarkup` <span class="suspect" title="migawka może być obcięta">⚠</span>` : composeMarkup``;
       const perDay = change.perDay === null ? "—" : formatSignedFraction(change.perDay, 1);
-      return composeMarkup`<tr><td>${formatShortDay(encodeIsoDay(point.startedAt))}.${encodeIsoDay(point.startedAt).slice(0, 4)}${mark}</td><td class="number">${change.days === null ? "—" : formatFraction(change.days, 1)}</td><td class="number">${formatCount(change.total)}</td><td class="number ${pickToneClass(change.change ?? 0)}">${change.change === null ? "—" : formatSignedCount(change.change)}</td><td class="number ${pickToneClass(change.perDay ?? 0)}">${perDay}</td></tr>`;
+      return composeMarkup`<tr><td>${formatShortDay(encodeIsoDay(startedAt))}.${encodeIsoDay(startedAt).slice(0, 4)}${mark}</td><td class="number">${change.days === null ? "—" : formatFraction(change.days, 1)}</td><td class="number">${formatCount(change.total)}</td><td class="number ${pickToneClass(change.change ?? 0)}">${change.change === null ? "—" : formatSignedCount(change.change)}</td><td class="number ${pickToneClass(change.perDay ?? 0)}">${perDay}</td></tr>`;
     });
   return composeMarkup`<section class="part"><h2>Zmiany między migawkami <span class="quiet">· ${formatInteger(reading.points.length)} migawek</span></h2><div class="table-scroll"><table class="ranking"><thead><tr><th>Migawka</th><th class="number">Odstęp (dni)</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na dobę</th></tr></thead><tbody>${rows}</tbody></table></div></section>`;
 }

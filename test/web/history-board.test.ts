@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { THRESHOLD } from "@/shared/vocabulary.ts";
+import { PROFESSIONS, THRESHOLD } from "@/shared/vocabulary.ts";
 import { HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, type HistoryBoard, type HistoryReading } from "@/web/fold-history-board.ts";
 import { VIEW_STATE_DEFAULT, type ViewState } from "@/web/view-state.ts";
 import { composeHistoryCharts, composeHistoryMarkup, HISTORY_CHART } from "@/web/history-board.ts";
@@ -8,23 +8,23 @@ import { composeMarkup } from "@/web/markup.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.UTC(2026, 3, 17, 16);
+const counts = (values: number[]) => values.map((count, index) => ({ startedAt: [START, START + 20 * DAY][index]!, count }));
 const view = (patch: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, tab: "swiat", world: "aether", section: "historia", ...patch });
 
 // Three snapshots on the axis; the middle one a hole on the filtered path, the last suspect.
 const reading = (patch: Partial<HistoryReading> = {}): HistoryReading => ({
   path: HISTORY_PATH.worldFile,
   axis: [START, START + 10 * DAY, START + 20 * DAY],
+  axisMinimum: START,
+  axisMaximum: START + 20 * DAY,
   points: [
-    { snapshot: 0, startedAt: START, total: 1000, active: 600, byProfession: [400, 200, 100, 100, 100, 100], isSuspect: false },
-    { snapshot: 2, startedAt: START + 20 * DAY, total: 950, active: 500, byProfession: [380, 190, 95, 95, 95, 95], isSuspect: true },
+    { snapshot: 0, startedAt: START, total: 1000, isSuspect: false, change: { total: 1000, change: null, days: null, perDay: null } },
+    { snapshot: 2, startedAt: START + 20 * DAY, total: 950, isSuspect: true, change: { total: 950, change: -50, days: 20, perDay: -2.5 } },
   ],
-  threshold: THRESHOLD.lastWeek,
+  active: { threshold: THRESHOLD.lastWeek, counts: counts([600, 500]) },
+  professionLines: PROFESSIONS.map(({ id, name }, index) => ({ id, name, counts: counts([[400, 380], [200, 190], [100, 95], [100, 95], [100, 95], [100, 95]][index]!) })),
   usableThresholds: [THRESHOLD.lastDay, THRESHOLD.lastWeek],
-  changes: [
-    { total: 1000, change: null, days: null, perDay: null },
-    { total: 950, change: -50, days: 20, perDay: -2.5 },
-  ],
-  summary: { points: 2, total: 950, change: -50, percent: -5, days: 20 },
+  summary: { firstStartedAt: START, figures: { points: 2, total: 950, change: -50, percent: -5, days: 20 } },
   waitingCount: 0,
   priceBytes: 0,
   failedCount: 0,
@@ -65,7 +65,7 @@ describe("the charts", () => {
   });
 
   test("the aggregate is the world's population; with no threshold left there is no activity chart", () => {
-    const charts = composeHistoryCharts(reading({ path: HISTORY_PATH.aggregate, threshold: null, usableThresholds: [], points: reading().points.map((point) => ({ ...point, active: null })) }), view({ days: null }));
+    const charts = composeHistoryCharts(reading({ path: HISTORY_PATH.aggregate, active: null, usableThresholds: [] }), view({ days: null }));
     expect(charts.map(({ key }) => key)).toEqual([HISTORY_CHART.population, HISTORY_CHART.professions]);
     expect(charts[0]!.title).toBe("Populacja świata w czasie");
     expect(charts[0]!.series[0]!.label).toBe("Populacja");
@@ -78,7 +78,7 @@ describe("the charts", () => {
       ["24h", "false"],
       ["7d", "true"],
     ]);
-    const none = draw(board({ threshold: null, usableThresholds: [] }));
+    const none = draw(board({ active: null, usableThresholds: [] }));
     expect(none.text).toContain("każdy próg aktywności liczy tych samych graczy co filtr");
     expect(none.canvases).toEqual(["population", "professions"]);
   });
@@ -95,13 +95,13 @@ describe("the change table and the summary", () => {
 
   test("first to last, and a percentage from nobody is left out rather than written as 0", () => {
     expect(draw(board()).text).toContain("Zmiana od 17 kwietnia 2026 −50 (−5,0%)");
-    const fromNobody = draw(board({ summary: { points: 2, total: 950, change: 950, percent: null, days: 20 } })).text;
+    const fromNobody = draw(board({ summary: { firstStartedAt: START, figures: { points: 2, total: 950, change: 950, percent: null, days: 20 } } })).text;
     expect(fromNobody).toContain("+950");
     expect(fromNobody).not.toContain("%)");
   });
 
   test("nothing read yet says so", () => {
-    expect(draw(board({ summary: null, points: [], changes: [] })).text).toContain("Żadna migawka nie jest jeszcze wczytana.");
+    expect(draw(board({ summary: null, points: [] })).text).toContain("Żadna migawka nie jest jeszcze wczytana.");
   });
 });
 

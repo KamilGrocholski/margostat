@@ -9,7 +9,7 @@
 
 import { assert, assertDefined } from "@/lib/assert.ts";
 import { parseTimestamp } from "@/lib/timestamp.ts";
-import { ACTIVITY_THRESHOLDS, type Threshold } from "@/shared/vocabulary.ts";
+import { ACTIVITY_THRESHOLDS, PROFESSIONS, type ProfessionId, type Threshold } from "@/shared/vocabulary.ts";
 import type { WorldLevels } from "@/shared/fold-levels.ts";
 import {
   foldChangeRows,
@@ -48,23 +48,26 @@ export type HistoryPoint = {
   readonly snapshot: number;
   readonly startedAt: number;
   readonly total: number;
-  /** At the threshold drawn; `null` where none still says something. */
-  readonly active: number | null;
-  /** All six, in `PROFESSIONS`' order. */
-  readonly byProfession: readonly number[];
   readonly isSuspect: boolean;
+  /** Against the point before; the first one's change is unknown, not zero (U6). */
+  readonly change: ChangeRow;
 };
+
+export type TimedCount = { readonly startedAt: number; readonly count: number };
 
 export type HistoryReading = {
   readonly path: HistoryPath;
-  /** Every snapshot of the aggregate, read or not: the period the charts describe. */
+  /** Every snapshot of the aggregate, read or not: the period the charts describe (U8). */
   readonly axis: readonly number[];
+  readonly axisMinimum: number;
+  readonly axisMaximum: number;
   readonly points: readonly HistoryPoint[];
-  readonly threshold: Threshold | null;
+  /** The threshold drawn and its count per point; `null` where none still says something (U11). */
+  readonly active: { readonly threshold: Threshold; readonly counts: readonly TimedCount[] } | null;
+  /** All six, in `PROFESSIONS`' order, each with its count per point. */
+  readonly professionLines: readonly { readonly id: ProfessionId; readonly name: string; readonly counts: readonly TimedCount[] }[];
   readonly usableThresholds: readonly Threshold[];
-  /** One per point. */
-  readonly changes: readonly ChangeRow[];
-  readonly summary: HistorySummary | null;
+  readonly summary: { readonly firstStartedAt: number; readonly figures: HistorySummary } | null;
   /** The snapshots the filter files' path still waits for, and what their reading costs, `~` (U14); 0 on the other paths. */
   readonly waitingCount: number;
   readonly priceBytes: number;
@@ -139,33 +142,40 @@ export function foldHistoryBoard(trend: Readonly<WorldTrend> | null, source: Rea
     }
   }
 
-  const threshold = pickThreshold(view.threshold, view.days);
-  const thresholdIndex = threshold === null ? -1 : ACTIVITY_THRESHOLDS.findIndex(({ key }) => key === threshold);
-  const points = snapshots.map((snapshot, point) => ({
-    snapshot,
-    startedAt: assertDefined(axis[snapshot], "a point stands on a snapshot of the aggregate"),
-    total: assertDefined(history.total[point], "a total per point"),
-    active: thresholdIndex < 0 ? null : assertDefined(history.active[thresholdIndex]?.[point], "a count per threshold and point"),
-    byProfession: history.byProfession.map((series) => assertDefined(series[point], "a count per profession and point")),
-    isSuspect: trend.suspect[snapshot] === 1,
-  }));
-  for (const [index, point] of points.entries()) {
+  assert(history.total.length === snapshots.length, "a total per point");
+  const startedAt = snapshots.map((snapshot) => assertDefined(axis[snapshot], "a point stands on a snapshot of the aggregate"));
+  for (const [index, milliseconds] of startedAt.entries()) {
     if (index > 0) {
-      assert(point.startedAt > assertDefined(points[index - 1], "a point before").startedAt, "points run forward in time");
+      assert(milliseconds > assertDefined(startedAt[index - 1], "a point before"), "points run forward in time");
     }
   }
-  const totals = points.map(({ total }) => total);
-  const startedAt = points.map(({ startedAt: milliseconds }) => milliseconds);
+  const changes = foldChangeRows(history.total, startedAt);
+  const points = snapshots.map((snapshot, point) => ({
+    snapshot,
+    startedAt: assertDefined(startedAt[point], "a time per point"),
+    total: assertDefined(history.total[point], "a total per point"),
+    isSuspect: trend.suspect[snapshot] === 1,
+    change: assertDefined(changes[point], "a change row per point"),
+  }));
+  const countAt = (series: readonly number[] | undefined) =>
+    points.map(({ startedAt: milliseconds }, point) => ({ startedAt: milliseconds, count: assertDefined(series?.[point], "a count per point") }));
+  const threshold = pickThreshold(view.threshold, view.days);
+  const summary = foldHistorySummary(history.total, startedAt);
   return {
     kind: HISTORY_BOARD.drawn,
     reading: {
       path: source.path,
       axis,
+      axisMinimum: assertDefined(axis[0], "the aggregate holds a snapshot"),
+      axisMaximum: assertDefined(axis.at(-1), "the aggregate holds a snapshot"),
       points,
-      threshold,
+      active:
+        threshold === null
+          ? null
+          : { threshold, counts: countAt(history.active[ACTIVITY_THRESHOLDS.findIndex(({ key }) => key === threshold)]) },
+      professionLines: PROFESSIONS.map(({ id, name }, index) => ({ id, name, counts: countAt(history.byProfession[index]) })),
       usableThresholds: pickUsableThresholds(view.days),
-      changes: foldChangeRows(totals, startedAt),
-      summary: foldHistorySummary(totals, startedAt),
+      summary: summary === null ? null : { firstStartedAt: assertDefined(startedAt[0], "a summary has a first point"), figures: summary },
       waitingCount,
       priceBytes: waitingCount * trend.bytes,
       failedCount,

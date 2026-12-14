@@ -1,7 +1,7 @@
 import { readdirSync } from "node:fs";
 import { beforeAll, describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/lib/assert.ts";
-import { THRESHOLD } from "@/shared/vocabulary.ts";
+import { PROFESSIONS, THRESHOLD } from "@/shared/vocabulary.ts";
 import { foldHistoryBoard, HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, pickHistoryPath, type HistoryBoard } from "@/web/fold-history-board.ts";
 import { foldFilteredHistory, foldLevelsHistory, foldTrendHistory } from "@/web/fold-history.ts";
 import { parseTrends, type Trends } from "@/shared/parse-trends.ts";
@@ -41,12 +41,18 @@ describe("the default path", () => {
     const trend = trends.worlds.get("aether")!;
     const reading = drawn(foldHistoryBoard(trend, { path: HISTORY_PATH.aggregate }, view({ days: null })));
     expect(reading.points.map(({ total }) => total)).toEqual([...trend.total]);
-    expect(reading.points.map(({ active }) => active)).toEqual([...foldTrendHistory(trend).active[1]!]);
+    expect(reading.active!.counts.map(({ count }) => count)).toEqual([...foldTrendHistory(trend).active[1]!]);
+    expect(reading.active!.counts.map(({ startedAt }) => startedAt)).toEqual(reading.points.map(({ startedAt }) => startedAt));
+    expect(reading.professionLines.map(({ id, counts }) => [id, counts.map(({ count }) => count)])).toEqual(
+      PROFESSIONS.map(({ id }, index) => [id, [...foldTrendHistory(trend).byProfession[index]!]]),
+    );
     expect(reading.axis).toEqual(trend.startedAt.map((text) => Date.parse(text)));
+    expect([reading.axisMinimum, reading.axisMaximum]).toEqual([Date.parse(trend.startedAt[0]!), Date.parse(trend.startedAt.at(-1)!)]);
     expect(reading.points.map(({ isSuspect }) => isSuspect)).toEqual(trend.suspect.map((flag) => flag === 1));
-    expect(reading.threshold).toBe(THRESHOLD.lastWeek);
-    expect(reading.changes[0]!.change).toBeNull();
-    expect(reading.summary!.total).toBe(trend.total.at(-1)!);
+    expect(reading.active!.threshold).toBe(THRESHOLD.lastWeek);
+    expect(reading.points[0]!.change.change).toBeNull();
+    expect(reading.summary!.figures.total).toBe(trend.total.at(-1)!);
+    expect(reading.summary!.firstStartedAt).toBe(reading.points[0]!.startedAt);
     expect([reading.waitingCount, reading.priceBytes, reading.failedCount]).toEqual([0, 0, 0]);
   });
 
@@ -76,10 +82,9 @@ describe("the world file", () => {
     const trend = trends.worlds.get("aether")!;
     const reading = drawn(foldHistoryBoard(trend, { path: HISTORY_PATH.worldFile, levels: aether.levels }, view({ days: 7, threshold: THRESHOLD.lastMonth })));
     expect(reading.usableThresholds).toEqual([THRESHOLD.lastDay]);
-    expect(reading.threshold).toBe(THRESHOLD.lastDay);
+    expect(reading.active!.threshold).toBe(THRESHOLD.lastDay);
     const none = drawn(foldHistoryBoard(trend, { path: HISTORY_PATH.worldFile, levels: aether.levels }, view({ days: 0 })));
-    expect(none.threshold).toBeNull();
-    expect(none.points.every(({ active }) => active === null)).toBe(true);
+    expect(none.active).toBeNull();
   });
 });
 
@@ -93,7 +98,7 @@ describe("the filter files", () => {
     expect(reading.points.map(({ snapshot }) => snapshot)).toEqual(files.flatMap((file, index) => (file === null ? [] : [index])));
     expect([reading.waitingCount, reading.failedCount, reading.priceBytes]).toEqual([2, holes - 2, 2 * trend.bytes]);
     // A change runs over the real time to the point before it, across a hole.
-    expect(reading.changes[1]!.days).toBeCloseTo((reading.points[1]!.startedAt - reading.points[0]!.startedAt) / 86_400_000, 9);
+    expect(reading.points[1]!.change.days).toBeCloseTo((reading.points[1]!.startedAt - reading.points[0]!.startedAt) / 86_400_000, 9);
     expect(reading.axis).toHaveLength(trend.id.length);
   });
 
