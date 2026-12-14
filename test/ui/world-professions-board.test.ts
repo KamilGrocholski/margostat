@@ -35,7 +35,17 @@ function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
   const document = window.document;
   return {
     text: document.body.textContent!.replace(/ /g, " "),
-    cells: [...document.querySelectorAll("tbody tr")].map((row) => [...row.querySelectorAll("td")].map((cell) => `${cell.className}|${cell.textContent!.trim()}`)),
+    bars: [...document.querySelectorAll(".profession-bar")].map((row) => {
+      const [figures, change] = [...row.querySelectorAll(":scope > .number")];
+      const tones = change!.children.length === 0 ? [change!] : [...change!.children];
+      return [
+        row.firstElementChild!.textContent,
+        row.querySelector(".profession-bar-fill")?.getAttribute("style") ?? null,
+        row.querySelector(".profession-bar-base")?.getAttribute("style") ?? null,
+        figures!.textContent!.replace(/ /g, " "),
+        tones.map((tone) => `${tone.className}|${tone.textContent!.replace(/ /g, " ")}`).join(" "),
+      ];
+    }),
     lines: [...document.querySelectorAll(".share-chart g")].map((line) => [line.getAttribute("class"), line.querySelector("polyline")!.getAttribute("points")!.split(" ").length]),
     fresh: [...document.querySelectorAll(".fresh-row")].map((row) => [
       row.getAttribute("data-profession"),
@@ -46,40 +56,60 @@ function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
   };
 }
 
-describe("the table", () => {
-  test("ranks by the change of share, toned as written, with every change signed", () => {
-    const { cells, text } = draw(board());
-    // 600 of 1000 against 500 of 949: +7,31 pp. Nobody's share holds at ±0,00 and ranks above a loss.
-    expect(cells.map((row) => row.slice(1))).toEqual([
-      ["number|600", "number rise|▲ +100", "number|60,0%", "number rise|+7,31 pp"],
-      ["number|0", "number quiet|±0", "number|0,0%", "number quiet|±0,00 pp"],
-      ["number|0", "number quiet|±0", "number|0,0%", "number quiet|±0,00 pp"],
-      ["number|0", "number quiet|±0", "number|0,0%", "number quiet|±0,00 pp"],
-      ["number|200", "number rise|▲ +1", "number|20,0%", "number fall|−0,97 pp"],
-      ["number|200", "number fall|▼ −50", "number|20,0%", "number fall|−6,34 pp"],
+describe("the bars of gains and losses", () => {
+  test("the most numerous first, the share a bar, the comparison a mark on one scale, every change toned as written", () => {
+    const { bars, text } = draw(board());
+    // 600 of 1000 against 500 of 949: +7,31 pp. The widest is Wojownik's 60%, the scale of every bar and mark.
+    expect(bars).toEqual([
+      ["Wojownik", "width: 100.0%", "left: 87.8%", "600 · 60,0%", "rise|▲ +100 rise|+7,31 pp"],
+      ["Mag", "width: 33.3%", "left: 43.9%", "200 · 20,0%", "fall|▼ −50 fall|−6,34 pp"],
+      ["Paladyn", "width: 33.3%", "left: 34.9%", "200 · 20,0%", "rise|▲ +1 fall|−0,97 pp"],
+      ["Tropiciel", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
+      ["Tancerz ostrzy", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
+      ["Łowca", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
     ]);
-    expect(cells.map(([name]) => name!.split("|")[1])).toEqual(["Wojownik", "Tropiciel", "Tancerz ostrzy", "Łowca", "Paladyn", "Mag"]);
     expect(text).toContain("Co zyskuje, co traci · razem 1000, +51 od 02.12");
+    expect(text).toContain("Kreska: udział 2 grudnia 2026.");
     expect(text).toContain("Gracze online ≤ 30 dni, wszystkie poziomy · 13 grudnia 2026 wobec 2 grudnia 2026 (11 dni)");
   });
 
-  test("a change of share that rounds to ±0,00 pp is no fall, whatever its sign", () => {
-    const { cells } = draw(board({ professions: foldProfessionShares([1000, 1, 0, 0, 0, 0], [1001, 1, 0, 0, 0, 0]) }));
-    const mag = cells.find(([name]) => name!.endsWith("Mag"))!;
-    expect(mag[4]).toBe("number quiet|±0,00 pp");
+  test("a share wider at the comparison sets the scale, so no mark stands past its track", () => {
+    // Mag held 90% before and holds 50% now: the scale is 90%.
+    const { bars } = draw(board({ professions: foldProfessionShares([50, 50, 0, 0, 0, 0], [10, 90, 0, 0, 0, 0]) }), view({ professions: [1, 2] }));
+    expect(bars.map(([name, fill, mark]) => [name, fill, mark])).toEqual([
+      ["Wojownik", "width: 55.6%", "left: 11.1%"],
+      ["Mag", "width: 55.6%", "left: 100.0%"],
+    ]);
   });
 
-  test("only the professions the bar keeps, and a first snapshot with nothing to compare", () => {
-    const { cells, text } = draw(board({ baseDay: null, baseTotal: null, elapsedDays: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
-    expect(cells.map((row) => row.map((cell) => cell.split("|")[1]))).toEqual([
-      ["Mag", "200", "—", "20,0%", "—"],
-      ["Paladyn", "200", "—", "20,0%", "—"],
+  test("the most numerous first whatever the game's order, a tie keeping it", () => {
+    const { bars } = draw(board({ professions: foldProfessionShares([10, 900, 0, 30, 30, 0], null) }), view({ professions: [1, 2, 4, 5] }));
+    expect(bars.map(([name]) => name)).toEqual(["Mag", "Tropiciel", "Tancerz ostrzy", "Wojownik"]);
+  });
+
+  test("a change of share that rounds to ±0,00 pp is no fall, whatever its sign", () => {
+    const { bars } = draw(board({ professions: foldProfessionShares([1000, 1, 0, 0, 0, 0], [1001, 1, 0, 0, 0, 0]) }));
+    const mag = bars.find(([name]) => name === "Mag")!;
+    expect(mag[4]).toBe("quiet|±0 quiet|±0,00 pp");
+  });
+
+  test("only the professions the bar keeps, and a first snapshot with no mark and nothing to compare", () => {
+    const { bars, text } = draw(board({ baseDay: null, baseTotal: null, elapsedDays: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
+    expect(bars).toEqual([
+      ["Mag", "width: 100.0%", null, "200 · 20,0%", "number quiet|—"],
+      ["Paladyn", "width: 100.0%", null, "200 · 20,0%", "number quiet|—"],
     ]);
     expect(text).toContain("Co zyskuje, co traci · razem 1000");
+    expect(text).not.toContain("Kreska: udział 2 grudnia 2026.");
     expect(text).toContain("Gracze online ≤ 30 dni, Mag, Paladyn, wszystkie poziomy · migawka z 13 grudnia 2026, bez porównania");
   });
 
-  test("a small world is marked under the table, and one day is a day", () => {
+  test("nobody counted on these levels: no bar and no share, which is not 0% (AGENTS.md U6)", () => {
+    const { bars } = draw(board({ professions: foldProfessionShares([0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]) }), view({ professions: [1] }));
+    expect(bars).toEqual([["Wojownik", null, null, "0 · —", "quiet|±0"]]);
+  });
+
+  test("a small world is marked under the bars, and one day is a day", () => {
     const { text } = draw(board({ isSmall: true, elapsedDays: 1 }));
     expect(text).toContain("Na tych poziomach liczy się tylko 1000 postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.");
     expect(text).toContain("(1 dzień)");
@@ -118,6 +148,11 @@ describe("the new characters", () => {
     ]);
   });
 
+  test("the most numerous first, a tie in the game's order", () => {
+    const { fresh } = draw(board({ newCharacters: { sinceDay: "2026-12-02", counts: [10, 30, 0, 10, 0, 0], firstStatedDay: "2026-08-16" } }), view({ professions: [1, 2, 3, 4] }));
+    expect(fresh.map(([letter]) => letter)).toEqual(["m", "w", "t", "p"]);
+  });
+
   test("a mark past the widest bar stops at its end", () => {
     const { fresh } = draw(board({ professions: foldProfessionShares([100, 900, 0, 0, 0, 0], null) }), view({ professions: [1, 2] }));
     expect(fresh.map(([, , mark]) => mark)).toEqual(["left: 13.3%", "left: 100.0%"]);
@@ -142,8 +177,8 @@ describe("the new characters", () => {
 });
 
 test("what cannot be counted is said in the board's place, under its heading", () => {
-  const { text, cells } = draw({ kind: WORLD_PROFESSIONS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
-  expect(cells).toEqual([]);
+  const { text, bars } = draw({ kind: WORLD_PROFESSIONS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
+  expect(bars).toEqual([]);
   expect(text).toStartWith("Aether · Profesje");
   expect(text).toContain("Profesje świata liczą tylko graczy online dziś, ≤ 7 dni, ≤ 30 dni albo wszystkich");
 });

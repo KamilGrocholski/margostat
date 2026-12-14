@@ -170,11 +170,12 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
 | `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |
 | `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
+| `src/ui/profession-bars.ts` | the professions as a ranking of bars, the most numerous first, the comparison a mark: every board that shows professions draws them with it |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 | `src/ui/history-board.ts` | "Świat → Historia" drawn: the summary, the threshold picker, the status line of the filtered path, the change table, and what each of the three charts shows |
 | `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |
-| `src/ui/world-professions-board.ts` | "Świat → Profesje" drawn: the table of gains and losses, the share chart and the new characters |
+| `src/ui/world-professions-board.ts` | "Świat → Profesje" drawn: the bars of gains and losses, the share chart and the new characters |
 
 ## `tools/`
 

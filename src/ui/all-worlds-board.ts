@@ -21,7 +21,6 @@ import {
   type WorldFilesProgress,
   type WorldRow,
 } from "@/src/core/fold-all-worlds.ts";
-import type { ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
 import { TRACKED_WORLDS, WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
 import { BASE_KIND, type ViewState } from "@/src/core/view-state.ts";
@@ -29,7 +28,6 @@ import { formatWorldName } from "@/src/core/world-name.ts";
 import {
   formatBytes,
   formatCount,
-  formatFraction,
   formatShortDay,
   formatSignedCount,
   formatSignedFraction,
@@ -37,9 +35,10 @@ import {
   pickToneClass,
 } from "@/src/ui/count-text.ts";
 import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
-import { composeCountedWords, composeProfessionNames, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
+import { composeCountedWords, composeProfessionNames, composeRangeWords } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeBoardTitle, type BoardMarkup } from "@/src/ui/board-status.ts";
+import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
@@ -341,20 +340,5 @@ function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Re
     }
     return composeMarkup`<section class="part">${title}${composeFilesProgressMarkup(files)}</section>`;
   }
-  const bars = PROFESSIONS.flatMap(({ id, name }, index) => {
-    if (!view.professions.includes(id)) {
-      return [];
-    }
-    return [composeShareMarkup(name, `swatch-${PROFESSION_LETTER[id]}`, assertDefined(shares[index], "a share per profession"))];
-  });
-  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana od migawek porównania tych światów.</p><div class="shares">${bars}</div></section>`;
-}
-
-function composeShareMarkup(name: string, swatch: string, share: Readonly<ProfessionShare>): Markup {
-  const shareText = share.share === null ? "—" : `${formatFraction(share.share, 1)}%`;
-  const change = share.baseCount === null ? null : share.count - share.baseCount;
-  const changeText = change === null ? "" : formatSignedCount(change);
-  const pointsText = share.sharePoints === null ? "" : `, ${formatSignedFraction(share.sharePoints, 2)} pp`;
-  const width = share.share === null ? "0%" : `${formatDecimal(share.share, 1)}%`;
-  return composeMarkup`<div class="share"><div class="share-line"><span><span class="swatch ${swatch}"></span> ${name}</span><span>${formatCount(share.count)} · ${shareText} <span class="${pickToneClass(share.sharePoints === null ? 0 : Math.round(share.sharePoints * 100))}">${changeText}${pointsText}</span></span></div><div class="share-track"><div class="share-fill ${swatch}" style="width: ${width}"></div></div></div>`;
+  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana i kreska od migawek porównania tych światów.</p>${composeProfessionBarsMarkup(shares, view.professions)}</section>`;
 }

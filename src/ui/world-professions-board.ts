@@ -10,7 +10,6 @@ import { assertDefined } from "@/libs/assert.ts";
 import { formatDecimal, formatInteger } from "@/libs/number-text.ts";
 import { encodeIsoDay } from "@/libs/timestamp.ts";
 import { PROFESSIONS } from "@/libs/vocabulary.ts";
-import type { ProfessionShare } from "@/src/core/fold-comparison.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/src/core/fold-level-bar.ts";
 import {
   WORLD_PROFESSIONS_BOARD,
@@ -22,9 +21,10 @@ import {
 import type { ViewState } from "@/src/core/view-state.ts";
 import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
-import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/src/ui/count-text.ts";
+import { formatCount, formatFraction, formatShortDay, formatSignedCount } from "@/src/ui/count-text.ts";
 import { composeCountedWords, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
+import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
@@ -60,7 +60,7 @@ export function composeWorldProfessionsMarkup(board: Readonly<WorldProfessionsBo
     case WORLD_PROFESSIONS_BOARD.drawn: {
       const reading = board.reading;
       const line = `${composeCountedWords(view)}, ${composeRangeWords(view)} · ${composePeriodWords(reading)}`;
-      return { title: composeBoardTitle(view), line, body: composeMarkup`${composeTableMarkup(reading, view)}<div class="columns">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>` };
+      return { title: composeBoardTitle(view), line, body: composeMarkup`${composeGainsMarkup(reading, view)}<div class="columns">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>` };
     }
   }
 }
@@ -74,33 +74,15 @@ function composePeriodWords(reading: Readonly<WorldProfessionsReading>): string 
   return `${formatLongDay(reading.atDay)} wobec ${formatLongDay(baseDay)} (${elapsed})`;
 }
 
-function composeTableMarkup(reading: Readonly<WorldProfessionsReading>, view: Readonly<ViewState>): Markup {
+function composeGainsMarkup(reading: Readonly<WorldProfessionsReading>, view: Readonly<ViewState>): Markup {
   const { total, baseTotal, baseDay } = reading;
   const change = baseTotal === null ? "" : `, ${formatSignedCount(total - baseTotal)} od ${formatShortDay(assertDefined(baseDay, "a compared total has its day"))}`;
-  // The share's change ranks the rows, and a profession with none keeps its place after them.
-  const rows = PROFESSIONS.flatMap(({ id, name }, index) => {
-    if (!view.professions.includes(id)) {
-      return [];
-    }
-    return [{ id, name, share: assertDefined(reading.professions[index], "a share per profession") }];
-  }).sort((left, right) => (right.share.sharePoints ?? -Infinity) - (left.share.sharePoints ?? -Infinity));
   const sixCount = reading.professions.reduce((sum, { count }) => sum + count, 0);
   const smallNote = reading.isSmall
     ? composeMarkup`<p class="small suspect">Na tych poziomach liczy się tylko ${formatCount(sixCount)} postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
-  return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><div class="table-scroll"><table class="ranking"><thead><tr><th>Profesja</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Udział</th><th class="number">Udział, zmiana</th></tr></thead><tbody>${rows.map(
-    ({ id, name, share }) => composeShareRowMarkup(name, PROFESSION_LETTER[id], share),
-  )}</tbody></table></div>${smallNote}</section>`;
-}
-
-/** One profession's row: its count, change, share and change of share, toned as written. */
-export function composeShareRowMarkup(name: string, letter: string, share: Readonly<ProfessionShare>): Markup {
-  const change = share.baseCount === null ? null : share.count - share.baseCount;
-  const changeText = change === null ? "—" : `${change > 0 ? "▲ " : change < 0 ? "▼ " : ""}${formatSignedCount(change)}`;
-  const points = share.sharePoints;
-  // Toned as written: a change that rounds to ±0,00 pp is no rise, whatever its sign.
-  const pointsClass = points === null ? "quiet" : pickToneClass(Math.round(points * 100));
-  return composeMarkup`<tr data-profession="${letter}"><td><span class="swatch swatch-${letter}"></span> ${name}</td><td class="number">${formatCount(share.count)}</td><td class="number ${pickToneClass(change ?? 0)}">${changeText}</td><td class="number">${share.share === null ? "—" : `${formatFraction(share.share, 1)}%`}</td><td class="number ${pointsClass}">${points === null ? "—" : `${formatSignedFraction(points, 2)} pp`}</td></tr>`;
+  const mark = baseDay === null ? "" : ` Kreska: udział ${formatLongDay(baseDay)}.`;
+  return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><p class="small">Udział ze wszystkich sześciu profesji na tych poziomach.${mark}</p>${composeProfessionBarsMarkup(reading.professions, view.professions)}${smallNote}</section>`;
 }
 
 function composeChartMarkup(series: Readonly<ShareSeries>, view: Readonly<ViewState>): Markup {
@@ -195,7 +177,7 @@ function composeNewCharactersMarkup(reading: Readonly<WorldProfessionsReading>, 
           },
         ]
       : [],
-  );
+  ).toSorted((left, right) => right.count - left.count);
   const keptTotal = rows.reduce((sum, { count }) => sum + count, 0);
   const title = `Nowe postacie od ${formatLongDay(sinceDay)}: ${keptTotal > 0 ? `około ${formatCount(keptTotal)}` : "żadnej"}`;
   if (keptTotal === 0) {

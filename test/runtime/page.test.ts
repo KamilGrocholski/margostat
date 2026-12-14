@@ -635,7 +635,7 @@ describe("every world's board", () => {
   // The price of both world files, measured over the files the page is handed.
   const bothFilesPrice = () =>
     `~${Math.ceil(["levels/brutal.json", "levels/perkun.json"].reduce((sum, path) => sum + Bun.gzipSync(new TextEncoder().encode(published.get(path)!)).length, 0) / 1024)} KB`;
-  const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll("#board .share-line > span:first-child")].map((name) => name.textContent!.trim());
+  const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll("#board .profession-bar > span:first-child")].map((name) => name.textContent!.trim());
 
   test("ranks each world by its change per week, with counts trends.json agrees with, and reads no world's file", async () => {
     const harness = openPage("#wszystkie");
@@ -735,10 +735,12 @@ describe("every world's board", () => {
 });
 
 describe("a world's professions", () => {
+  // A profession's name and its count, read off its bar.
   const rowCells = (harness: Harness) =>
-    [...harness.window.document.querySelectorAll("#board table.ranking tbody tr")].map((row) =>
-      [...row.querySelectorAll("td")].map((cell) => cell.textContent!.trim().replace(/ /g, " ")),
-    );
+    [...harness.window.document.querySelectorAll("#board .profession-bar")].map((row) => [
+      row.firstElementChild!.textContent!.trim(),
+      row.querySelector(".number")!.textContent!.replace(/ /g, " ").split(" · ")[0]!,
+    ]);
 
   test("are counted from the world's own file alone, and trends.json agrees with their sum", async () => {
     const harness = openPage("#swiat/brutal/profesje");
@@ -947,7 +949,7 @@ describe("a world's history", () => {
     expect(harness.charts).toEqual([]);
     (element(harness, '[data-section="profesje"]') as unknown as HTMLElement).click();
     await harness.settle();
-    expect(harness.window.document.querySelectorAll("#board table.ranking tbody tr")).toHaveLength(6);
+    expect(harness.window.document.querySelectorAll("#board .profession-bar")).toHaveLength(6);
   });
 });
 

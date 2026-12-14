@@ -713,35 +713,53 @@ a {
 }
 
 /*
- * A profession's name and its figures stand on one line. At 20em four columns fit 1320 px and
- * "Tancerz ostrzy" beside "14 689 · 8,2% −404, −0,08 pp" took two lines (seen 2026-12-14); at 24em
- * the six stand three by three.
+ * The professions as a ranking of bars: one grid, so the names, the tracks and the figures stand
+ * in columns across the rows. Below 56em the change takes its own line under the track.
  */
-.shares {
+.profession-bars {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(24em, 100%), 1fr));
-  gap: var(--space-m) var(--space-xl);
+  grid-template-columns: max-content minmax(6em, 1fr) max-content max-content;
+  align-items: center;
+  gap: var(--space-s) var(--space-m);
 }
 
-.share-line {
-  display: flex;
-  gap: 0 var(--space-s);
-  margin-bottom: var(--space-xs);
+.profession-bar {
+  display: contents;
+}
+
+.profession-bar > .number {
+  text-align: right;
   white-space: nowrap;
 }
 
-.share-line > span:last-child {
-  margin-left: auto;
-}
-
-.share-track {
-  height: var(--space-s);
+.profession-bar-track {
+  position: relative;
+  height: var(--space-m);
   border-radius: var(--radius-control);
   background: var(--track);
 }
 
-.share-fill {
-  height: var(--space-s);
+.profession-bar-fill {
+  height: 100%;
+  border-radius: var(--radius-control);
+}
+
+.profession-bar-base {
+  position: absolute;
+  top: calc(-1 * var(--space-xs));
+  bottom: calc(-1 * var(--space-xs));
+  width: var(--focus-ring);
+  background: var(--text);
+}
+
+@media (max-width: 56em) {
+  .profession-bars {
+    grid-template-columns: max-content minmax(4em, 1fr) max-content;
+  }
+
+  .profession-bar > :last-child {
+    grid-column: 2 / -1;
+  }
 }
 
 .quiet {

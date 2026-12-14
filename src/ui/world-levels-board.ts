@@ -25,8 +25,8 @@ import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatS
 import { composeCountedWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
+import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
 import { formatLongDay } from "@/src/ui/sticky-bar.ts";
-import { composeShareRowMarkup } from "@/src/ui/world-professions-board.ts";
 
 /** What the board keeps of its own between frames. */
 export type LevelsBoardState = {
@@ -192,15 +192,11 @@ function composeProfessionsMarkup(reading: Readonly<WorldLevelsReading>, view: R
     reading.focus === null
       ? composeMarkup``
       : composeMarkup`<button class="chip" type="button" data-level-focus="">← cały przedział ${formatRangeText(reading.from, reading.to)}</button>`;
-  const rows = PROFESSIONS.flatMap(({ id, name }, index) =>
-    view.professions.includes(id) ? [{ id, name, share: assertDefined(reading.professions[index], "a share per profession") }] : [],
-  ).sort((left, right) => (right.share.sharePoints ?? -Infinity) - (left.share.sharePoints ?? -Infinity));
   const small = reading.isSmall
     ? composeMarkup`<p class="small suspect">Tylko ${formatCount(sixCount)} graczy: każda zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
-  return composeMarkup`<section class="part"><h2>Profesje: ${what}</h2>${back}<div class="table-scroll"><table class="ranking"><thead><tr><th>Profesja</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Udział</th><th class="number">Udział, zmiana</th></tr></thead><tbody>${rows.map(
-    ({ id, name, share }) => composeShareRowMarkup(name, PROFESSION_LETTER[id], share),
-  )}</tbody></table></div>${small}</section>`;
+  const mark = reading.baseDay === null ? "" : ` Kreska: udział ${formatLongDay(reading.baseDay)}.`;
+  return composeMarkup`<section class="part"><h2>Profesje: ${what}</h2>${back}<p class="small">Udział ze wszystkich sześciu profesji.${mark}</p>${composeProfessionBarsMarkup(reading.professions, view.professions)}${small}</section>`;
 }
 
 function composeRangeTablesMarkup(reading: Readonly<WorldLevelsReading>): Markup {

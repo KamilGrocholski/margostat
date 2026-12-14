@@ -61,7 +61,13 @@ function draw(drawn: WorldLevelsBoard, shown: ViewState = view(), state: LevelsB
       bar.querySelectorAll(".level-bar-fill > div").length,
       bar.querySelector(".level-bar-base")?.getAttribute("style") ?? null,
     ]),
-    rangeRows: [...tables.slice(1)].flatMap((table) => [...table.querySelectorAll("tbody tr")].map(cellsOf)),
+    professionBars: [...document.querySelectorAll(".profession-bar")].map((row) => [
+      row.firstElementChild!.textContent,
+      row.querySelector(".profession-bar-fill")?.getAttribute("style") ?? null,
+      row.querySelector(".profession-bar-base")?.getAttribute("style") ?? null,
+      [...row.querySelectorAll(":scope > .number")].map((cell) => cell.textContent!.replace(/ /g, " ")).join(" | "),
+    ]),
+    rangeRows: tables.flatMap((table) => [...table.querySelectorAll("tbody tr")].map(cellsOf)),
   };
 }
 
@@ -87,10 +93,10 @@ describe("the bars", () => {
 });
 
 describe("no table of professions level by level", () => {
-  test("it was dropped as too long (2026-12-14): the professions table and the named ranges' tables are all", () => {
+  test("it was dropped as too long (2026-12-14): the named ranges' tables are all", () => {
     const { document, text } = draw(board());
     expect(text).not.toContain("Profesje poziom po poziomie");
-    expect(document.querySelectorAll("table")).toHaveLength(1 + 5);
+    expect(document.querySelectorAll("table")).toHaveLength(5);
   });
 });
 
@@ -103,7 +109,18 @@ describe("the professions and the tiles", () => {
     expect(focused.document.querySelector('.level-bar[data-level-focus="12"]')!.getAttribute("aria-pressed")).toBe("true");
   });
 
-  test("a small selection is said beside its table", () => {
+  test("the professions as bars, the most numerous first, the comparison a mark on one scale", () => {
+    const { professionBars, text } = draw(board(), view({ professions: [1, 2, 3] }));
+    // 7 and 2 of 9 against 5 and 1 of 6: the widest is Wojownik's 83,3% before.
+    expect(professionBars).toEqual([
+      ["Wojownik", "width: 93.3%", "left: 100.0%", "7 · 77,8% | ▲ +2, −5,56 pp"],
+      ["Mag", "width: 26.7%", "left: 20.0%", "2 · 22,2% | ▲ +1, +5,56 pp"],
+      ["Paladyn", "width: 0.0%", "left: 0.0%", "0 · 0,0% | ±0, ±0,00 pp"],
+    ]);
+    expect(text).toContain("Udział ze wszystkich sześciu profesji. Kreska: udział 2 grudnia 2026.");
+  });
+
+  test("a small selection is said beside its bars", () => {
     expect(draw(board()).text).toContain("Tylko 9 graczy: każda zmiana udziału to kilka osób, nie trend.");
     expect(draw(board({ isSmall: false })).text).not.toContain("Tylko 9 graczy");
   });
