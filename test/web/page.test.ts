@@ -502,12 +502,15 @@ describe("the sticky bar", () => {
 
   test("a named range is chosen by its levels and titled by its name", async () => {
     const harness = await openBrutal();
+    // "Wszystkie poziomy" keeps its place with nothing to undo, so it takes none when there is
+    expect((element(harness, "#allLevels") as unknown as HTMLButtonElement).disabled).toBe(true);
+    expect((element(harness, "#allLevels") as unknown as HTMLElement).hidden).toBe(false);
     choose(harness, "namedRange", "22-61");
     harness.flushFrames();
     expect(harness.page.view.range).toEqual({ from: 22, to: 61 });
     expect(element(harness, "#rangeTitle").textContent).toBe("Mamlambo · 22–61");
     expect(select(harness, "namedRange").value).toBe("22-61");
-    expect((element(harness, "#allLevels") as unknown as HTMLElement).hidden).toBe(false);
+    expect((element(harness, "#allLevels") as unknown as HTMLButtonElement).disabled).toBe(false);
     (element(harness, "#allLevels") as unknown as HTMLElement).click();
     expect(harness.page.view.range).toBeNull();
   });
@@ -551,6 +554,40 @@ describe("the sticky bar", () => {
     point("pointerup", 200);
     expect(harness.frames.length).toBe(0);
     expect(harness.page.view.range).toEqual({ from: 100, to: 200 });
+  });
+
+  test("a drag the browser takes for a scroll ends where it was painted, and a release after it asks nothing", async () => {
+    const harness = await openBrutal();
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: brutalTop() }) as DOMRect;
+    const point = (target: Element, kind: string, clientX: number) =>
+      target.dispatchEvent(new harness.window.PointerEvent(kind, { clientX, pointerType: "touch", bubbles: true, cancelable: true }) as unknown as Event);
+    point(histogram as unknown as Element, "pointerdown", 99.5);
+    point(harness.window.document.body as unknown as Element, "pointermove", 199.5);
+    // A cancel carries no hand: Chrome sends it at 0, which is level 1
+    point(harness.window.document.body as unknown as Element, "pointercancel", 0);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 200 });
+    expect(harness.timers.size).toBe(0);
+    // Before, the drag outlived its cancel, and the next tap anywhere ended it at that tap
+    point(harness.window.document.body as unknown as Element, "pointerup", 29.5);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 200 });
+  });
+
+  test("a second finger neither moves nor ends the first one's drag", async () => {
+    const harness = await openBrutal();
+    const histogram = element(harness, "#levelHistogram");
+    (histogram as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: brutalTop() }) as DOMRect;
+    const point = (target: Element, kind: string, clientX: number, pointerId: number) =>
+      target.dispatchEvent(new harness.window.PointerEvent(kind, { clientX, pointerId, pointerType: "touch", bubbles: true, cancelable: true }) as unknown as Event);
+    const body = harness.window.document.body as unknown as Element;
+    point(histogram as unknown as Element, "pointerdown", 99.5, 1);
+    point(body, "pointermove", 299.5, 2);
+    point(body, "pointerup", 299.5, 2);
+    expect(harness.page.view.range).toBeNull();
+    expect(input(harness, "levelTo").value).toBe("100");
+    point(body, "pointermove", 149.5, 1);
+    point(body, "pointerup", 149.5, 1);
+    expect(harness.page.view.range).toEqual({ from: 100, to: 150 });
   });
 
   test("a press without a move picks one level", async () => {
@@ -993,6 +1030,52 @@ describe("tooltips, marks and the author's links", () => {
     expect(harness.frames).toHaveLength(0);
     hover(harness, element(harness, "#boardTitle"));
     expect(tooltip(harness).hidden).toBe(true);
+    expect(harness.frames).toHaveLength(0);
+  });
+
+  test("a touch sends no hover: a bar of Poziomy pressed pins its tooltip past the lift, and a press elsewhere takes it away", async () => {
+    const harness = openPage("#swiat/brutal/poziomy?od=60&do=70");
+    startPage(harness.page);
+    await harness.settle();
+    const touch = (target: { dispatchEvent(event: never): unknown }, kind: string) =>
+      target.dispatchEvent(new harness.window.PointerEvent(kind, { clientX: 0, clientY: 10, pointerId: 1, pointerType: "touch", bubbles: true }) as never);
+    const bar = element(harness, '#board .level-bar[data-level-focus="64"]');
+    // A browser captures a touch to what it pressed before the press is sent (Pointer Events, implicit capture)
+    bar.setPointerCapture(1);
+    touch(bar, "pointerdown");
+    expect(tooltip(harness).hidden).toBe(false);
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 64");
+    // Let go, so a finger dragged along the bars names each one it crosses
+    expect(bar.hasPointerCapture(1)).toBe(false);
+    touch(element(harness, '#board .level-bar[data-level-focus="66"]'), "pointermove");
+    expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 66");
+    touch(bar, "pointerup");
+    expect(tooltip(harness).hidden).toBe(false);
+    touch(element(harness, "#boardTitle"), "pointerdown");
+    expect(tooltip(harness).hidden).toBe(true);
+    expect(harness.frames).toHaveLength(0);
+  });
+
+  test("a touch the browser takes for a scroll takes the tooltip, the guide and the lit world with it", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const document = harness.window.document;
+    const chart = element(harness, "#board .index-chart");
+    (chart as unknown as { getBoundingClientRect: () => DOMRect }).getBoundingClientRect = () => ({ left: 0, width: 1000 }) as DOMRect;
+    const xs = chart.getAttribute("data-round-xs")!.split(",").map(Number);
+    const touch = (target: { dispatchEvent(event: never): unknown }, kind: string, clientX: number) =>
+      target.dispatchEvent(new harness.window.PointerEvent(kind, { clientX, clientY: 10, pointerType: "touch", bubbles: true }) as never);
+    touch(element(harness, '#board .index-line[data-world-pick="perkun"] .index-hit'), "pointerdown", xs.at(-1)! - 3);
+    expect(tooltip(harness).hidden).toBe(false);
+    expect(chart.getAttribute("data-hovered")).toBe("perkun");
+    expect(element(harness, "#board [data-index-guide]").getAttribute("visibility")).toBe("visible");
+    // A cancel is sent at the element the touch began on, and its x is not the hand's
+    touch(element(harness, '#board .index-line[data-world-pick="perkun"] .index-hit'), "pointercancel", 0);
+    expect(tooltip(harness).hidden).toBe(true);
+    expect(chart.getAttribute("data-hovered")).toBe("");
+    expect(document.querySelectorAll("#board .is-hovered")).toHaveLength(0);
+    expect(element(harness, "#board [data-index-guide]").getAttribute("visibility")).toBe("hidden");
     expect(harness.frames).toHaveLength(0);
   });
 

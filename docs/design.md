@@ -346,8 +346,12 @@ runtime starts that fetch. It goes through one map from file to promise, which c
 per world, from behind the debounce" (`AGENTS.md` **U12**). The view is then marked stale.
 
 - **Drag and type:** a drag paints only the selection, the fields and the title. The intent is sent after a 150 ms
-  rest and on release. Typing is sent after 350 ms. All three figures come from the design README.
-- **Hover:** it writes the tooltip into the document. It changes no state and draws no frame.
+  rest and on release. Typing is sent after 350 ms. All three figures come from the design README. A drag belongs to
+  the pointer that pressed it. When the browser takes the touch for a scroll (`pointercancel`), the drag ends where
+  it was painted, because the cancel event's x is not where the finger was.
+- **Hover:** it writes the tooltip into the document. It changes no state and draws no frame. A touch sends no hover,
+  so a press writes the tooltip too, a move under the finger moves it, and it stays after the lift. A press elsewhere
+  or a `pointercancel` takes it away.
 
 ### 5.3 The failure map
 

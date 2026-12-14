@@ -87,8 +87,11 @@ export type PageIo = {
   readonly chart: ChartLibrary;
 };
 
-/** A drag across the histogram: where it was pressed, the level under the hand, and the last range it asked for. */
-export type Drag = { readonly start: number; last: number; readonly top: number; applied: number | null };
+/**
+ * A drag across the histogram: the pointer that pressed it, where, the level under the hand, and the
+ * last range it asked for.
+ */
+export type Drag = { readonly pointer: number; readonly start: number; last: number; readonly top: number; applied: number | null };
 
 /** Typing applies once the hand pauses this long, and only a value that already makes a range (DESIGN.md). */
 export const TYPING_PAUSE_MILLISECONDS = 350;
@@ -184,7 +187,7 @@ export function startPage(page: Page): null | PageMarkupIncomplete {
     onIntent: (intent) => onIntent(page, intent),
     onTyping: (intent) => onTyping(page, intent),
     onRestore: () => onRestore(page),
-    onDrag: (phase, level, top) => onDrag(page, phase, level, top),
+    onDrag: (phase, pointer, level, top) => onDrag(page, phase, pointer, level, top),
     onAllWorldsBoard: (intent) => onAllWorldsBoard(page, intent),
     onLevelsBoard: (intent) => onLevelsBoard(page, intent),
     onCaught: (caught) => reportCaught(page, "gesture", caught),
@@ -250,12 +253,15 @@ function onRestore(page: Page): void {
   markStale(page);
 }
 
-/** A drag paints the range on every level it crosses and asks for it once the hand rests, and on release. */
-function onDrag(page: Page, phase: DragPhase, level: number, top: number): void {
+/**
+ * A drag paints the range on every level it crosses and asks for it once the hand rests, and on
+ * release. It is the pointer's that pressed it: a second finger neither moves nor ends it.
+ */
+function onDrag(page: Page, phase: DragPhase, pointer: number, level: number, top: number): void {
   if (phase === DRAG_PHASE.start) {
     stopTimer(page, page.dragTimer);
     page.dragTimer = null;
-    page.drag = { start: level, last: level, top, applied: null };
+    page.drag = { pointer, start: level, last: level, top, applied: null };
     paintRange(page.io.document, level, level, top);
     return;
   }
@@ -263,11 +269,22 @@ function onDrag(page: Page, phase: DragPhase, level: number, top: number): void 
   if (drag === null) {
     return;
   }
+  if (pointer !== drag.pointer) {
+    return;
+  }
   if (phase === DRAG_PHASE.end) {
     stopTimer(page, page.dragTimer);
     page.dragTimer = null;
     page.drag = null;
     drag.last = level;
+    onDragRest(page, drag);
+    return;
+  }
+  // A touch the browser took for a scroll ends where it was painted: a cancel's x is not the hand's
+  if (phase === DRAG_PHASE.cancel) {
+    stopTimer(page, page.dragTimer);
+    page.dragTimer = null;
+    page.drag = null;
     onDragRest(page, drag);
     return;
   }

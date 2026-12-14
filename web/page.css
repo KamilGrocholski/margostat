@@ -111,6 +111,11 @@ button {
   cursor: pointer;
 }
 
+/* "Wszystkie poziomy" keeps its place while there is nothing to undo, so nothing jumps when there is. */
+#allLevels:disabled {
+  visibility: hidden;
+}
+
 a {
   color: var(--accent);
 }
@@ -401,10 +406,12 @@ a {
   white-space: nowrap;
 }
 
+/* A finger dragged sideways along the chart moves its tooltip; up and down it still scrolls the page. */
 .index-chart {
   display: block;
   width: 100%;
   height: auto;
+  touch-action: pan-y;
 }
 
 .chart-grid {
@@ -469,13 +476,15 @@ a {
   opacity: 0.25;
 }
 
-.index-line:hover .index-visible,
+/*
+ * `.is-hovered` is set by the page under a mouse and under a finger alike. `:hover` adds nothing to
+ * it, and a touch browser keeps `:hover` on what was last tapped, after the page has let it go.
+ */
 .index-line.is-hovered .index-visible,
 .index-line-picked .index-visible {
   stroke-width: var(--space-xs);
 }
 
-.index-line:hover .index-leader,
 .index-line.is-hovered .index-leader,
 .index-line-picked .index-leader {
   stroke-opacity: 1;
@@ -483,7 +492,6 @@ a {
 }
 
 /* A name under the hand or picked is only set in bold, in its own hue: no frame around it. */
-.index-line:hover text,
 .index-line.is-hovered text,
 .index-line-picked text {
   font-weight: bold;
@@ -596,7 +604,6 @@ a {
   cursor: pointer;
 }
 
-.ranking tr[data-world-pick]:hover td,
 .ranking tr.is-hovered td {
   background: var(--track);
 }
@@ -1085,6 +1092,7 @@ select {
   align-items: flex-end;
   gap: var(--line);
   height: 10em;
+  touch-action: pan-y;
 }
 
 .level-bar {

@@ -222,6 +222,9 @@ hides what it controls.
 - The fields are `type="text" inputmode="numeric"`, not `type="number"`. A number field changes on the mouse wheel,
   has no caret API, and its spinner is a 15 px target. ↑ and ↓ step by 1, and with Shift by 10.
 - Dragging across the histogram selects a range, and a click selects one level.
+- "✕ Wszystkie poziomy" is disabled and invisible while the range is whole, never removed. On a phone it takes a line
+  of its own, and when it appeared it moved the histogram 40 px from under the finger that had just narrowed the range
+  (measured 2026-12-14 at 390 px).
 - A drag paints only the selection, the fields and the title. The board is recomputed after a 150 ms rest and on
   release (**U15**). Typing applies after 350 ms, and only once the value already makes a range.
 - Past 120 bars the gap between bars goes. In the mockups, 395 bars with a 1 px gap each scrolled a 390 px screen
@@ -240,6 +243,10 @@ document, so hovering redraws nothing. It stands beside the hand, 8 px from ever
 below the sticky bar; over the bar's own histogram it covers the bar's controls rather than leave the hand. On the
 index chart it tells the round nearest the hand: its day, then every world shown with its count and, in a growth, its
 change since its first snapshot as the axis reads it, the highest first as the lines stand there, and the world under the hand in bold.
+
+On a touch screen a tap pins the tooltip, and a sideways drag along a chart moves it. A tap elsewhere or a scroll takes
+it away. The index chart and the level bars let a finger pan only vertically, so scrolling still works over them. The
+level bars are under 1 px wide at 390 px, so the tooltip is the way to tell which level a tap hit.
 
 **Nothing jumps while a file is on the way.** The board keeps the height of what stood there until its file arrives,
 the histogram stands empty rather than going, and the sub-tabs of "Świat" stand in the top bar beside the world's

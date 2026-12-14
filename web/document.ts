@@ -75,7 +75,7 @@ const SUSPECT_POINT_RADIUS = 6;
 const SUSPECT_BORDER_WIDTH = 2;
 const LINE_TENSION = 0.15;
 
-export const DRAG_PHASE = { start: "start", move: "move", end: "end" } as const;
+export const DRAG_PHASE = { start: "start", move: "move", end: "end", cancel: "cancel" } as const;
 
 export type DragPhase = (typeof DRAG_PHASE)[keyof typeof DRAG_PHASE];
 
@@ -86,8 +86,11 @@ export type GestureListeners = {
   onTyping(intent: Intent | null): void;
   /** A field left holding what reads as nothing, or a last profession unticked: the bar is drawn again from the view. */
   onRestore(): void;
-  /** The histogram pressed, dragged across or let go, at a level of a board whose top is `top`. */
-  onDrag(phase: DragPhase, level: number, top: number): void;
+  /**
+   * The histogram pressed, dragged across, let go or taken by the browser, by the pointer `pointer`,
+   * at a level of a board whose top is `top`.
+   */
+  onDrag(phase: DragPhase, pointer: number, level: number, top: number): void;
   /** A world clicked on "Wszystkie światy", or the chart shown whole again: the board's own, not the view. */
   onAllWorldsBoard(intent: AllWorldsBoardIntent): void;
   /** A gesture on Poziomy that changes what the board keeps of its own, not the view. */
@@ -109,6 +112,9 @@ const LEVEL_FIELD_BY_ID: Readonly<Record<string, LevelField>> = {
 // ↑ and ↓ step a level field by one, and by ten with Shift (DESIGN.md, the level picker).
 const STEP_BY_KEY: Readonly<Record<string, number>> = { ArrowUp: 1, ArrowDown: -1 };
 const SHIFT_STEP_FACTOR = 10;
+
+// A pointer event past the press, read as the drag's phase; a move is anything else.
+const DRAG_PHASE_BY_EVENT: Readonly<Record<string, DragPhase>> = { pointerup: DRAG_PHASE.end, pointercancel: DRAG_PHASE.cancel };
 
 /** The ids of `ELEMENT_ID` the document does not hold: the markup and the code out of step. */
 export function readMissingElementIds(document: Document): readonly string[] {
@@ -229,7 +235,10 @@ export function renderBar(document: Document, bar: Readonly<Bar>, isTyping: bool
   }
   const allLevels = document.getElementById(ELEMENT_ID.allLevels);
   if (allLevels !== null) {
-    allLevels.hidden = !bar.isNarrowed;
+    // Disabled rather than hidden, so it keeps its place: on a phone it takes a line of its own, and
+    // appearing it moved the histogram 40 px from under the finger that narrowed the range
+    // (measured 2026-12-14, 390 px)
+    allLevels.toggleAttribute("disabled", !bar.isNarrowed);
   }
 
   // The histogram, or the note standing in its place
@@ -745,15 +754,19 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       if (event.target instanceof window.Element) {
         if (histogram.contains(event.target)) {
           event.preventDefault();
-          listeners.onDrag(DRAG_PHASE.start, level, levels.top);
+          listeners.onDrag(DRAG_PHASE.start, event.pointerId, level, levels.top);
         }
       }
       return;
     }
-    listeners.onDrag(event.type === "pointerup" ? DRAG_PHASE.end : DRAG_PHASE.move, level, levels.top);
+    listeners.onDrag(DRAG_PHASE_BY_EVENT[event.type] ?? DRAG_PHASE.move, event.pointerId, level, levels.top);
   };
 
-  // A hover writes the tooltip straight into the document: no state changes and no frame is drawn (design §5.2)
+  /*
+   * A hover writes the tooltip straight into the document: no state changes and no frame is drawn
+   * (design §5.2). A touch sends no hover, so a press writes it too and it stays after the finger
+   * lifts, until a press elsewhere; a touch the browser takes for a scroll takes the tooltip with it.
+   */
   const onHover = (event: Event) => {
     const window = document.defaultView;
     const tooltip = document.getElementById(ELEMENT_ID.tooltip);
@@ -766,7 +779,14 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     if (!(event instanceof window.PointerEvent)) {
       return;
     }
-    const target = event.target instanceof window.Element ? event.target : null;
+    const target = event.type === "pointercancel" ? null : event.target instanceof window.Element ? event.target : null;
+    // A touch is captured by what it pressed, so every move named the first level bar under it and the tip
+    // never followed the finger (seen 2026-12-14, Chrome at 390 px). Let go, each move names what is under it.
+    if (event.type === "pointerdown") {
+      if (target?.hasPointerCapture(event.pointerId) === true) {
+        target.releasePointerCapture(event.pointerId);
+      }
+    }
     const world = target?.closest("[data-world-pick]")?.getAttribute("data-world-pick") ?? "";
     const hoveredChart = target?.closest(".index-chart") ?? null;
 
@@ -812,13 +832,16 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
   };
 
   document.addEventListener("click", guard(onClick));
+  document.addEventListener("pointerdown", guard(onHover));
   document.addEventListener("pointermove", guard(onHover));
+  document.addEventListener("pointercancel", guard(onHover));
   document.addEventListener("change", guard(onChange));
   document.addEventListener("input", guard(onInput));
   document.addEventListener("keydown", guard(onKeyDown));
   document.addEventListener("pointerdown", guard(onPointer));
   document.addEventListener("pointermove", guard(onPointer));
   document.addEventListener("pointerup", guard(onPointer));
+  document.addEventListener("pointercancel", guard(onPointer));
 }
 
 /**

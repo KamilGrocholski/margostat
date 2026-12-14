@@ -358,7 +358,7 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     fall === null ? "" : `▼ ${figure.fallWords}: ${formatWorldName(fall)}.`,
     undrawn.length === 0 ? "" : `Bez linii (0 graczy w pierwszej migawce): ${undrawn.join(", ")}.`,
   ].filter((sentence) => sentence !== "");
-  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}" data-round-xs="${roundXs}" data-hovered="">${plot}${grid}${months}${guide}${lines}</svg><div class="index-tips">${tips}</div><p class="small">${figure.caption} ${named.join(" ")} Najedź na wykres, żeby zobaczyć liczby z jednego dnia; kliknij linię, podpis albo wiersz tabeli, kolejne kliknięcia dokładają światy.</p></section>`;
+  return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}" data-round-xs="${roundXs}" data-hovered="">${plot}${grid}${months}${guide}${lines}</svg><div class="index-tips">${tips}</div><p class="small">${figure.caption} ${named.join(" ")} Najedź na wykres albo go dotknij, żeby zobaczyć liczby z jednego dnia; kliknij linię, podpis albo wiersz tabeli, kolejne kliknięcia dokładają światy.</p></section>`;
 }
 
 function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {
