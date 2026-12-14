@@ -113,8 +113,8 @@ describe("the professions and the tiles", () => {
     const { professionBars, text } = draw(board(), view({ professions: [1, 2, 3] }));
     // 7 and 2 of 9 against 5 and 1 of 6: the widest is Wojownik's 83,3% before.
     expect(professionBars).toEqual([
-      ["Wojownik", "width: 93.3%", "left: 100.0%", "7 · 77,8% | ▲ +2, −5,56 pp"],
-      ["Mag", "width: 26.7%", "left: 20.0%", "2 · 22,2% | ▲ +1, +5,56 pp"],
+      ["Wojownik", "width: 93.3%", "left: 100.0%", "7 · 77,8% | ▲ +2 · +40,0%, −5,56 pp"],
+      ["Mag", "width: 26.7%", "left: 20.0%", "2 · 22,2% | ▲ +1 · +100,0%, +5,56 pp"],
       ["Paladyn", "width: 0.0%", "left: 0.0%", "0 · 0,0% | ±0, ±0,00 pp"],
     ]);
     expect(text).toContain("Udział ze wszystkich sześciu profesji. Kreska: udział 2 grudnia 2026.");

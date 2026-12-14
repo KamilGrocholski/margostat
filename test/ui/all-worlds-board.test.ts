@@ -11,6 +11,8 @@ import {
   type AllWorldsBoardState,
 } from "@/src/ui/all-worlds-board.ts";
 import { composeMarkup } from "@/src/ui/markup.ts";
+import { foldProfessionShares } from "@/src/core/fold-comparison.ts";
+import { RANKING, RANKING_ORDER } from "@/src/ui/ranking-order.ts";
 
 const row = (patch: Partial<WorldRow>): WorldRow => ({
   world: "aether",
@@ -65,7 +67,7 @@ function draw(drawn: AllWorldsBoard, state: AllWorldsBoardState = ALL_WORLDS_BOA
   const board = composeAllWorldsMarkup(drawn, VIEW_STATE_DEFAULT, state);
   window.document.body.innerHTML = composeMarkup`<h1>${board.title}</h1><p class="small">${board.line}</p>${board.body}`.html;
   const document = window.document;
-  const cells = [...document.querySelectorAll("tbody tr")].map((tableRow) => [...tableRow.querySelectorAll("td")].map((cell) => `${cell.className}|${cell.textContent}`));
+  const cells = [...document.querySelectorAll("tbody tr")].map((tableRow) => [...tableRow.querySelectorAll("td:not(.growth)")].map((cell) => `${cell.className}|${cell.textContent}`));
   // Each line as drawn, in drawing order: its world and its classes
   const lines = [...document.querySelectorAll(".index-line")].map((line) => `${line.getAttribute("data-world-pick")}|${line.getAttribute("class")!.split(/\s+/).filter(Boolean).join(" ")}`);
   const swatches = [...document.querySelectorAll("tr[data-world-pick]")].map((tableRow) => `${tableRow.getAttribute("data-world-pick")}|${tableRow.getAttribute("aria-selected")}|${tableRow.querySelector(".swatch")!.getAttribute("class")!.split(/\s+/).filter(Boolean).join(" ")}`);
@@ -112,7 +114,7 @@ describe("the worlds a click puts on the chart", () => {
   });
 
   test("picked, a world is drawn last and thick, the rest grey, and the chart can be shown whole again", () => {
-    const { lines, swatches, text, document } = draw(board(rows, CHART), { picked: ["brutal"] });
+    const { lines, swatches, text, document } = draw(board(rows, CHART), { ...ALL_WORLDS_BOARD_STATE_DEFAULT, picked: ["brutal"] });
     expect(lines).toEqual(["aether|index-line index-line-off", "stara|index-line index-line-off", "brutal|index-line index-line-picked world-brutal"]);
     expect(swatches).toEqual(["aether|false|swatch swatch-world", "brutal|true|swatch swatch-world world-brutal", "stara|false|swatch swatch-world"]);
     expect(document.querySelector('tr[data-world-pick="brutal"] .world-name')!.getAttribute("aria-pressed")).toBe("true");
@@ -122,7 +124,7 @@ describe("the worlds a click puts on the chart", () => {
   });
 
   test("a world picked that is no longer in the table picks nothing", () => {
-    const { lines, text } = draw(board(rows, CHART), { picked: ["zorza"] });
+    const { lines, text } = draw(board(rows, CHART), { ...ALL_WORLDS_BOARD_STATE_DEFAULT, picked: ["zorza"] });
     expect(lines.every((line) => !line.includes("index-line-off"))).toBe(true);
     expect(text).toContain("wszystkie światy");
   });
@@ -133,6 +135,83 @@ describe("the worlds a click puts on the chart", () => {
     expect(two.picked).toEqual(["aether", "brutal"]);
     expect(applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" }).picked).toEqual(["brutal"]);
     expect(applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.clear }).picked).toEqual([]);
+  });
+});
+
+describe("the switch over each ranking", () => {
+  // A small world growing fast, a large one growing by more players, and one shrinking.
+  const rows = [
+    row({ world: "aether", count: 110, baseCount: 100, change: 10, percent: 10, percentPerWeek: 7 }),
+    row({ world: "brutal", count: 1100, baseCount: 1060, change: 40, percent: 3.8, percentPerWeek: 2.4 }),
+    row({ world: "classic", count: 500, baseCount: 530, change: -30, percent: -5.7, percentPerWeek: -3.6 }),
+    row({ world: "zorza", count: 0, baseCount: 0, change: 0, percent: null, percentPerWeek: null }),
+  ];
+  const ranked = (state: AllWorldsBoardState) => {
+    const { document } = draw(board(rows), state);
+    return [...document.querySelectorAll("tr[data-world-pick]")].map((tableRow) => [
+      tableRow.getAttribute("data-world-pick"),
+      tableRow.querySelector(".growth-fill, .size-fill")?.getAttribute("style") ?? null,
+      tableRow.querySelector(".growth-fill, .size-fill")?.getAttribute("class") ?? null,
+    ]);
+  };
+  const ordered = (worldOrder: (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER]) => ({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, worldOrder });
+
+  test("by growth per week by default, a bar either side of zero on one scale, a rate nobody can state last and barless", () => {
+    expect(ranked(ALL_WORLDS_BOARD_STATE_DEFAULT)).toEqual([
+      ["aether", "left: 50.0%; width: 50.0%", "growth-fill rise"],
+      ["brutal", "left: 50.0%; width: 17.1%", "growth-fill rise"],
+      ["classic", "left: 24.3%; width: 25.7%", "growth-fill fall"],
+      ["zorza", null, null],
+    ]);
+    const { document } = draw(board(rows));
+    expect(document.querySelector('[data-ranking="worlds"][aria-pressed="true"]')!.textContent).toBe("Wzrost %");
+    expect(document.querySelector(".growth-head")!.textContent).toBe("Wzrost na tydzień");
+  });
+
+  test("by growth in players the large world leads, and by size the bar is the count in the world's hue", () => {
+    expect(ranked(ordered(RANKING_ORDER.count)).map(([world, style]) => [world, style])).toEqual([
+      ["brutal", "left: 50.0%; width: 50.0%"],
+      ["aether", "left: 50.0%; width: 12.5%"],
+      ["zorza", "left: 50.0%; width: 0.0%"],
+      ["classic", "left: 12.5%; width: 37.5%"],
+    ]);
+    expect(ranked(ordered(RANKING_ORDER.size))).toEqual([
+      ["brutal", "width: 100.0%", "size-fill world-brutal"],
+      ["classic", "width: 45.5%", "size-fill world-classic"],
+      ["aether", "width: 10.0%", "size-fill world-aether"],
+      ["zorza", "width: 0.0%", "size-fill world-zorza"],
+    ]);
+  });
+
+  test("ranked by players, a world over another period is said to stand apart", () => {
+    const other = [...rows, row({ world: "gefion", isOtherPeriod: true })];
+    expect(draw(board(other), ordered(RANKING_ORDER.count)).text).toContain("jego wzrost liczbowo nie stoi z resztą na równi");
+    expect(draw(board(other)).text).not.toContain("nie stoi z resztą na równi");
+  });
+
+  test("the professions by size by default; by growth they rank by it and draw it either side of zero", () => {
+    const withProfessions = board(rows) as Extract<AllWorldsBoard, { kind: "drawn" }>;
+    // Wojownik +100 of 500 (+20%), Mag +30 of 100 (+30%), Paladyn −40 of 400 (−10%), the rest nobody
+    const drawn = { ...withProfessions, reading: { ...withProfessions.reading, professions: foldProfessionShares([600, 130, 360, 0, 0, 0], [500, 100, 400, 0, 0, 0]) } };
+    const names = (state: AllWorldsBoardState) => [...draw(drawn, state).document.querySelectorAll(".profession-bar")].map((bar) => [bar.getAttribute("data-profession"), bar.querySelector(".growth-fill")?.getAttribute("style") ?? null]);
+    expect(names(ALL_WORLDS_BOARD_STATE_DEFAULT).map(([letter]) => letter)).toEqual(["w", "p", "m", "t", "b", "h"]);
+    expect(names({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, professionOrder: RANKING_ORDER.percent })).toEqual([
+      ["m", "left: 50.0%; width: 50.0%"],
+      ["w", "left: 50.0%; width: 33.3%"],
+      ["p", "left: 33.3%; width: 16.7%"],
+      ["t", null],
+      ["b", null],
+      ["h", null],
+    ]);
+    expect(names({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, professionOrder: RANKING_ORDER.count }).map(([letter]) => letter)).toEqual(["w", "m", "t", "b", "h", "p"]);
+  });
+
+  test("an order is kept per ranking, and clearing the picked worlds keeps both", () => {
+    const one = applyAllWorldsBoardIntent(ALL_WORLDS_BOARD_STATE_DEFAULT, { kind: ALL_WORLDS_BOARD_INTENT.order, ranking: RANKING.worlds, order: RANKING_ORDER.count });
+    const two = applyAllWorldsBoardIntent(one, { kind: ALL_WORLDS_BOARD_INTENT.order, ranking: RANKING.professions, order: RANKING_ORDER.percent });
+    expect([two.worldOrder, two.professionOrder]).toEqual([RANKING_ORDER.count, RANKING_ORDER.percent]);
+    const picked = applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" });
+    expect(applyAllWorldsBoardIntent(picked, { kind: ALL_WORLDS_BOARD_INTENT.clear })).toEqual({ ...two, picked: [] });
   });
 });
 
@@ -168,7 +247,7 @@ describe("the index chart read as a change", () => {
   });
 
   test("with worlds picked the tooltips tell only them, and a round none of them was walked in is no round", () => {
-    const { document } = draw(board(rows, CHART), { picked: ["brutal"] });
+    const { document } = draw(board(rows, CHART), { ...ALL_WORLDS_BOARD_STATE_DEFAULT, picked: ["brutal"] });
     expect(roundTips(document)).toEqual([
       ["1 listopada 2026", "Brutal|50|±0,0%"],
       ["21 listopada 2026", "Brutal|40|−20,0%"],

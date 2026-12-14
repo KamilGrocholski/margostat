@@ -160,7 +160,7 @@ The document and nothing else: it writes what core counted and reads a gesture b
 
 | Path | For |
 | --- | --- |
-| `src/ui/all-worlds-board.ts` | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the index chart in each world's hue and the professions; the worlds a click put on the chart |
+| `src/ui/all-worlds-board.ts` | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the index chart in each world's hue and the professions; the worlds a click put on the chart, and what each ranking is ordered by |
 | `src/ui/board-status.ts` | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
 | `src/ui/chart-layout.ts` | the geometry the boards' SVG charts share: a value axis in round steps, and the names right of a plot pushed apart |
 | `src/ui/count-text.ts` | counts, changes and percentages as a Polish reader writes them, and a count of worlds with its plural |
@@ -172,6 +172,7 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
 | `src/ui/profession-bars.ts` | the professions as a ranking of bars, the most numerous first, the comparison a mark: every board that shows professions draws them with it |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
+| `src/ui/ranking-order.ts` | what a ranking on "Wszystkie światy" is ordered by (size, growth in percent, growth in players), its switch, and a growth drawn either side of zero |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 | `src/ui/history-board.ts` | "Świat → Historia" drawn: the summary, the threshold picker, the status line of the filtered path, the change table, and what each of the three charts shows |
 | `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |

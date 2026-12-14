@@ -20,6 +20,8 @@ export type Comparison = {
 export type ProfessionShare = {
   readonly count: number;
   readonly baseCount: number | null;
+  /** The change of the count, in percent of the compared one; `null` without a comparison or against nobody. */
+  readonly percent: number | null;
   /** Of all six professions' counted players, whatever the bar keeps (AGENTS.md U10); `null` where nobody is counted. */
   readonly share: number | null;
   readonly baseShare: number | null;
@@ -67,6 +69,7 @@ export function foldProfessionShares(counts: readonly number[], baseCounts: read
     return {
       count,
       baseCount,
+      percent: baseCount === null ? null : baseCount > 0 ? (100 * (count - baseCount)) / baseCount : null,
       share,
       baseShare,
       sharePoints: share === null ? null : baseShare === null ? null : share - baseShare,

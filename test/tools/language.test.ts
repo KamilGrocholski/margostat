@@ -35,6 +35,7 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   { file: "src/ui/histogram-tip.ts" },
   { file: "src/ui/history-board.ts" },
   { file: "src/ui/named-ranges.ts" },
+  { file: "src/ui/ranking-order.ts" },
   { file: "src/ui/sticky-bar.ts" },
   { file: "src/ui/world-levels-board.ts" },
   { file: "src/ui/world-professions-board.ts" },

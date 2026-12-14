@@ -39,21 +39,27 @@ import { composeCountedWords, composeProfessionNames, composeRangeWords } from "
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeBoardTitle, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
+import { composeGrowthBarMarkup, composeOrderSwitchMarkup, isGrowthOrder, RANKING, RANKING_ORDER, type Ranking, type RankingOrder } from "@/src/ui/ranking-order.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
 export type AllWorldsBoardState = {
   /** The worlds a click put on the chart, in the order they were picked; none means every world. */
   readonly picked: readonly string[];
+  /** What the table of worlds is ordered by: a growth per week, as the table always ranked. */
+  readonly worldOrder: RankingOrder;
+  /** What the professions are ordered by: their size, as every other board shows them. */
+  readonly professionOrder: RankingOrder;
 };
 
-export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [] };
+export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [], worldOrder: RANKING_ORDER.percent, professionOrder: RANKING_ORDER.size };
 
-export const ALL_WORLDS_BOARD_INTENT = { toggle: "toggle", clear: "clear" } as const;
+export const ALL_WORLDS_BOARD_INTENT = { toggle: "toggle", clear: "clear", order: "order" } as const;
 
 export type AllWorldsBoardIntent =
   | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.toggle; readonly world: string }
-  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.clear };
+  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.clear }
+  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.order; readonly ranking: Ranking; readonly order: RankingOrder };
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
   [LEVEL_BAR_GAP.daysBetweenPresets]:
@@ -66,6 +72,19 @@ const MISSING_WORDS: Readonly<Record<MissingReason, string>> = {
   [MISSING_REASON.notTracked]: "jeszcze nieśledzony",
   [MISSING_REASON.noBase]: "nie ma migawki do porównania",
   [MISSING_REASON.unread]: "nie udało się wczytać jego poziomów",
+};
+
+const ORDER_HEADINGS: Readonly<Record<RankingOrder, string>> = {
+  [RANKING_ORDER.size]: "Gracze",
+  [RANKING_ORDER.percent]: "Wzrost na tydzień",
+  [RANKING_ORDER.count]: "Wzrost liczbowo",
+};
+
+// What each order ranks a world by. Percent is per week, as the table always ranked: worlds may stand over periods of different lengths.
+const WORLD_FIGURE_BY_ORDER: Readonly<Record<RankingOrder, (row: Readonly<WorldRow>) => number | null>> = {
+  [RANKING_ORDER.size]: (row) => row.count,
+  [RANKING_ORDER.percent]: (row) => row.percentPerWeek,
+  [RANKING_ORDER.count]: (row) => row.change,
 };
 
 const MONTH_ABBREVIATIONS = ["sty", "lut", "mar", "kwi", "maj", "cze", "lip", "sie", "wrz", "paź", "lis", "gru"] as const;
@@ -107,10 +126,13 @@ export function applyAllWorldsBoardIntent(state: Readonly<AllWorldsBoardState>, 
       // A second click on a picked world takes it off again, as the mockup's `toggle` does.
       const picked = state.picked.includes(intent.world) ? state.picked.filter((world) => world !== intent.world) : [...state.picked, intent.world];
       assert(picked.length <= WORLDS_MAXIMUM, "no more worlds picked than are tracked");
-      return { picked };
+      return { ...state, picked };
     }
     case ALL_WORLDS_BOARD_INTENT.clear: {
-      return ALL_WORLDS_BOARD_STATE_DEFAULT;
+      return { ...state, picked: [] };
+    }
+    case ALL_WORLDS_BOARD_INTENT.order: {
+      return intent.ranking === RANKING.worlds ? { ...state, worldOrder: intent.order } : { ...state, professionOrder: intent.order };
     }
   }
 }
@@ -136,7 +158,7 @@ export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Re
       return {
         title,
         line,
-        body: composeMarkup`${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`,
+        body: composeMarkup`${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked, state.worldOrder)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view, state.professionOrder)}`,
       };
     }
   }
@@ -187,18 +209,26 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
   }${formatSignedCount(change)}${percent}</span></div>${otherNote}</div>`;
 }
 
-function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonly string[]): Markup {
-  const rows = reading.rows.map((row) => composeRowMarkup(row, picked));
+function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonly string[], order: RankingOrder): Markup {
+  // The ranked figure, the largest first; one nobody could state goes last, and a tie keeps the reading's order
+  const ranked = reading.rows.map((row) => ({ row, value: WORLD_FIGURE_BY_ORDER[order](row) }));
+  const sorted = ranked.toSorted((left, right) => (right.value ?? -Infinity) - (left.value ?? -Infinity));
+  const widest = Math.max(0, ...ranked.map(({ value }) => Math.abs(value ?? 0)));
+  const rows = sorted.map(({ row, value }) => composeRowMarkup(row, picked, order, value, widest));
   const missing = reading.missing.map(
-    ({ world, reason }) => composeMarkup`<tr class="missing"><td>${formatWorldName(world)}</td><td colspan="4" class="quiet">${MISSING_WORDS[reason]}</td></tr>`,
+    ({ world, reason }) => composeMarkup`<tr class="missing"><td>${formatWorldName(world)}</td><td colspan="5" class="quiet">${MISSING_WORDS[reason]}</td></tr>`,
   );
   const smallNote = reading.rows.some(({ isSmall }) => isSmall)
     ? composeMarkup`<p class="small suspect">* Mniej niż ${formatCount(SMALL_COUNT)} graczy w tym przedziale po jednej ze stron: procent to kilka osób, nie trend.</p>`
     : composeMarkup``;
-  return composeMarkup`<div class="column column-table"><div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}</div>`;
+  const otherNote =
+    order === RANKING_ORDER.count && reading.rows.some(({ isOtherPeriod }) => isOtherPeriod)
+      ? composeMarkup`<p class="small suspect">Świat z innym okresem zmienia się przez inny czas: jego wzrost liczbowo nie stoi z resztą na równi.</p>`
+      : composeMarkup``;
+  return composeMarkup`<div class="column column-table">${composeOrderSwitchMarkup(RANKING.worlds, order)}<div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="growth-head">${ORDER_HEADINGS[order]}</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}${otherNote}</div>`;
 }
 
-function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[]): Markup {
+function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[], order: RankingOrder, value: number | null, widest: number): Markup {
   const isPicked = picked.includes(row.world);
   const isOn = picked.length === 0 ? true : isPicked;
   const week = row.percentPerWeek;
@@ -209,7 +239,12 @@ function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[]): M
   // The two days stay together; only "inny okres" may go to a line of its own.
   const period = composeMarkup`<span class="nowrap">${formatShortDay(row.baseDay)} → ${formatShortDay(row.atDay)}</span>${row.isOtherPeriod ? composeMarkup` <span class="nowrap">· inny okres</span>` : composeMarkup``}`;
   const name = composeMarkup`<button type="button" class="world-name${isOn ? "" : " quiet"}" aria-pressed="${isPicked ? "true" : "false"}"><span class="swatch swatch-world ${isOn ? pickHueClass(row.world) : ""}"></span>${formatWorldName(row.world)}</button>`;
-  return composeMarkup`<tr data-world-pick="${row.world}" aria-selected="${isPicked ? "true" : "false"}"><td class="world">${name}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
+  // The bar draws what the table is ordered by: a size in the world's hue, a growth either side of zero
+  const bar =
+    order === RANKING_ORDER.size
+      ? composeMarkup`<div class="growth-track"><div class="size-fill ${isOn ? pickHueClass(row.world) : "quiet"}" style="width: ${formatDecimal(widest > 0 ? (100 * row.count) / widest : 0, 1)}%"></div></div>`
+      : composeGrowthBarMarkup(value, widest, order === RANKING_ORDER.percent ? weekClass : pickToneClass(row.change));
+  return composeMarkup`<tr data-world-pick="${row.world}" aria-selected="${isPicked ? "true" : "false"}"><td class="world">${name}</td><td class="growth">${bar}</td><td class="number">${formatCount(row.count)}</td><td class="number ${pickToneClass(row.change)}">${arrow}${formatSignedCount(row.change)}</td><td class="number ${weekClass}">${weekText}</td><td class="period ${row.isOtherPeriod ? "suspect" : "quiet"}">${period}</td></tr>`;
 }
 
 function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<ViewState>, picked: readonly string[]): Markup {
@@ -329,7 +364,7 @@ function foldIndexRounds(lines: readonly { readonly world: string; readonly star
   });
 }
 
-function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {
+function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>, order: RankingOrder): Markup {
   const kept = view.professions.length === PROFESSIONS.length ? "" : ` (${composeProfessionNames(view.professions)})`;
   const scope = reading.commonDay === null ? "" : `, ${formatWorldCount(reading.total.worldCount)} z ${formatShortDay(reading.commonDay)}`;
   const title = composeMarkup`<h2>Profesje${kept}, ${composeRangeWords(view)}${scope}</h2>`;
@@ -340,5 +375,5 @@ function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Re
     }
     return composeMarkup`<section class="part">${title}${composeFilesProgressMarkup(files)}</section>`;
   }
-  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana i kreska od migawek porównania tych światów.</p>${composeProfessionBarsMarkup(shares, view.professions)}</section>`;
+  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana${isGrowthOrder(order) ? "" : " i kreska"} od migawek porównania tych światów.</p>${composeOrderSwitchMarkup(RANKING.professions, order)}${composeProfessionBarsMarkup(shares, view.professions, order)}</section>`;
 }

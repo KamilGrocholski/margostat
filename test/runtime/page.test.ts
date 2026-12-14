@@ -333,7 +333,9 @@ describe("what the tabs read and show", () => {
     choose(harness, element(harness, "#worldSelect") as unknown as HTMLSelectElement, "");
     await harness.settle();
     expect(boardHeading(harness)).toBe("Wszystkie światy");
-    expect([...harness.window.document.querySelectorAll("[aria-pressed=true]")].map((button) => button.id)).toEqual(["tabAllWorlds"]);
+    // The board's own switches stand pressed inside it; the tabs and sections are what this asks of
+    const pressed = [...harness.window.document.querySelectorAll("[aria-pressed=true]")].filter((button) => button.closest("#board") === null);
+    expect(pressed.map((button) => button.id)).toEqual(["tabAllWorlds"]);
   });
 
   test("a change on another select is not a world chosen", async () => {
@@ -630,7 +632,7 @@ describe("every world's board", () => {
   };
   const rowCells = (harness: Harness) =>
     [...harness.window.document.querySelectorAll("#board table.ranking tbody tr")].map((row) =>
-      [...row.querySelectorAll("td")].map((cell) => cell.textContent!.replace(/\u00a0/g, " ")),
+      [...row.querySelectorAll("td:not(.growth)")].map((cell) => cell.textContent!.replace(/\u00a0/g, " ")),
     );
   // The price of both world files, measured over the files the page is handed.
   const bothFilesPrice = () =>
@@ -677,6 +679,28 @@ describe("every world's board", () => {
     await harness.settle();
     expect(lineClasses().sort()).toEqual(["brutal|index-line world-brutal", "perkun|index-line world-perkun"]);
     expect(document.querySelector("#board [data-world-clear]")).toBeNull();
+    expect(harness.errors).toEqual([]);
+  });
+
+  test("a switch orders the worlds by size, by growth per week or in players, each ranking its own, and the address stays", async () => {
+    const harness = openPage("#wszystkie");
+    startPage(harness.page);
+    await harness.settle();
+    const document = harness.window.document;
+    const worlds = () => rowCells(harness).map(([world]) => world);
+    const counts = () => rowCells(harness).map(([, count]) => Number(count));
+    const pressed = () => [...document.querySelectorAll('#board [data-ranking-order][aria-pressed="true"]')].map((button) => `${button.getAttribute("data-ranking")}|${button.getAttribute("data-ranking-order")}`);
+    expect(pressed()).toEqual(["worlds|percent", "professions|size"]);
+    (element(harness, '#board [data-ranking="worlds"][data-ranking-order="size"]') as unknown as HTMLElement).click();
+    await harness.settle();
+    expect(pressed()).toEqual(["worlds|size", "professions|size"]);
+    expect(counts()).toEqual(counts().toSorted((left, right) => right - left));
+    expect(worlds()).toEqual(trendCount("brutal", 1) > trendCount("perkun", 1) ? ["Brutal", "Perkun"] : ["Perkun", "Brutal"]);
+    (element(harness, '#board [data-ranking="professions"][data-ranking-order="count"]') as unknown as HTMLElement).click();
+    await harness.settle();
+    expect(pressed()).toEqual(["worlds|size", "professions|count"]);
+    expect(document.querySelectorAll("#board .profession-bar .growth-track")).toHaveLength(6);
+    expect(harness.address.hash).toBe("#wszystkie");
     expect(harness.errors).toEqual([]);
   });
 

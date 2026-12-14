@@ -59,11 +59,11 @@ function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
 describe("the bars of gains and losses", () => {
   test("the most numerous first, the share a bar, the comparison a mark on one scale, every change toned as written", () => {
     const { bars, text } = draw(board());
-    // 600 of 1000 against 500 of 949: +7,31 pp. The widest is Wojownik's 60%, the scale of every bar and mark.
+    // 600 of 1000 against 500 of 949: +20,0% of the players, +7,31 pp of the share. The widest is Wojownik's 60%, the scale of every bar and mark.
     expect(bars).toEqual([
-      ["Wojownik", "width: 100.0%", "left: 87.8%", "600 · 60,0%", "rise|▲ +100 rise|+7,31 pp"],
-      ["Mag", "width: 33.3%", "left: 43.9%", "200 · 20,0%", "fall|▼ −50 fall|−6,34 pp"],
-      ["Paladyn", "width: 33.3%", "left: 34.9%", "200 · 20,0%", "rise|▲ +1 fall|−0,97 pp"],
+      ["Wojownik", "width: 100.0%", "left: 87.8%", "600 · 60,0%", "rise|▲ +100 · +20,0% rise|+7,31 pp"],
+      ["Mag", "width: 33.3%", "left: 43.9%", "200 · 20,0%", "fall|▼ −50 · −20,0% fall|−6,34 pp"],
+      ["Paladyn", "width: 33.3%", "left: 34.9%", "200 · 20,0%", "rise|▲ +1 · +0,5% fall|−0,97 pp"],
       ["Tropiciel", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
       ["Tancerz ostrzy", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
       ["Łowca", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
@@ -90,7 +90,7 @@ describe("the bars of gains and losses", () => {
   test("a change of share that rounds to ±0,00 pp is no fall, whatever its sign", () => {
     const { bars } = draw(board({ professions: foldProfessionShares([1000, 1, 0, 0, 0, 0], [1001, 1, 0, 0, 0, 0]) }));
     const mag = bars.find(([name]) => name === "Mag")!;
-    expect(mag[4]).toBe("quiet|±0 quiet|±0,00 pp");
+    expect(mag[4]).toBe("quiet|±0 · ±0,0% quiet|±0,00 pp");
   });
 
   test("only the professions the bar keeps, and a first snapshot with no mark and nothing to compare", () => {

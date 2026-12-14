@@ -34,13 +34,13 @@ describe("the professions' shares", () => {
     const shares = foldProfessionShares([50, 25, 25, 0, 0, 0], [40, 40, 20, 0, 0, 0]);
     expect(shares.map(({ share }) => share)).toEqual([50, 25, 25, 0, 0, 0]);
     expect(shares.map(({ sharePoints }) => sharePoints)).toEqual([10, -15, 5, 0, 0, 0]);
-    expect(shares[0]).toEqual({ count: 50, baseCount: 40, share: 50, baseShare: 40, sharePoints: 10 });
+    expect(shares[0]).toEqual({ count: 50, baseCount: 40, percent: 25, share: 50, baseShare: 40, sharePoints: 10 });
   });
 
   test("nobody counted has no share, and no comparison leaves the comparison's columns unknown", () => {
-    expect(foldProfessionShares([0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0])[0]).toEqual({ count: 0, baseCount: 1, share: null, baseShare: 100, sharePoints: null });
-    expect(foldProfessionShares([1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0])[0]).toEqual({ count: 1, baseCount: 0, share: 100, baseShare: null, sharePoints: null });
-    expect(foldProfessionShares([1, 0, 0, 0, 0, 0], null)[0]).toEqual({ count: 1, baseCount: null, share: 100, baseShare: null, sharePoints: null });
+    expect(foldProfessionShares([0, 0, 0, 0, 0, 0], [1, 0, 0, 0, 0, 0])[0]).toEqual({ count: 0, baseCount: 1, percent: -100, share: null, baseShare: 100, sharePoints: null });
+    expect(foldProfessionShares([1, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0])[0]).toEqual({ count: 1, baseCount: 0, percent: null, share: 100, baseShare: null, sharePoints: null });
+    expect(foldProfessionShares([1, 0, 0, 0, 0, 0], null)[0]).toEqual({ count: 1, baseCount: null, percent: null, share: 100, baseShare: null, sharePoints: null });
   });
 
   test("five professions is a bug of ours", () => {

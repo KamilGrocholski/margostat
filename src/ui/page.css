@@ -752,6 +752,53 @@ a {
   background: var(--text);
 }
 
+/*
+ * A growth either side of zero, the zero a line down the middle, toned by the class beside
+ * `.growth-fill`; a size from the left in the world's hue. Both draw in `currentColor`.
+ */
+.growth-track {
+  position: relative;
+  height: var(--space-m);
+  border-radius: var(--radius-control);
+  background: var(--track);
+}
+
+.growth-track::before {
+  content: "";
+  position: absolute;
+  top: calc(-1 * var(--space-xs));
+  bottom: calc(-1 * var(--space-xs));
+  left: 50%;
+  width: var(--line);
+  background: var(--text-quiet);
+}
+
+.growth-fill,
+.size-fill {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  border-radius: var(--radius-control);
+  background: currentColor;
+}
+
+.size-fill {
+  left: 0;
+}
+
+.growth-track:has(.size-fill)::before {
+  content: none;
+}
+
+.ranking td.growth {
+  width: 8em;
+  min-width: 6em;
+}
+
+.ranking-order {
+  margin-bottom: var(--space-s);
+}
+
 @media (max-width: 56em) {
   .profession-bars {
     grid-template-columns: max-content minmax(4em, 1fr) max-content;

@@ -26,6 +26,7 @@ import { composeCountedWords, PROFESSION_LETTER } from "@/src/ui/counted-words.t
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { NAMED_RANGE_GROUPS } from "@/src/ui/named-ranges.ts";
 import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
+import { RANKING_ORDER } from "@/src/ui/ranking-order.ts";
 import { formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
@@ -196,7 +197,7 @@ function composeProfessionsMarkup(reading: Readonly<WorldLevelsReading>, view: R
     ? composeMarkup`<p class="small suspect">Tylko ${formatCount(sixCount)} graczy: każda zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
   const mark = reading.baseDay === null ? "" : ` Kreska: udział ${formatLongDay(reading.baseDay)}.`;
-  return composeMarkup`<section class="part"><h2>Profesje: ${what}</h2>${back}<p class="small">Udział ze wszystkich sześciu profesji.${mark}</p>${composeProfessionBarsMarkup(reading.professions, view.professions)}${small}</section>`;
+  return composeMarkup`<section class="part"><h2>Profesje: ${what}</h2>${back}<p class="small">Udział ze wszystkich sześciu profesji.${mark}</p>${composeProfessionBarsMarkup(reading.professions, view.professions, RANKING_ORDER.size)}${small}</section>`;
 }
 
 function composeRangeTablesMarkup(reading: Readonly<WorldLevelsReading>): Markup {
