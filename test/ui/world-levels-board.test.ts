@@ -61,12 +61,15 @@ function draw(drawn: WorldLevelsBoard, shown: ViewState = view(), state: LevelsB
       bar.querySelectorAll(".level-bar-fill > div").length,
       bar.querySelector(".level-bar-base")?.getAttribute("style") ?? null,
     ]),
-    professionBars: [...document.querySelectorAll(".profession-bar")].map((row) => [
+    professionBars: [...document.querySelectorAll('[data-profession-ranking="size"] .profession-bar')].map((row) => [
       row.firstElementChild!.textContent,
       row.querySelector(".profession-bar-fill")?.getAttribute("style") ?? null,
       row.querySelector(".profession-bar-base")?.getAttribute("style") ?? null,
       [...row.querySelectorAll(":scope > .number")].map((cell) => cell.textContent!.replace(/ /g, " ")).join(" | "),
     ]),
+    professionGrowths: [...document.querySelectorAll("[data-profession-ranking]")].map((ranking) =>
+      [...ranking.querySelectorAll(".profession-bar")].map((row) => `${row.getAttribute("data-profession")} ${row.querySelector(":scope > .number:last-child")!.textContent}`),
+    ),
     rangeRows: tables.flatMap((table) => [...table.querySelectorAll("tbody tr")].map(cellsOf)),
   };
 }
@@ -110,12 +113,18 @@ describe("the professions and the tiles", () => {
   });
 
   test("the professions as bars, the most numerous first, the comparison a mark on one scale", () => {
-    const { professionBars, text } = draw(board(), view({ professions: [1, 2, 3] }));
+    const { professionBars, professionGrowths, text } = draw(board(), view({ professions: [1, 2, 3] }));
     // 7 and 2 of 9 against 5 and 1 of 6: the widest is Wojownik's 83,3% before.
     expect(professionBars).toEqual([
-      ["Wojownik", "width: 93.3%", "left: 100.0%", "7 · 77,8% | ▲ +2 · +40,0%, −5,56 pp"],
-      ["Mag", "width: 26.7%", "left: 20.0%", "2 · 22,2% | ▲ +1 · +100,0%, +5,56 pp"],
-      ["Paladyn", "width: 0.0%", "left: 0.0%", "0 · 0,0% | ±0, ±0,00 pp"],
+      ["Wojownik", "width: 93.3%", "left: 100.0%", "7 · 77,8% | −5,56 pp"],
+      ["Mag", "width: 26.7%", "left: 20.0%", "2 · 22,2% | +5,56 pp"],
+      ["Paladyn", "width: 0.0%", "left: 0.0%", "0 · 0,0% | ±0,00 pp"],
+    ]);
+    // Size, then growth in percent (Paladyn's against nobody, last), then growth in players
+    expect(professionGrowths).toEqual([
+      ["w −5,56 pp", "m +5,56 pp", "p ±0,00 pp"],
+      ["m ▲ +100,0%", "w ▲ +40,0%", "p —"],
+      ["w ▲ +2", "m ▲ +1", "p ±0"],
     ]);
     expect(text).toContain("Udział ze wszystkich sześciu profesji. Kreska: udział 2 grudnia 2026.");
   });

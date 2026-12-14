@@ -637,7 +637,7 @@ describe("every world's board", () => {
   // The price of both world files, measured over the files the page is handed.
   const bothFilesPrice = () =>
     `~${Math.ceil(["levels/brutal.json", "levels/perkun.json"].reduce((sum, path) => sum + Bun.gzipSync(new TextEncoder().encode(published.get(path)!)).length, 0) / 1024)} KB`;
-  const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll("#board .profession-bar > span:first-child")].map((name) => name.textContent!.trim());
+  const professionNames = (harness: Harness) => [...harness.window.document.querySelectorAll('#board [data-profession-ranking="size"] .profession-bar > span:first-child')].map((name) => name.textContent!.trim());
 
   test("ranks each world by its change per week, with counts trends.json agrees with, and reads no world's file", async () => {
     const harness = openPage("#wszystkie");
@@ -682,24 +682,23 @@ describe("every world's board", () => {
     expect(harness.errors).toEqual([]);
   });
 
-  test("a switch orders the worlds by size, by growth per week or in players, each ranking its own, and the address stays", async () => {
+  test("a switch orders the worlds by size, by growth per week or in players, the professions stand in all three at once, and the address stays", async () => {
     const harness = openPage("#wszystkie");
     startPage(harness.page);
     await harness.settle();
     const document = harness.window.document;
     const worlds = () => rowCells(harness).map(([world]) => world);
     const counts = () => rowCells(harness).map(([, count]) => Number(count));
-    const pressed = () => [...document.querySelectorAll('#board [data-ranking-order][aria-pressed="true"]')].map((button) => `${button.getAttribute("data-ranking")}|${button.getAttribute("data-ranking-order")}`);
-    expect(pressed()).toEqual(["worlds|percent", "professions|size"]);
-    (element(harness, '#board [data-ranking="worlds"][data-ranking-order="size"]') as unknown as HTMLElement).click();
+    const pressed = () => [...document.querySelectorAll('#board [data-ranking-order][aria-pressed="true"]')].map((button) => button.getAttribute("data-ranking-order"));
+    const rankings = () => [...document.querySelectorAll("#board [data-profession-ranking]")].map((ranking) => `${ranking.getAttribute("data-profession-ranking")}|${ranking.querySelectorAll(".profession-bar").length}`);
+    expect(pressed()).toEqual(["percent"]);
+    expect(rankings()).toEqual(["size|6", "percent|6", "count|6"]);
+    (element(harness, '#board [data-ranking-order="size"]') as unknown as HTMLElement).click();
     await harness.settle();
-    expect(pressed()).toEqual(["worlds|size", "professions|size"]);
+    expect(pressed()).toEqual(["size"]);
     expect(counts()).toEqual(counts().toSorted((left, right) => right - left));
     expect(worlds()).toEqual(trendCount("brutal", 1) > trendCount("perkun", 1) ? ["Brutal", "Perkun"] : ["Perkun", "Brutal"]);
-    (element(harness, '#board [data-ranking="professions"][data-ranking-order="count"]') as unknown as HTMLElement).click();
-    await harness.settle();
-    expect(pressed()).toEqual(["worlds|size", "professions|count"]);
-    expect(document.querySelectorAll("#board .profession-bar .growth-track")).toHaveLength(6);
+    expect(rankings()).toEqual(["size|6", "percent|6", "count|6"]);
     expect(harness.address.hash).toBe("#wszystkie");
     expect(harness.errors).toEqual([]);
   });
@@ -761,7 +760,7 @@ describe("every world's board", () => {
 describe("a world's professions", () => {
   // A profession's name and its count, read off its bar.
   const rowCells = (harness: Harness) =>
-    [...harness.window.document.querySelectorAll("#board .profession-bar")].map((row) => [
+    [...harness.window.document.querySelectorAll('#board [data-profession-ranking="size"] .profession-bar')].map((row) => [
       row.firstElementChild!.textContent!.trim(),
       row.querySelector(".number")!.textContent!.replace(/ /g, " ").split(" · ")[0]!,
     ]);
@@ -973,7 +972,7 @@ describe("a world's history", () => {
     expect(harness.charts).toEqual([]);
     (element(harness, '[data-section="profesje"]') as unknown as HTMLElement).click();
     await harness.settle();
-    expect(harness.window.document.querySelectorAll("#board .profession-bar")).toHaveLength(6);
+    expect(harness.window.document.querySelectorAll('#board [data-profession-ranking="size"] .profession-bar')).toHaveLength(6);
   });
 });
 

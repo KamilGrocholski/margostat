@@ -35,17 +35,24 @@ function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
   const document = window.document;
   return {
     text: document.body.textContent!.replace(/ /g, " "),
-    bars: [...document.querySelectorAll(".profession-bar")].map((row) => {
-      const [figures, change] = [...row.querySelectorAll(":scope > .number")];
-      const tones = change!.children.length === 0 ? [change!] : [...change!.children];
+    bars: [...document.querySelectorAll('[data-profession-ranking="size"] .profession-bar')].map((row) => {
+      const [figures, points] = [...row.querySelectorAll(":scope > .number")];
       return [
         row.firstElementChild!.textContent,
         row.querySelector(".profession-bar-fill")?.getAttribute("style") ?? null,
         row.querySelector(".profession-bar-base")?.getAttribute("style") ?? null,
         figures!.textContent!.replace(/ /g, " "),
-        tones.map((tone) => `${tone.className}|${tone.textContent!.replace(/ /g, " ")}`).join(" "),
+        points === undefined ? null : `${points.className}|${points.textContent!.replace(/ /g, " ")}`,
       ];
     }),
+    // Each growth ranking, its rows top to bottom: the profession, then its figure's tone and text
+    growths: [...document.querySelectorAll("[data-profession-ranking]")].slice(1).map((ranking) => [
+      ranking.getAttribute("data-profession-ranking"),
+      ...[...ranking.querySelectorAll(".profession-bar")].map((row) => {
+        const figure = row.querySelector(":scope > .number")!;
+        return `${row.getAttribute("data-profession")} ${figure.className}|${figure.textContent!.replace(/ /g, " ")}`;
+      }),
+    ]),
     lines: [...document.querySelectorAll(".share-chart g")].map((line) => [line.getAttribute("class"), line.querySelector("polyline")!.getAttribute("points")!.split(" ").length]),
     fresh: [...document.querySelectorAll(".fresh-row")].map((row) => [
       row.getAttribute("data-profession"),
@@ -58,15 +65,20 @@ function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
 
 describe("the bars of gains and losses", () => {
   test("the most numerous first, the share a bar, the comparison a mark on one scale, every change toned as written", () => {
-    const { bars, text } = draw(board());
+    const { bars, growths, text } = draw(board());
     // 600 of 1000 against 500 of 949: +20,0% of the players, +7,31 pp of the share. The widest is Wojownik's 60%, the scale of every bar and mark.
     expect(bars).toEqual([
-      ["Wojownik", "width: 100.0%", "left: 87.8%", "600 · 60,0%", "rise|▲ +100 · +20,0% rise|+7,31 pp"],
-      ["Mag", "width: 33.3%", "left: 43.9%", "200 · 20,0%", "fall|▼ −50 · −20,0% fall|−6,34 pp"],
-      ["Paladyn", "width: 33.3%", "left: 34.9%", "200 · 20,0%", "rise|▲ +1 · +0,5% fall|−0,97 pp"],
-      ["Tropiciel", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
-      ["Tancerz ostrzy", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
-      ["Łowca", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "quiet|±0 quiet|±0,00 pp"],
+      ["Wojownik", "width: 100.0%", "left: 87.8%", "600 · 60,0%", "number rise|+7,31 pp"],
+      ["Mag", "width: 33.3%", "left: 43.9%", "200 · 20,0%", "number fall|−6,34 pp"],
+      ["Paladyn", "width: 33.3%", "left: 34.9%", "200 · 20,0%", "number fall|−0,97 pp"],
+      ["Tropiciel", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "number quiet|±0,00 pp"],
+      ["Tancerz ostrzy", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "number quiet|±0,00 pp"],
+      ["Łowca", "width: 0.0%", "left: 0.0%", "0 · 0,0%", "number quiet|±0,00 pp"],
+    ]);
+    // Beside it the two growths, each in its own order: a percent against nobody goes last, unstated.
+    expect(growths).toEqual([
+      ["percent", "w number rise|▲ +20,0%", "p number rise|▲ +0,5%", "m number fall|▼ −20,0%", "t number quiet|—", "b number quiet|—", "h number quiet|—"],
+      ["count", "w number rise|▲ +100", "p number rise|▲ +1", "t number quiet|±0", "b number quiet|±0", "h number quiet|±0", "m number fall|▼ −50"],
     ]);
     expect(text).toContain("Co zyskuje, co traci · razem 1000, +51 od 02.12");
     expect(text).toContain("Kreska: udział 2 grudnia 2026.");
@@ -90,15 +102,17 @@ describe("the bars of gains and losses", () => {
   test("a change of share that rounds to ±0,00 pp is no fall, whatever its sign", () => {
     const { bars } = draw(board({ professions: foldProfessionShares([1000, 1, 0, 0, 0, 0], [1001, 1, 0, 0, 0, 0]) }));
     const mag = bars.find(([name]) => name === "Mag")!;
-    expect(mag[4]).toBe("quiet|±0 · ±0,0% quiet|±0,00 pp");
+    expect(mag[4]).toBe("number quiet|±0,00 pp");
   });
 
   test("only the professions the bar keeps, and a first snapshot with no mark and nothing to compare", () => {
-    const { bars, text } = draw(board({ baseDay: null, baseTotal: null, elapsedDays: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
+    const { bars, growths, text } = draw(board({ baseDay: null, baseTotal: null, elapsedDays: null, professions: foldProfessionShares(now, null) }), view({ professions: [2, 3] }));
+    // No change of share, and no growth to rank: the size stands alone
     expect(bars).toEqual([
-      ["Mag", "width: 100.0%", null, "200 · 20,0%", "number quiet|—"],
-      ["Paladyn", "width: 100.0%", null, "200 · 20,0%", "number quiet|—"],
+      ["Mag", "width: 100.0%", null, "200 · 20,0%", null],
+      ["Paladyn", "width: 100.0%", null, "200 · 20,0%", null],
     ]);
+    expect(growths).toEqual([]);
     expect(text).toContain("Co zyskuje, co traci · razem 1000");
     expect(text).not.toContain("Kreska: udział 2 grudnia 2026.");
     expect(text).toContain("Gracze online ≤ 30 dni, Mag, Paladyn, wszystkie poziomy · migawka z 13 grudnia 2026, bez porównania");
@@ -106,7 +120,7 @@ describe("the bars of gains and losses", () => {
 
   test("nobody counted on these levels: no bar and no share, which is not 0% (AGENTS.md U6)", () => {
     const { bars } = draw(board({ professions: foldProfessionShares([0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0]) }), view({ professions: [1] }));
-    expect(bars).toEqual([["Wojownik", null, null, "0 · —", "quiet|±0"]]);
+    expect(bars).toEqual([["Wojownik", null, null, "0 · —", "number quiet|—"]]);
   });
 
   test("a small world is marked under the bars, and one day is a day", () => {

@@ -12,7 +12,7 @@ import {
 } from "@/src/ui/all-worlds-board.ts";
 import { composeMarkup } from "@/src/ui/markup.ts";
 import { foldProfessionShares } from "@/src/core/fold-comparison.ts";
-import { RANKING, RANKING_ORDER } from "@/src/ui/ranking-order.ts";
+import { RANKING_ORDER } from "@/src/ui/ranking-order.ts";
 
 const row = (patch: Partial<WorldRow>): WorldRow => ({
   world: "aether",
@@ -138,7 +138,7 @@ describe("the worlds a click puts on the chart", () => {
   });
 });
 
-describe("the switch over each ranking", () => {
+describe("the switch over the worlds, and the professions in three rankings", () => {
   // A small world growing fast, a large one growing by more players, and one shrinking.
   const rows = [
     row({ world: "aether", count: 110, baseCount: 100, change: 10, percent: 10, percentPerWeek: 7 }),
@@ -164,7 +164,7 @@ describe("the switch over each ranking", () => {
       ["zorza", null, null],
     ]);
     const { document } = draw(board(rows));
-    expect(document.querySelector('[data-ranking="worlds"][aria-pressed="true"]')!.textContent).toBe("Wzrost %");
+    expect(document.querySelector('[data-ranking-order][aria-pressed="true"]')!.textContent).toBe("Wzrost %");
     expect(document.querySelector(".growth-head")!.textContent).toBe("Wzrost na tydzień");
   });
 
@@ -189,29 +189,44 @@ describe("the switch over each ranking", () => {
     expect(draw(board(other)).text).not.toContain("nie stoi z resztą na równi");
   });
 
-  test("the professions by size by default; by growth they rank by it and draw it either side of zero", () => {
+  test("the professions stand in three rankings, by size, by growth in percent and by growth in players, each by its own figure", () => {
     const withProfessions = board(rows) as Extract<AllWorldsBoard, { kind: "drawn" }>;
     // Wojownik +100 of 500 (+20%), Mag +30 of 100 (+30%), Paladyn −40 of 400 (−10%), the rest nobody
     const drawn = { ...withProfessions, reading: { ...withProfessions.reading, professions: foldProfessionShares([600, 130, 360, 0, 0, 0], [500, 100, 400, 0, 0, 0]) } };
-    const names = (state: AllWorldsBoardState) => [...draw(drawn, state).document.querySelectorAll(".profession-bar")].map((bar) => [bar.getAttribute("data-profession"), bar.querySelector(".growth-fill")?.getAttribute("style") ?? null]);
-    expect(names(ALL_WORLDS_BOARD_STATE_DEFAULT).map(([letter]) => letter)).toEqual(["w", "p", "m", "t", "b", "h"]);
-    expect(names({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, professionOrder: RANKING_ORDER.percent })).toEqual([
-      ["m", "left: 50.0%; width: 50.0%"],
-      ["w", "left: 50.0%; width: 33.3%"],
-      ["p", "left: 33.3%; width: 16.7%"],
-      ["t", null],
-      ["b", null],
-      ["h", null],
+    const { document } = draw(drawn);
+    const ranking = (order: string) =>
+      [...document.querySelectorAll(`[data-profession-ranking="${order}"] .profession-bar`)].map((bar) => [
+        bar.getAttribute("data-profession"),
+        bar.querySelector(".growth-fill")?.getAttribute("style") ?? null,
+        bar.querySelector(".number:last-child")!.textContent,
+      ]);
+    expect([...document.querySelectorAll("[data-profession-ranking] h3")].map((heading) => heading.textContent)).toEqual(["Liczebność", "Wzrost %", "Wzrost liczbowo"]);
+    expect(ranking(RANKING_ORDER.size).map(([letter]) => letter)).toEqual(["w", "p", "m", "t", "b", "h"]);
+    expect(ranking(RANKING_ORDER.percent)).toEqual([
+      ["m", "left: 50.0%; width: 50.0%", "▲ +30,0%"],
+      ["w", "left: 50.0%; width: 33.3%", "▲ +20,0%"],
+      ["p", "left: 33.3%; width: 16.7%", "▼ −10,0%"],
+      ["t", null, "—"],
+      ["b", null, "—"],
+      ["h", null, "—"],
     ]);
-    expect(names({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, professionOrder: RANKING_ORDER.count }).map(([letter]) => letter)).toEqual(["w", "m", "t", "b", "h", "p"]);
+    expect(ranking(RANKING_ORDER.count)).toEqual([
+      ["w", "left: 50.0%; width: 50.0%", "▲ +100"],
+      ["m", "left: 50.0%; width: 15.0%", "▲ +30"],
+      ["t", "left: 50.0%; width: 0.0%", "±0"],
+      ["b", "left: 50.0%; width: 0.0%", "±0"],
+      ["h", "left: 50.0%; width: 0.0%", "±0"],
+      ["p", "left: 30.0%; width: 20.0%", "▼ −40"],
+    ]);
+    // The professions have no switch: the only one on the board orders the worlds
+    expect(document.querySelectorAll("[data-ranking-order]")).toHaveLength(3);
   });
 
-  test("an order is kept per ranking, and clearing the picked worlds keeps both", () => {
-    const one = applyAllWorldsBoardIntent(ALL_WORLDS_BOARD_STATE_DEFAULT, { kind: ALL_WORLDS_BOARD_INTENT.order, ranking: RANKING.worlds, order: RANKING_ORDER.count });
-    const two = applyAllWorldsBoardIntent(one, { kind: ALL_WORLDS_BOARD_INTENT.order, ranking: RANKING.professions, order: RANKING_ORDER.percent });
-    expect([two.worldOrder, two.professionOrder]).toEqual([RANKING_ORDER.count, RANKING_ORDER.percent]);
-    const picked = applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" });
-    expect(applyAllWorldsBoardIntent(picked, { kind: ALL_WORLDS_BOARD_INTENT.clear })).toEqual({ ...two, picked: [] });
+  test("the order switch orders the worlds, and clearing the picked worlds keeps it", () => {
+    const ordered = applyAllWorldsBoardIntent(ALL_WORLDS_BOARD_STATE_DEFAULT, { kind: ALL_WORLDS_BOARD_INTENT.order, order: RANKING_ORDER.count });
+    expect(ordered.worldOrder).toBe(RANKING_ORDER.count);
+    const picked = applyAllWorldsBoardIntent(ordered, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" });
+    expect(applyAllWorldsBoardIntent(picked, { kind: ALL_WORLDS_BOARD_INTENT.clear })).toEqual({ ...ordered, picked: [] });
   });
 });
 

@@ -1,8 +1,8 @@
 /**
- * What a ranking on "Wszystkie światy" is ordered by, chosen by a switch over it: its size, its
- * growth in percent, or its growth in players. A growth is drawn as a bar either side of zero on
- * one scale for the whole ranking, so a world or a profession that grows and one that shrinks read
- * apart at a glance; a size is drawn from the left.
+ * What a ranking is ordered by: its size, its growth in percent, or its growth in players. The table
+ * of worlds on "Wszystkie światy" takes one by a switch over it; the professions draw all three side
+ * by side (`profession-bars.ts`). A growth is drawn as a bar either side of zero on one scale for the
+ * whole ranking, so one that grows and one that shrinks read apart at a glance.
  */
 
 import { formatDecimal } from "@/libs/number-text.ts";
@@ -12,28 +12,19 @@ export const RANKING_ORDER = { size: "size", percent: "percent", count: "count" 
 
 export type RankingOrder = (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER];
 
-export const RANKING = { worlds: "worlds", professions: "professions" } as const;
-
-export type Ranking = (typeof RANKING)[keyof typeof RANKING];
-
-const ORDER_WORDS: Readonly<Record<RankingOrder, string>> = {
+export const ORDER_WORDS: Readonly<Record<RankingOrder, string>> = {
   [RANKING_ORDER.size]: "Liczebność",
   [RANKING_ORDER.percent]: "Wzrost %",
   [RANKING_ORDER.count]: "Wzrost liczbowo",
 };
 
-/** The switch over a ranking: one button per order, the one in force pressed. */
-export function composeOrderSwitchMarkup(ranking: Ranking, order: RankingOrder): Markup {
+/** The switch over the table of worlds: one button per order, the one in force pressed. */
+export function composeOrderSwitchMarkup(order: RankingOrder): Markup {
   const buttons = Object.values(RANKING_ORDER).map(
     (each) =>
-      composeMarkup`<button class="chip" type="button" data-ranking="${ranking}" data-ranking-order="${each}" aria-pressed="${each === order ? "true" : "false"}">${ORDER_WORDS[each]}</button>`,
+      composeMarkup`<button class="chip" type="button" data-ranking-order="${each}" aria-pressed="${each === order ? "true" : "false"}">${ORDER_WORDS[each]}</button>`,
   );
   return composeMarkup`<div class="chips ranking-order" role="group" aria-label="Kolejność">${buttons}</div>`;
-}
-
-/** Whether a growth is what the order ranks by, and so what the bars draw. */
-export function isGrowthOrder(order: RankingOrder): boolean {
-  return order !== RANKING_ORDER.size;
 }
 
 /**

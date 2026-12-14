@@ -170,9 +170,9 @@ The document and nothing else: it writes what core counted and reads a gesture b
 | `src/ui/index.html` | the page's markup, every element `document.ts` writes into |
 | `src/ui/markup.ts` | markup composed as text, every value escaped on the way in |
 | `src/ui/named-ranges.ts` | the game's named level ranges the bar offers, each group with its source and the date it was read |
-| `src/ui/profession-bars.ts` | the professions as a ranking of bars, the most numerous first, the comparison a mark: every board that shows professions draws them with it |
+| `src/ui/profession-bars.ts` | the professions as three rankings of bars side by side, by size (the comparison a mark), by growth in percent and in players: every board that shows professions draws them with it |
 | `src/ui/page.css` | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
-| `src/ui/ranking-order.ts` | what a ranking on "Wszystkie światy" is ordered by (size, growth in percent, growth in players), its switch, and a growth drawn either side of zero |
+| `src/ui/ranking-order.ts` | what a ranking is ordered by (size, growth in percent, growth in players), the switch over the table of worlds, and a growth drawn either side of zero |
 | `src/ui/sticky-bar.ts` | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 | `src/ui/history-board.ts` | "Świat → Historia" drawn: the summary, the threshold picker, the status line of the filtered path, the change table, and what each of the three charts shows |
 | `src/ui/world-levels-board.ts` | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |

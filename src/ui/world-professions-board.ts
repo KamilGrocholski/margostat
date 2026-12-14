@@ -24,8 +24,7 @@ import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout
 import { formatCount, formatFraction, formatShortDay, formatSignedCount } from "@/src/ui/count-text.ts";
 import { composeCountedWords, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
-import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
-import { RANKING_ORDER } from "@/src/ui/ranking-order.ts";
+import { composeProfessionRankingsMarkup } from "@/src/ui/profession-bars.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
@@ -83,7 +82,7 @@ function composeGainsMarkup(reading: Readonly<WorldProfessionsReading>, view: Re
     ? composeMarkup`<p class="small suspect">Na tych poziomach liczy się tylko ${formatCount(sixCount)} postaci ze wszystkich profesji: zmiana udziału to kilka osób, nie trend.</p>`
     : composeMarkup``;
   const mark = baseDay === null ? "" : ` Kreska: udział ${formatLongDay(baseDay)}.`;
-  return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><p class="small">Udział ze wszystkich sześciu profesji na tych poziomach.${mark}</p>${composeProfessionBarsMarkup(reading.professions, view.professions, RANKING_ORDER.size)}${smallNote}</section>`;
+  return composeMarkup`<section class="part"><h2>Co zyskuje, co traci <span class="quiet">· razem ${formatCount(total)}${change}</span></h2><p class="small">Udział ze wszystkich sześciu profesji na tych poziomach.${mark}</p>${composeProfessionRankingsMarkup(reading.professions, view.professions)}${smallNote}</section>`;
 }
 
 function composeChartMarkup(series: Readonly<ShareSeries>, view: Readonly<ViewState>): Markup {

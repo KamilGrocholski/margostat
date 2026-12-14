@@ -20,7 +20,7 @@ import { composeChartFailedMarkup, type BoardMarkup } from "@/src/ui/board-statu
 import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
 import type { HistoryChart } from "@/src/ui/history-board.ts";
 import { ALL_WORLDS_BOARD_INTENT, INDEX_CHART, type AllWorldsBoardIntent } from "@/src/ui/all-worlds-board.ts";
-import { RANKING, RANKING_ORDER } from "@/src/ui/ranking-order.ts";
+import { RANKING_ORDER } from "@/src/ui/ranking-order.ts";
 import { LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/src/ui/world-levels-board.ts";
 import { composeHistogramTip } from "@/src/ui/histogram-tip.ts";
 import {
@@ -513,15 +513,12 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       }
       return;
     }
-    // The switch over a ranking: what it is ordered by, read against the vocabularies it was written from
+    // The switch over the table of worlds: what it is ordered by, read against the vocabulary it was written from
     const orderButton = target.closest("[data-ranking-order]");
     if (orderButton !== null) {
-      const ranking = Object.values(RANKING).find((each) => each === orderButton.getAttribute("data-ranking")) ?? null;
       const order = Object.values(RANKING_ORDER).find((each) => each === orderButton.getAttribute("data-ranking-order")) ?? null;
-      if (ranking !== null) {
-        if (order !== null) {
-          listeners.onAllWorldsBoard({ kind: ALL_WORLDS_BOARD_INTENT.order, ranking, order });
-        }
+      if (order !== null) {
+        listeners.onAllWorldsBoard({ kind: ALL_WORLDS_BOARD_INTENT.order, order });
       }
       return;
     }

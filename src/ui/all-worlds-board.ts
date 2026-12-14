@@ -38,8 +38,8 @@ import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout
 import { composeCountedWords, composeProfessionNames, composeRangeWords } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 import { composeBoardTitle, type BoardMarkup } from "@/src/ui/board-status.ts";
-import { composeProfessionBarsMarkup } from "@/src/ui/profession-bars.ts";
-import { composeGrowthBarMarkup, composeOrderSwitchMarkup, isGrowthOrder, RANKING, RANKING_ORDER, type Ranking, type RankingOrder } from "@/src/ui/ranking-order.ts";
+import { composeProfessionRankingsMarkup } from "@/src/ui/profession-bars.ts";
+import { composeGrowthBarMarkup, composeOrderSwitchMarkup, RANKING_ORDER, type RankingOrder } from "@/src/ui/ranking-order.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
@@ -48,18 +48,16 @@ export type AllWorldsBoardState = {
   readonly picked: readonly string[];
   /** What the table of worlds is ordered by: a growth per week, as the table always ranked. */
   readonly worldOrder: RankingOrder;
-  /** What the professions are ordered by: their size, as every other board shows them. */
-  readonly professionOrder: RankingOrder;
 };
 
-export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [], worldOrder: RANKING_ORDER.percent, professionOrder: RANKING_ORDER.size };
+export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [], worldOrder: RANKING_ORDER.percent };
 
 export const ALL_WORLDS_BOARD_INTENT = { toggle: "toggle", clear: "clear", order: "order" } as const;
 
 export type AllWorldsBoardIntent =
   | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.toggle; readonly world: string }
   | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.clear }
-  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.order; readonly ranking: Ranking; readonly order: RankingOrder };
+  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.order; readonly order: RankingOrder };
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
   [LEVEL_BAR_GAP.daysBetweenPresets]:
@@ -132,7 +130,7 @@ export function applyAllWorldsBoardIntent(state: Readonly<AllWorldsBoardState>, 
       return { ...state, picked: [] };
     }
     case ALL_WORLDS_BOARD_INTENT.order: {
-      return intent.ranking === RANKING.worlds ? { ...state, worldOrder: intent.order } : { ...state, professionOrder: intent.order };
+      return { ...state, worldOrder: intent.order };
     }
   }
 }
@@ -158,7 +156,7 @@ export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Re
       return {
         title,
         line,
-        body: composeMarkup`${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked, state.worldOrder)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view, state.professionOrder)}`,
+        body: composeMarkup`${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked, state.worldOrder)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`,
       };
     }
   }
@@ -225,7 +223,7 @@ function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonl
     order === RANKING_ORDER.count && reading.rows.some(({ isOtherPeriod }) => isOtherPeriod)
       ? composeMarkup`<p class="small suspect">Świat z innym okresem zmienia się przez inny czas: jego wzrost liczbowo nie stoi z resztą na równi.</p>`
       : composeMarkup``;
-  return composeMarkup`<div class="column column-table">${composeOrderSwitchMarkup(RANKING.worlds, order)}<div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="growth-head">${ORDER_HEADINGS[order]}</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}${otherNote}</div>`;
+  return composeMarkup`<div class="column column-table">${composeOrderSwitchMarkup(order)}<div class="table-scroll"><table class="ranking"><thead><tr><th>Świat</th><th class="growth-head">${ORDER_HEADINGS[order]}</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Na tydzień</th><th>Okres</th></tr></thead><tbody>${rows}${missing}</tbody></table></div>${smallNote}${otherNote}</div>`;
 }
 
 function composeRowMarkup(row: Readonly<WorldRow>, picked: readonly string[], order: RankingOrder, value: number | null, widest: number): Markup {
@@ -364,7 +362,7 @@ function foldIndexRounds(lines: readonly { readonly world: string; readonly star
   });
 }
 
-function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>, order: RankingOrder): Markup {
+function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {
   const kept = view.professions.length === PROFESSIONS.length ? "" : ` (${composeProfessionNames(view.professions)})`;
   const scope = reading.commonDay === null ? "" : `, ${formatWorldCount(reading.total.worldCount)} z ${formatShortDay(reading.commonDay)}`;
   const title = composeMarkup`<h2>Profesje${kept}, ${composeRangeWords(view)}${scope}</h2>`;
@@ -375,5 +373,5 @@ function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Re
     }
     return composeMarkup`<section class="part">${title}${composeFilesProgressMarkup(files)}</section>`;
   }
-  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana${isGrowthOrder(order) ? "" : " i kreska"} od migawek porównania tych światów.</p>${composeOrderSwitchMarkup(RANKING.professions, order)}${composeProfessionBarsMarkup(shares, view.professions, order)}</section>`;
+  return composeMarkup`<section class="part">${title}<p class="small">Udział wśród ${view.days === null ? "wszystkich postaci" : `graczy ${formatDaysWords(view.days)}`} ze wszystkich sześciu profesji na tych poziomach; zmiana i kreska od migawek porównania tych światów.</p>${composeProfessionRankingsMarkup(shares, view.professions)}</section>`;
 }

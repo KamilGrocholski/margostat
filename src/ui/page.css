@@ -713,14 +713,34 @@ a {
 }
 
 /*
- * The professions as a ranking of bars: one grid, so the names, the tracks and the figures stand
- * in columns across the rows. Below 56em the change takes its own line under the track.
+ * The professions as three rankings side by side: by size, by growth in percent, by growth in
+ * players. Size carries two figures to a growth's one, so it takes the wider column. Below 56em
+ * they stand one under another.
  */
+.profession-rankings {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr;
+  align-items: start;
+  gap: var(--space-xl);
+  margin-top: var(--space-m);
+}
+
+.profession-ranking h3 {
+  margin: 0 0 var(--space-s);
+  color: var(--text-quiet);
+  font-size: var(--text-size);
+}
+
+/* One grid per ranking, so its names, tracks and figures stand in columns across the rows. */
 .profession-bars {
   display: grid;
-  grid-template-columns: max-content minmax(6em, 1fr) max-content max-content;
+  grid-template-columns: max-content minmax(4em, 1fr) max-content;
   align-items: center;
   gap: var(--space-s) var(--space-m);
+}
+
+.profession-bars-points {
+  grid-template-columns: max-content minmax(4em, 1fr) max-content max-content;
 }
 
 .profession-bar {
@@ -800,11 +820,16 @@ a {
 }
 
 @media (max-width: 56em) {
-  .profession-bars {
+  .profession-rankings {
+    grid-template-columns: 1fr;
+  }
+
+  /* On a phone the change of share takes its own line under the track. */
+  .profession-bars-points {
     grid-template-columns: max-content minmax(4em, 1fr) max-content;
   }
 
-  .profession-bar > :last-child {
+  .profession-bars-points > .profession-bar > :last-child {
     grid-column: 2 / -1;
   }
 }
