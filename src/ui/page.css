@@ -904,8 +904,12 @@ a {
   font-size: var(--text-size-small);
 }
 
+/*
+ * Wide enough for its placeholder whole: at 7ch the border and the padding came out of the
+ * width, and "np. 64" read "np. 6" (seen 2026-12-14). The content is 7ch, the frame added to it.
+ */
 .level {
-  width: 7ch;
+  width: calc(7ch + 2 * var(--space-s) + 2 * var(--line));
 }
 
 select {

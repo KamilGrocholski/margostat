@@ -1114,4 +1114,11 @@ describe("tooltips, marks and the author's links", () => {
     expect(element(harness, ".top .source svg")).not.toBeNull();
     expect([...harness.window.document.querySelectorAll(".author img")].map((image) => image.getAttribute("src"))).toEqual(["vendor/bmc-button.png", "vendor/bmc-button.png"]);
   });
+
+  test("every link off the page opens in a new tab, and the page it leaves stays out of its reach", () => {
+    const harness = openPage("");
+    const leaving = [...harness.window.document.querySelectorAll("a[href^='http']")];
+    expect(leaving).toHaveLength(5);
+    expect(leaving.map((link) => `${link.getAttribute("target")}|${link.getAttribute("rel")}`)).toEqual(Array(5).fill("_blank|noopener"));
+  });
 });
