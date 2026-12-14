@@ -2,7 +2,7 @@
 
 A scraper for the player rankings of [Margonem](https://www.margonem.pl) and a static dashboard on GitHub Pages.
 
-**Live: https://kamilgrocholski.github.io/chary/**
+**Live: https://kamilgrocholski.github.io/margostat/**
 
 ## Commands
 

@@ -20,7 +20,7 @@ afterEach(async () => {
 });
 
 async function open(hash: string, hasChart: boolean) {
-  const window = new Window({ url: `https://example.org/chary/${hash}` });
+  const window = new Window({ url: `https://example.org/margostat/${hash}` });
   windows.push(window);
   window.document.write(markup);
   const fetched: string[] = [];
@@ -29,7 +29,7 @@ async function open(hash: string, hasChart: boolean) {
   Object.assign(window, {
     fetch: async (url: URL) => {
       fetched.push(url.href);
-      const text = files.get(url.pathname.replace(/^\/chary/, ""));
+      const text = files.get(url.pathname.replace(/^\/margostat/, ""));
       return text === undefined ? new Response("", { status: 404 }) : new Response(text);
     },
   });
@@ -61,9 +61,9 @@ describe("the page started in a browser", () => {
     const { started, fetched, drawn, errors, window } = await open("#swiat/brutal/historia", true);
     expect(started).toBeNull();
     expect(fetched.sort()).toEqual([
-      "https://example.org/chary/levels/brutal.json",
-      "https://example.org/chary/manifest.json",
-      "https://example.org/chary/trends.json",
+      "https://example.org/margostat/levels/brutal.json",
+      "https://example.org/margostat/manifest.json",
+      "https://example.org/margostat/trends.json",
     ]);
     expect(window.document.getElementById("boardTitle")!.textContent).toBe("Brutal · Historia");
     expect(drawn).toEqual(["population", "active", "professions"]);

@@ -1211,7 +1211,7 @@ describe("tooltips, marks and the author's links", () => {
   test("the source and the coffee stand in the top bar, and the footer adds MargoMeter", () => {
     const harness = openPage("");
     const hrefs = (selector: string) => [...harness.window.document.querySelectorAll(`${selector} a`)].map((link) => link.getAttribute("href"));
-    const source = "https://github.com/KamilGrocholski/chary";
+    const source = "https://github.com/KamilGrocholski/margostat";
     const coffee = "https://www.buymeacoffee.com/KamilGrocholski";
     expect(hrefs(".top .author")).toEqual([source, coffee]);
     expect(hrefs(".footer .author")).toEqual([source, coffee, "https://kamilgrocholski.github.io/margometer/"]);

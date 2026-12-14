@@ -16,9 +16,8 @@ GitHub Pages. It fetches the player ranking of every tracked world, writes snaps
 browse and filter them with no backend. **It reads and does nothing else**: no account, no game client, no
 automation, one request per second against a public ranking page. `PRODUCT.md` says what it is for.
 
-- **Live:** https://kamilgrocholski.github.io/chary/ · **Repo:** `git@github.com:KamilGrocholski/chary.git`. The
-  project is **MargoStat**, the repository `chary`, the npm id `margostat` (npm forbids capitals). None of the three
-  disagreements is a mistake.
+- **Live:** https://kamilgrocholski.github.io/margostat/ · **Repo:** `git@github.com:KamilGrocholski/margostat.git`.
+  The project is **MargoStat**, the repository and the npm id `margostat` (npm forbids capitals).
 - **Data source:** `https://www.margonem.pl/ladder/<world>?page=N`.
 - **Bun and TypeScript throughout.** One runtime dependency, `cheerio`, kept by design §9.2; one
   vendored library, Chart.js. `bun build` ships inside Bun and is not a dependency.
