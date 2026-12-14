@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { STREAM, type Stream } from "@/src/ports/console.ts";
+import { STREAM, type Stream } from "@/lib/ports/console.ts";
 import { EXIT_CODE, initDataStatusIo, runDataStatus } from "@/tools/data-status.ts";
 
 async function run(argumentTexts: string[], publicDirectory: string) {
@@ -13,7 +13,7 @@ async function run(argumentTexts: string[], publicDirectory: string) {
 }
 
 describe("over public/ as it stands", () => {
-  // The layout is pinned in test/core/format-data-status.test.ts; this holds the measurement it is fed.
+  // The layout is pinned in test/scraper/format-data-status.test.ts; this holds the measurement it is fed.
   test("every world of trends.json, every snapshot file of theirs, and the Pages limit", async () => {
     const { code, lines } = await run([], "public");
     expect(code).toBe(EXIT_CODE.done);

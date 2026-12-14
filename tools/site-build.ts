@@ -1,19 +1,19 @@
 /**
  * `site:build` (design §11 step 9): the page, put together in `dist/site/`: the markup and the
- * stylesheet of `src/ui/`, and `page.js`, the bundle of the browser entry. The data stays in
+ * stylesheet of `web/`, and `page.js`, the bundle of the browser entry. The data stays in
  * `public/`, and `site:serve` and `deploy.yml` lay the one over the other: nothing here writes
  * into `public/`.
  */
 
 import { mkdir } from "node:fs/promises";
 import path from "node:path";
-import { Caught } from "@/libs/errors.ts";
-import { CommandUnreadable } from "@/src/core/parse-scrape-command.ts";
-import { MargoStatToolError } from "@/src/core/margostat-tool-error.ts";
-import { STREAM, type Console } from "@/src/ports/console.ts";
-import { StoreFailed, writeTextAtomically } from "@/src/ports/file-system.ts";
-import { buildPageBundle, SITE_DIRECTORY, type PageBundleFailed, type PageBundleFile } from "@/src/ports/page-bundle.ts";
-import { settle } from "@/src/ports/settle.ts";
+import { Caught } from "@/lib/errors.ts";
+import { CommandUnreadable } from "@/scraper/parse-scrape-command.ts";
+import { MargoStatToolError } from "@/shared/margostat-tool-error.ts";
+import { STREAM, type Console } from "@/lib/ports/console.ts";
+import { StoreFailed, writeTextAtomically } from "@/shared/file-system.ts";
+import { buildPageBundle, SITE_DIRECTORY, type PageBundleFailed, type PageBundleFile } from "@/web/page-bundle.ts";
+import { settle } from "@/lib/ports/settle.ts";
 
 export type SiteBuildIo = {
   readonly console: Console;
@@ -27,10 +27,10 @@ export const EXIT_CODE = { done: 0, failed: 1, unreadable: 2 } as const;
 export const SITE_BUILD_USAGE = `usage: bun tools/site-build.ts [--help]
   builds the page into dist/site/: index.html, page.css and page.js`;
 
-/** Copied from `src/ui/` as they stand. */
+/** Copied from `web/` as they stand. */
 export const PAGE_SOURCE_FILES = ["index.html", "page.css"] as const;
 
-const PAGE_SOURCE_DIRECTORY = "src/ui";
+const PAGE_SOURCE_DIRECTORY = "web";
 
 export async function runSiteBuild(argumentTexts: readonly string[], io: SiteBuildIo): Promise<number> {
   // The command line: nothing, or --help

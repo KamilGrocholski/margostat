@@ -157,7 +157,7 @@ columns need and the chart takes the rest, so no column of the table is scrolled
 ## Typography
 
 The system font stack at 13 px, as MargoMeter. The boards also spell 11 px, and it becomes a token with its first use
-in `src/ui/`, named for its role, and not before (`AGENTS.md` **C7**).
+in `web/`, named for its role, and not before (`AGENTS.md` **C7**).
 
 | Token | Value | Use |
 | --- | --- | --- |

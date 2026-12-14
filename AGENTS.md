@@ -74,7 +74,9 @@ main:<path>` at `3712ecb`. A `§N` cited by a transcript is read against `main:A
 
 ## Safety
 
-The shapes every function in `libs/`, `src/core/`, `src/ports/`, `src/runtime/`, `src/ui/` and `tools/` keeps.
+The shapes every function in `lib/`, `shared/`, `scraper/`, `web/` and `tools/` keeps. The directories are domains,
+and flat: a file's **layer** (core, port, runtime or ui, design §9) is the one its row in
+[`docs/structure.md`](docs/structure.md) gives it, and a rule below that names a layer means the files marked so.
 
 - **S1.** Simple, explicit control flow. No recursion, direct or indirect. Observation: a function reaching itself
   through any chain of calls.
@@ -96,9 +98,10 @@ The shapes every function in `libs/`, `src/core/`, `src/ports/`, `src/runtime/`,
   unbounded collection is `[ASK]`.
 - **S8.** Split compound conditions into nested branches rather than `&&` chains, and state invariants positively:
   `if (index < count)`, not `if (index >= count)`.
-- **S9. `libs/`, `src/core/` and `src/ui/` are synchronous.** `async`, `await`, `Promise` and `.then` stand only in
-  `src/ports/`, `src/runtime/` and `tools/` (design T4). A round must replay from captured pages with injected faults,
-  and that needs a core that never waits. Observation: one of those four words in the three synchronous directories.
+- **S9. A core or ui file is synchronous.** `async`, `await`, `Promise` and `.then` stand only in a port, a runtime
+  file and `tools/` (design T4). In `lib/` the ports are `lib/ports/`, and everything else there is core. A round must
+  replay from captured pages with injected faults, and that needs a core that never waits. Observation: one of those
+  four words in a file `docs/structure.md` marks core or ui.
 - **S10. An `if` that does not leave has an `else`.** An `if` whose body ends by `return`, `continue`, `break` or
   `throw` is a guard, and what follows it is its `else`. Any other `if` handles in its `else` the case it did not
   take, or asserts there what holds (**A2**). It stands alone only where nothing happens and nothing holds in its
@@ -112,7 +115,7 @@ The shapes every function in `libs/`, `src/core/`, `src/ports/`, `src/runtime/`,
 
 ## Purity
 
-What a function may touch, across `libs/`, `src/` and `tools/`. After Carmack.
+What a function may touch, across `lib/`, `shared/`, `scraper/`, `web/` and `tools/`. After Carmack.
 
 - **P1. A function's verb states its purity, and the function keeps it.** **N2**'s table gives each verb one. A
   **strong** function reads only its parameters and module constants, changes none of them and returns a value. A
@@ -140,7 +143,7 @@ What a function may touch, across `libs/`, `src/` and `tools/`. After Carmack.
 - **A3.** Split compound assertions: `assert(a); assert(b);`, never `assert(a && b)`.
 - **A4.** The message names the **invariant**, not the condition. _(by reading)_
 - **A5.** Assertions are live in the shipped bundle. Nothing strips them for production.
-- **A6. `libs/assert.ts` is the assertion module**, `assert` and `assertDefined`, carried over from
+- **A6. `lib/assert.ts` is the assertion module**, `assert` and `assertDefined`, carried over from
   `main:src/lib/assert.ts`. Bun has no `@std/assert`. Its `AssertionFailure` stands outside both error hierarchies
   (**E3**): a broken invariant has no code, because nobody handles it. Tests use `expect`.
 - **A7. A failed assertion becomes state at the nearest boundary**, through `attempt` (**E4**). On the page, the
@@ -148,8 +151,8 @@ What a function may touch, across `libs/`, `src/` and `tools/`. After Carmack.
   stack trace it is.
 - **A8. An assertion is not a failure.** `assert` is for what must never happen. A failure you know can occur is
   returned (**E1**), and `AssertionFailure` is never matched by `instanceof`.
-- **A9. `src/ui/` asserts nothing.** It reads readings and writes the document, and an invariant fails earlier, in
-  core (design §10). Observation: an import of `libs/assert.ts` under `src/ui/`.
+- **A9. A ui file asserts nothing.** It reads readings and writes the document, and an invariant fails earlier, in
+  core (design §10). Observation: an import of `lib/assert.ts` in a file `docs/structure.md` marks ui.
 - **A10. An assertion the compiler already guarantees is not one.** Delete the line and run `bun run typecheck`: if
   the tree still type-checks and no narrowing was lost, it held nothing. A value crossing a boundary (**E5**) is
   not this case. **But first ask whether the type can be made exact**: an assertion over a type that could have been
@@ -179,12 +182,12 @@ The failure map is design §5.3 for the page and design §6 for the scraper.
 
   The brand goes in `name`, where a console shows it first. The original is its `cause` when wrapping. A bound in it
   is `maximum: number`, filled from the constant that owns the number. Observation: a bare `new Error(…)`, or
-  `extends Error` outside the two base files and `libs/assert.ts`.
-- **E4. A broad catch stands in exactly two functions**: `attempt` in `libs/errors.ts`, which answers what the call
-  returned or a `Caught` holding what was thrown, and its asynchronous twin `settle` in `src/ports/settle.ts`, which
-  answers the same of a promise. `settle` stands in `src/ports/` because `libs/` is synchronous (**S9**); decided
-  2026-12-13 by the maintainer. Each call to either sits at one of **E5**'s boundaries. Observation: a `catch`, or a
-  `.then` handed a rejection handler, anywhere else in `libs/`, `src/` or `tools/`. Paid for in `main`: `getLatestSnapshotCount` swallowed
+  `extends Error` outside the two base files and `lib/assert.ts`.
+- **E4. A broad catch stands in exactly two functions**: `attempt` in `lib/errors.ts`, which answers what the call
+  returned or a `Caught` holding what was thrown, and its asynchronous twin `settle` in `lib/ports/settle.ts`, which
+  answers the same of a promise. `settle` stands in `lib/ports/` because the rest of `lib/` is synchronous (**S9**);
+  decided 2026-12-13 by the maintainer. Each call to either sits at one of **E5**'s boundaries. Observation: a
+  `catch`, or a `.then` handed a rejection handler, anywhere else in `lib/`, `shared/`, `scraper/`, `web/` or `tools/`. Paid for in `main`: `getLatestSnapshotCount` swallowed
   everything down to a typo of ours and answered `null`, which reads as "a world with no history".
 - **E5. The boundaries are enumerable, and a new one is `[ASK]`.** An unlisted broad catch cannot be told from a
   swallowed bug.
@@ -201,7 +204,7 @@ The failure map is design §5.3 for the page and design §6 for the scraper.
 
 - **E6. `null` or a failure: the reason decides.** `T | null` in a type means the source did not state it, which is
   a fact. A reading answers `T | null` where it has **one** reason to fail and its name says it, as every primitive
-  of `libs/` does (**C12**). Where it has more than one, or where the reason must travel on, it answers a failure.
+  of `lib/` does (**C12**). Where it has more than one, or where the reason must travel on, it answers a failure.
   **`0` is never a failed read**: zero is a measurement.
 - **E7. Every failure meets a fate, and the compiler holds the table.** Each side has a `FAILURE_FATES` record keyed
   by `code`, so a new failure class without an entry fails `bun run typecheck`.
@@ -265,7 +268,7 @@ The failure map is design §5.3 for the page and design §6 for the scraper.
   (`getActivityBucket`), a file read (`getLatestSnapshotCount`) and the network (`getJsonFromUrl`) (design §1).
   `compose` is the residue, not the default. Another verb is allowed where it is more precise, never as a synonym
   for one above, and its purity is none. A predicate opened by **N5**'s prefixes is strong. Observation: a function
-  in `libs/`, `src/` or `tools/` whose name starts with `get`.
+  in `lib/`, `shared/`, `scraper/`, `web/` or `tools/` whose name starts with `get`.
 - **N3. Units and qualifiers go last**, by descending significance, in constants too: `PAGES_MAXIMUM`,
   `pauseMillisecondsMinimum`. A bound is a qualifier like any other. **A unit is spelled in full**: `Milliseconds`,
   never `Ms`.
@@ -308,13 +311,15 @@ has to answer to, `set` in a property descriptor, `byProf` as a column of `trend
 - **C3.** A comment states what is true of the code **now**, never how it came to be. _(by reading)_
 - **C4.** A file's docblock says what the file is for, in at most eight lines of prose. Plain description belongs
   there and nowhere else.
-- **C5. Every import is written from the repository root**: `@/libs/assert.ts`, never `./assert.ts`, at no depth, and
+- **C5. Every import is written from the repository root**: `@/lib/assert.ts`, never `./assert.ts`, at no depth, and
   always with the extension. `@/*` maps to the root (`tsconfig.json`), so a path reads the same wherever it appears.
   Observation: an import specifier starting with `.`.
-- **C6. The layers import downward.** `libs/` imports nothing of ours. `src/core/` imports `libs/`. `src/ports/` and
-  `src/ui/` import `src/core/` and `libs/`, and not each other. `src/runtime/` imports all four, and `tools/` imports
-  `src/runtime/` and below. Nothing imports `tools/`. Within `src/ui/`, the document belongs to
-  `src/ui/document.ts`, and Chart.js owns its canvases (design §10). Observation: an import against that direction.
+- **C6. The domains import downward, and so do the layers within them.** `lib/` imports nothing of ours but
+  itself. `shared/` imports `lib/`. `scraper/` and `web/` import `shared/` and `lib/`, and **never each other**: the
+  page bundles no `cheerio` because nothing in `web/` can reach the ranking's parser. `tools/` imports anything
+  below, and nothing imports `tools/`. Within the domains, by the layer `docs/structure.md` gives each file: core
+  imports core; port and ui import core, and not each other; runtime imports all three. The document belongs to
+  `web/document.ts`, and Chart.js owns its canvases (design §10). Observation: an import against either direction.
 - **C7. Nothing exists before it is needed**: files, directories, modules, tools, guards and documents alike. A
   shared module appears at the **second** consumer; a guard, when there is something to guard; a tool, with the
   question it answers. `main` deleted a whole module that existed "for later" (`aggregate.ts`, whose fields no view
@@ -323,26 +328,26 @@ has to answer to, `set` in a property descriptor, `byProf` as a column of `trend
 - **C8. A file holds one subject, however long that subject runs.** A **second** subject forces a split, never a line
   count.
 - **C9.** No file only re-exports; the import goes to the real module.
-- **C10. No `!` in `libs/`, `src/` or `tools/`.** Use `assertDefined`, after asking whether the type can be made
+- **C10. No `!` in `lib/`, `shared/`, `scraper/`, `web/` or `tools/`.** Use `assertDefined`, after asking whether the type can be made
   exact (**A10**). Tests keep `!`.
 - **C11. A value never wears a type nobody checked.** No type assertion but `as const` and `satisfies`, no `any`, no
   `@ts-` directive. A value is narrowed by a guard: a `value is X` predicate, an `instanceof`, a field reader. The
   case that keeps escaping is `JSON.parse`: `JSON.parse(…) as FilterFile` is how a truncated file became a snapshot
   with `undefined` columns (`main:AGENTS.md §9.5`). Tests keep the cast.
 - **C12. A construct with more than one spelling in JavaScript, or one that can answer a value nobody wrote, belongs
-  to a primitive in `libs/`.** `Number("")` is `0`, and `0` is a good honor reading, so a cell that arrived empty must
+  to a primitive in `lib/`.** `Number("")` is `0`, and `0` is a good honor reading, so a cell that arrived empty must
   not look like one that arrived as zero. The modules came over from `main:src/lib/` in design §11 step 1, and each
   one's docblock lists what its construct invents:
 
   | Module | Owns |
   | --- | --- |
-  | `libs/number-text.ts` | `Number()`, `parseInt`, `parseFloat`, unary `+`, `typeof … === "number"`, `String()` on a number |
-  | `libs/json-text.ts` | `JSON.parse` and its `try`/`catch`, `JSON.stringify` |
-  | `libs/timestamp.ts` | `Date.parse`, `new Date(text)` |
-  | `libs/text-order.ts` | `localeCompare`: which snapshot is newest must not depend on a locale |
-  | `libs/byte-size.ts` | `1024` and its powers |
+  | `lib/number-text.ts` | `Number()`, `parseInt`, `parseFloat`, unary `+`, `typeof … === "number"`, `String()` on a number |
+  | `lib/json-text.ts` | `JSON.parse` and its `try`/`catch`, `JSON.stringify` |
+  | `lib/timestamp.ts` | `Date.parse`, `new Date(text)` |
+  | `lib/text-order.ts` | `localeCompare`: which snapshot is newest must not depend on a locale |
+  | `lib/byte-size.ts` | `1024` and its powers |
 
-  Reading answers `null` and throws nothing; writing asserts (**E8**). Look in `libs/` first. A construct that meets
+  Reading answers `null` and throws nothing; writing asserts (**E8**). Look in `lib/` first. A construct that meets
   the criterion and is not there is added there, even for one caller, with its row above.
 - **C13. A literal earns a name by being spelled twice, or by deciding something**, and not by "no magic numbers".
   `maxRotation: 45` says what it is. A literal shared across a **file boundary** is a different problem that a name
@@ -443,7 +448,7 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
   the period a chart describes.
 - **U9. `null` in `days` becomes `−1` in a typed array, and the never-online check comes before the threshold.**
   `−1 > maximum` is false, so a reversed order puts accounts never used into every activity threshold. One place:
-  `isNeverOnline` in `libs/vocabulary.ts`.
+  `isNeverOnline` in `shared/vocabulary.ts`.
 - **U10. The denominator of a share is the unfiltered population**, not the filtered set, which would sum to 100%.
 - **U11. An activity filter eats the thresholds wider than itself.** At "≤ 3 dni" the "≤ 7 dni" threshold counts the
   same players as the matches, and three lines on top of each other look like confirmation of something.
@@ -467,7 +472,7 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
 
 - **L1. Write English**: code, comments, tests, documents, commits. An identifier never carries a Polish character.
 - **L2. One exception: the text a player reads**, and what must match the ranking's own spelling:
-  - every Polish string a player reads, in `src/ui/` and in the page's markup (`index.html`, `trends.html`,
+  - every Polish string a player reads, in the ui files of `web/` and in the page's markup (`index.html`, `trends.html`,
     `404.html`): titles, labels, `aria-label`s, placeholders, status and error copy, `lang="pl"`;
   - the profession names, and the keys that match scraped material: the ranking's letter code, its "N dni temu",
     the captured page in `test/fixtures/`;
@@ -596,8 +601,8 @@ finding its subject, and only the second catches one that finds too much.
 | --- | --- |
 | `bun run typecheck`: `strict`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedIndexedAccess` | **C16**, **S5**: parameters |
 | `deploy.yml`: the gate before every publish; `ci.yml`: the gate and `site:build` on every push and pull request | **W1** |
-| `test/ui/page-style.test.ts` | `DESIGN.md`'s Token Rule over `src/ui/`, its `:root` equal to the token tables, its contrast figures measured |
-| `test/tools/language.test.ts` | **L1**–**L2** over `libs/`, `src/`, `tools/` and `test/`: the files allowed to speak Polish, in both directions |
+| `test/web/page-style.test.ts` | `DESIGN.md`'s Token Rule over `web/`, its `:root` equal to the token tables, its contrast figures measured |
+| `test/tools/language.test.ts` | **L1**–**L2** over `lib/`, `shared/`, `scraper/`, `web/`, `tools/` and `test/`: the files allowed to speak Polish, in both directions |
 
 `main`'s `source-layout` and `type-agreement` guards went with the code they held. Their rules over this tree are
 held by reading until a guard of this file's runs.

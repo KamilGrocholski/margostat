@@ -1,10 +1,10 @@
 import { describe, expect, test } from "bun:test";
-import { Caught } from "@/libs/errors.ts";
-import { STREAM, type Stream } from "@/src/ports/console.ts";
-import { LadderUnreachable } from "@/src/ports/ladder.ts";
-import { encodeLadderPageText, initSimulatedLadder, type LadderScript } from "@/src/ports/simulated-ladder.ts";
-import { initSimulatedSnapshotStore } from "@/src/ports/simulated-snapshot-store.ts";
-import { initSimulatedTime } from "@/src/ports/simulated-time.ts";
+import { Caught } from "@/lib/errors.ts";
+import { STREAM, type Stream } from "@/lib/ports/console.ts";
+import { LadderUnreachable } from "@/scraper/ladder.ts";
+import { encodeLadderPageText, initSimulatedLadder, type LadderScript } from "@/scraper/simulated-ladder.ts";
+import { initSimulatedSnapshotStore } from "@/scraper/simulated-snapshot-store.ts";
+import { initSimulatedTime } from "@/lib/ports/simulated-time.ts";
 import { EXIT_CODE, runScrape } from "@/tools/scrape.ts";
 
 const captured = await Bun.file("test/fixtures/ladder-aether-p1.html").text();

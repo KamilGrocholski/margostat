@@ -9,7 +9,7 @@ reader on GitHub.
 
 | What | On what terms |
 | --- | --- |
-| `src/`, `libs/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT, `LICENSE` |
+| `lib/`, `shared/`, `scraper/`, `web/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT, `LICENSE` |
 | `public/worlds/`, `public/manifest.json`, `public/trends.json`, the level files, `test/fixtures/`, `test/transcripts/` | **not open source**: Margonem's ranking, below |
 | `public/vendor/chart.umd.min.js` | Chart.js, MIT, below |
 | `public/vendor/bmc-button.png`, `design/2026-12-13-redesign/local-preview/bmc-button.png` | Buy Me a Coffee's, below |

@@ -2,8 +2,8 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
-import { STREAM, type Stream } from "@/src/ports/console.ts";
-import { initDiskPublicDirectory } from "@/src/ports/public-directory.ts";
+import { STREAM, type Stream } from "@/lib/ports/console.ts";
+import { initDiskPublicDirectory } from "@/scraper/public-directory.ts";
 import { EXIT_CODE, runDataRebuild } from "@/tools/data-rebuild.ts";
 
 const scratch = await mkdtemp(path.join(tmpdir(), "margostat-rebuild-"));

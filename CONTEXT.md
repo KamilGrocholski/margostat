@@ -15,7 +15,7 @@ claim (**V1**). An identifier spells it `ladder`, the word of its address (**N9*
 prose), API
 
 **World**: One Margonem game world, such as `aether`. The unit everything is scoped to. A name goes into a URL **and**
-into a file path, so it is validated against `[a-z0-9-]` before either. The tracked ones are listed in `src/worlds.ts`.
+into a file path, so it is validated against `[a-z0-9-]` before either. The tracked ones are listed in `shared/tracked-worlds.ts`.
 _Avoid_: server, realm
 
 **Page**: One `?page=N` of the ranking: a hundred rows. An **offset into a live list**, not an address in a fixed one:

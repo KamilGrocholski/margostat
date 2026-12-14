@@ -2,7 +2,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { STREAM, type Stream } from "@/src/ports/console.ts";
+import { STREAM, type Stream } from "@/lib/ports/console.ts";
 import { EXIT_CODE, PORT_DEFAULT, readServedFile, runSiteServe } from "@/tools/site-serve.ts";
 
 let directory: string;

@@ -1,16 +1,29 @@
-# MargoStat, rewritten: from the page down to `libs/`
+# MargoStat, rewritten: from the page down to `lib/`
 
 **Status: accepted by the maintainer on 2026-12-13, after its seven calls were answered (§13). Built through §11
 step 9 on 2026-12-14.** It is the architecture the tree is built to: a signature here that the code does not match is a
 finding in one of the two. This document owns the layers, ports, types, the process and the failure map. The rules that bind the code
 belong to `AGENTS.md`, which the rewrite restates (§12). This document cites those rules and does not repeat them.
 
+**Amended 2026-12-14 by the maintainer: the tree is split by domain, not by layer.** The layers of §7–§10 (core,
+port, runtime, ui) stand as drawn, but none of them owns a directory any more. The tree is:
+- `lib/`: universal; its shared ports are in `lib/ports/`;
+- `shared/`: Margonem and the data contract;
+- `scraper/`;
+- `web/`;
+- `tools/`.
+
+Each one is flat. A file's layer is the one its row in `docs/structure.md` gives it, and `web/` and `scraper/` never
+import each other (`AGENTS.md` **C6**). The reason was taste plus one count: split by layer, `src/core/` held 37 files
+and none of them showed which side read it. The paths in §1 and §11 are the tree as it stood when those sections were
+written.
+
 Drawn 2026-12-13 on `rewrite/2026-12`, branched from `main` @ `3712ecb`. Every figure that describes the old tree or
 the data was measured there, on that date, over `public/worlds/` as committed in `e2ee79e` (454 snapshots, 21
 worlds).
 
 **How it is written.** The document is planned top-down and the code is built bottom-up. The sections run from what a
-player sees (§3) down to the signatures in `libs/` (§9). §11 builds the tree in the opposite order, and each layer is
+player sees (§3) down to the signatures in `lib/` (§9). §11 builds the tree in the opposite order, and each layer is
 green before the next one starts. The style is TigerBeetle, Carmack and Mat Ryer together, as in MargoMeter
 (`~/Projects/margometer/docs/design.md`):
 - TigerBeetle: limits, assertions that stay on, failures returned, a deterministic core;
@@ -65,7 +78,7 @@ What carries over unchanged:
 | T1 | Two kinds of error. | A failure that can happen is **returned** beside the value, typed `T \| SomeError`. The error is an instance of a branded subclass with a `code`, so the hierarchy of today's §9.5 stays and only the `throw` goes. A broken invariant is an assertion. Decided 2026-12-13 by the maintainer. |
 | T2 | A limit on everything. | Every collection that grows with input states a maximum, from a measurement (§9.3). |
 | T3 | Polite by construction. | The ladder port is the only thing that reaches Margonem; its pause can be lengthened by the server and never shortened. A retry retries one page. |
-| T4 | A deterministic core. | `src/core/` is pure: no clock, no disk, no network, no `async`. A round replays from captured pages with injected faults (429, a truncated file, a page that shifted) — the VOPR idea, at the size of this program. |
+| T4 | A deterministic core. | Every core file is pure: no clock, no disk, no network, no `async`. A round replays from captured pages with injected faults (429, a truncated file, a page that shifted) — the VOPR idea, at the size of this program. |
 | T5 | Parse, don't validate. | A ranking page and a published file become our types once, at the edge: the port hands over the text, and core parses it (§6.2, §8). Unknown is a spelling of its own (`null`), never `0`. |
 | T6 | State changes where they are seen. | A step that changes state is read in its caller, top-down, in the order it runs; what is pulled out into a function is pure. Carmack's inlining. |
 | T7 | Every program is `run`. | A tool is `run(arguments, io) → exit code`; the page is `init(io)` and `start`. Nothing runs on import, nothing is global, so every entry is called from a test. Mat Ryer. |
@@ -158,7 +171,7 @@ What an address asks for and the page cannot take is returned beside the state a
 - `unreadable`: a value that does not read. The old readers took the default in silence, and the page takes the same
   default but names it.
 
-Settled at step 7 by reading the old readers, `web/filters.ts` and `web/history.ts`:
+Settled at step 7 by reading the old readers, `main:web/filters.ts` and `main:web/history.ts`:
 - **The old bounds were any number.** `minLevel` rounds up and `maxLevel` rounds down. Bounds that cross matched nobody,
   and a range cannot say that, so both are dropped.
 - **`maxDays`.** A negative `maxDays` was no limit. A limit past 9999 becomes 9999, the most the ranking prints, which
@@ -249,7 +262,7 @@ For scale:
   class. With a level range, professions and a preset `dni`, Historia's population, activity and profession series
   are computable from the world file alone. So the filtered path can drop from 0.46–3.8 MB to 32–98 KB, and `.f.json`
   is fetched only for a `dni` off the presets. Measured 2026-12-13 over `e2ee79e`: the reference's `summarizeFiltered`
-  (`web/filters.ts`) was compared against sums over `levels/<w>.json` in every one of the 454 snapshots, under 48
+  (`main:web/filters.ts`) was compared against sums over `levels/<w>.json` in every one of the 454 snapshots, under 48
   filters. The filters were 4 level ranges × 3 profession sets × `dni` 0, 7, 30 and none, compared on `total`,
   `act` with `>30` and never folded, and `byProf`. 21 792 comparisons, 0 differences. The fold costs nothing: the
   activity chart draws the thresholds `< 24h`, `≤ 7` and `≤ 30`, never the inactive buckets apart. Honor is not in
@@ -318,13 +331,13 @@ files).
 2. Fetch `manifest.json` and `trends.json`. Then fetch `levels.json`, or, if the route names a world, that world's
    `levels.json`. Each fetch is one `PublishedFile` read (§7). Each answer, a value or a failure, becomes state, and
    the view is marked stale.
-3. `onFrame`: if the view is stale, compute the readings of the visible board from state (`src/core/`) and draw them
-   (`src/ui/`). Then write the address with every default left out.
+3. `onFrame`: if the view is stale, compute the readings of the visible board from state (`web/`'s core) and draw them
+   (its ui). Then write the address with every default left out.
 
 ### 5.2 A gesture
 
 A gesture becomes an **intent**: `setRange`, `setDays`, `setDay`, `setBase`, `setThreshold`, `setProfessions`,
-`openAllWorlds`, `openWorld`, `openSection` (`src/core/apply-intent.ts`). The bar's profession boxes and the Świat
+`openAllWorlds`, `openWorld`, `openSection` (`web/apply-intent.ts`). The bar's profession boxes and the Świat
 sub-tabs are gestures too, which the first list left out. An intent arrives already clamped to the board, so a value
 out of bounds there is an assertion, not a failure. A range that reaches every level of the board, and the newest day,
 are stored as `null`, so the address stays short and follows the next round.
@@ -361,7 +374,7 @@ Each caught failure leaves one branded console entry, once, never once per rende
 3. `data:rebuild` (6.3) runs as its own task, not inside the round. A round still writes only the world's snapshot
    pair, as today.
 
-### 6.2 The walk of one world: `src/runtime/walk.ts`
+### 6.2 The walk of one world: `scraper/walk.ts`
 
 ```
 for page in 1 … totalPages (≤ PAGES_MAXIMUM):
@@ -542,25 +555,26 @@ Where core departs from the mockups, by decision:
   can be found in the table and along its line. Every line is named at its end. A world under `SMALL_COUNT` is marked `*` in the
   table, and a percentage of a few players does not make a trend.
 
-Historia, held against `web/history.ts` and `web/filters.ts`:
+Historia, held against `main:web/history.ts` and `main:web/filters.ts`:
 - **The default path is `trends.json` as it stands, for every world.**
 - **A preset is read out of the world file, and a `dni` between the presets out of the filter files.** Both agree
   with the reference's filtered trend over aether, under 3 ranges × 3 profession sets × each `dni`, with every third
   snapshot left unread for the second. The two spellings agree with each other wherever both can answer (**C14**).
 - **`isMatch` agrees with the reference's row by row**, honor aside: the bar has none.
 
-Where it departs from `web/`:
+Where it departs from `main:web/`:
 - **The summary's percentage from a first point of nobody is `null`.** The reference wrote 0, a measurement nobody
   took (**U6**).
 - **The professions are counted all six apart on every path**, as the world file holds them. The reference counted
   only the kept ones.
 - **No share mode.** `udzial` is retired (§3.3), so no population travels beside the counts.
 
-## 9. Foundation: `libs/`
+## 9. Foundation: `lib/`
 
-`libs/` knows nothing of the ranking, the scraper or the document.
+`lib/` knows nothing of the ranking, the scraper or the document. `vocabulary`, below, is Margonem's and stands in
+`shared/`.
 
-### 9.1 What moves there from `src/lib/`
+### 9.1 What moves there from `main:src/lib/`
 
 Each owner keeps its construct and its rule (`AGENTS.md` **C12**):
 - `number-text` (`src/lib/number.ts`);
@@ -578,12 +592,12 @@ Each owner keeps its construct and its rule (`AGENTS.md` **C12**):
   - `Caught`, what a `catch` held, whatever was thrown;
   - `attempt(call) → T | Caught`, the one broad catch, used only at a boundary (`AGENTS.md` **E4**: `main:AGENTS.md`
     §9.5's one exception, made into a function).
-- **`vocabulary`:** today's `src/shared.ts` without its dates and colours. It holds the professions, the activity
+- **`vocabulary`:** `main:src/shared.ts` without its dates and colours. It holds the professions, the activity
   buckets and classes, and `isNeverOnline`.
 - ~~**`html-text`:**~~ **Decided 2026-12-13 by the maintainer: `cheerio` stays**, and there is no `html-text`. The
   alternative was MargoMeter's text walker, if it agreed row for row with today's parser on
   `test/fixtures/ladder-aether-p1.html`. It was not measured: the choice is taste. `parseLadderPage` reads the page
-  with `cheerio` in `src/core/`, through `attempt` (`AGENTS.md` **E5**).
+  with `cheerio` in `scraper/`, through `attempt` (`AGENTS.md` **E5**).
 
 ### 9.3 Limits, from measurements
 
@@ -598,17 +612,17 @@ Each owner keeps its construct and its rule (`AGENTS.md` **C12**):
 Past a bound, a walk fails the world, and a rebuild or a page reading fails with the file named. A bound is never a
 silent clamp.
 
-## 10. UI: `src/ui/`
+## 10. UI: the ui files of `web/`
 
 - It reads readings and writes the document. It throws nothing and asserts nothing; an assertion fails earlier, in
   core.
-- **The document belongs to one module**, `src/ui/document.ts`, the successor of `web/dom.ts`.
+- **The document belongs to one module**, `web/document.ts`, the successor of `main:web/dom.ts`.
 - **Chart.js stays vendored and owns its canvases.**
 - **The look is MargoMeter's**, as `DESIGN.md` will state its tokens. Cards take MargoMeter's quiet border (#232b33,
   1.17:1) and stand apart by surface. Controls keep a border of their own that clears 3:1 on every surface (#646e78).
   WCAG 1.4.11 asks 3:1 of components, not of containers. Decided 2026-12-13 by the maintainer. `DESIGN.md` states
   it. The live page on `main` keeps `main:AGENTS.md` §9.7 until the branch replaces it.
-- **Every Polish string a player reads lives in `src/ui/`**, plus the error copy, the `suspect` reason and the
+- **Every Polish string a player reads lives in a ui file of `web/`**, plus the error copy, the `suspect` reason and the
   profession names, as §9.8 lists them today.
 
 ## 11. Building it, bottom-up

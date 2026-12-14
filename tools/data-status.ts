@@ -7,20 +7,20 @@
 
 import { readdir, stat } from "node:fs/promises";
 import path from "node:path";
-import { Caught } from "@/libs/errors.ts";
-import { compareText } from "@/libs/text-order.ts";
-import { SNAPSHOT_FILE_KIND, parseSnapshotFileName } from "@/src/core/encode-snapshot-files.ts";
-import { formatDataStatus, type OverlapStatus, type WorldStatus } from "@/src/core/format-data-status.ts";
-import { MargoStatToolError } from "@/src/core/margostat-tool-error.ts";
-import { parseFilterFile, PublishedFileUnreadable } from "@/src/core/parse-filter-file.ts";
-import { CommandUnreadable } from "@/src/core/parse-scrape-command.ts";
-import { parseTrends } from "@/src/core/parse-trends.ts";
-import { WORLDS_MAXIMUM } from "@/src/core/tracked-worlds.ts";
-import { STREAM, type Console } from "@/src/ports/console.ts";
-import { DirectoryOverBound, StoreFailed } from "@/src/ports/file-system.ts";
-import { initDiskPublicDirectory, type PublicDirectory } from "@/src/ports/public-directory.ts";
-import { settle } from "@/src/ports/settle.ts";
-import { FILES_PER_WORLD_MAXIMUM } from "@/src/ports/snapshot-store.ts";
+import { Caught } from "@/lib/errors.ts";
+import { compareText } from "@/lib/text-order.ts";
+import { SNAPSHOT_FILE_KIND, parseSnapshotFileName } from "@/shared/encode-snapshot-files.ts";
+import { formatDataStatus, type OverlapStatus, type WorldStatus } from "@/scraper/format-data-status.ts";
+import { MargoStatToolError } from "@/shared/margostat-tool-error.ts";
+import { parseFilterFile, PublishedFileUnreadable } from "@/shared/parse-filter-file.ts";
+import { CommandUnreadable } from "@/scraper/parse-scrape-command.ts";
+import { parseTrends } from "@/shared/parse-trends.ts";
+import { WORLDS_MAXIMUM } from "@/shared/tracked-worlds.ts";
+import { STREAM, type Console } from "@/lib/ports/console.ts";
+import { DirectoryOverBound, StoreFailed } from "@/shared/file-system.ts";
+import { initDiskPublicDirectory, type PublicDirectory } from "@/scraper/public-directory.ts";
+import { settle } from "@/lib/ports/settle.ts";
+import { FILES_PER_WORLD_MAXIMUM } from "@/scraper/snapshot-store.ts";
 
 export type DataStatusIo = {
   readonly console: Console;

@@ -28,43 +28,43 @@ const GAME_NAMES = ["Wojownik", "Mag", "Paladyn", "Tropiciel", "Tancerz ostrzy",
  * would silently drop out of the second direction of the check.
  */
 const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
-  // The page's copy: every Polish string a player reads lives in src/ui/ (design §10).
-  { file: "src/ui/all-worlds-board.ts" },
-  { file: "src/ui/board-status.ts" },
-  { file: "src/ui/count-text.ts" },
-  { file: "src/ui/histogram-tip.ts" },
-  { file: "src/ui/history-board.ts" },
-  { file: "src/ui/named-ranges.ts" },
-  { file: "src/ui/ranking-order.ts" },
-  { file: "src/ui/sticky-bar.ts" },
-  { file: "src/ui/world-levels-board.ts" },
-  { file: "src/ui/world-professions-board.ts" },
+  // The page's copy: every Polish string a player reads lives in a ui file of web/ (design §10).
+  { file: "web/all-worlds-board.ts" },
+  { file: "web/board-status.ts" },
+  { file: "web/count-text.ts" },
+  { file: "web/histogram-tip.ts" },
+  { file: "web/history-board.ts" },
+  { file: "web/named-ranges.ts" },
+  { file: "web/ranking-order.ts" },
+  { file: "web/sticky-bar.ts" },
+  { file: "web/world-levels-board.ts" },
+  { file: "web/world-professions-board.ts" },
   // The professions as the ranking names them, and the sentence a suspect snapshot carries to the page.
-  { file: "libs/vocabulary.ts" },
-  { file: "src/core/check-population.ts" },
+  { file: "shared/vocabulary.ts" },
+  { file: "scraper/check-population.ts" },
   // Tests pinning the Polish interface, the ranking's spelling and the suspect sentence.
   // This file is on the list because it spells the game's professions: a guard exempting
   // itself would be the first thing to go stale.
   { file: "test/tools/language.test.ts" },
-  { file: "test/core/check-population.test.ts" },
-  { file: "test/core/fold-world-levels.test.ts" },
-  { file: "test/core/parse-filter-file.test.ts" },
-  { file: "test/core/parse-ladder-page.test.ts" },
-  { file: "test/libs/text-order.test.ts" },
-  { file: "test/runtime/page.test.ts" },
+  { file: "test/scraper/check-population.test.ts" },
+  { file: "test/web/fold-world-levels.test.ts" },
+  { file: "test/shared/parse-filter-file.test.ts" },
+  { file: "test/scraper/parse-ladder-page.test.ts" },
+  { file: "test/lib/text-order.test.ts" },
+  { file: "test/web/page.test.ts" },
   { file: "test/tools/scrape.test.ts" },
-  { file: "test/ui/all-worlds-board.test.ts" },
-  { file: "test/ui/count-text.test.ts" },
-  { file: "test/ui/histogram-tip.test.ts" },
-  { file: "test/ui/history-board.test.ts" },
-  { file: "test/ui/sticky-bar.test.ts" },
-  { file: "test/ui/world-levels-board.test.ts" },
-  { file: "test/ui/world-professions-board.test.ts" },
+  { file: "test/web/all-worlds-board.test.ts" },
+  { file: "test/web/count-text.test.ts" },
+  { file: "test/web/histogram-tip.test.ts" },
+  { file: "test/web/history-board.test.ts" },
+  { file: "test/web/sticky-bar.test.ts" },
+  { file: "test/web/world-levels-board.test.ts" },
+  { file: "test/web/world-professions-board.test.ts" },
 ];
 
 // Every directory holding a source of ours. A new one that is not here is a whole layer
 // the boundary stops being checked over, which is why the first test below counts.
-const SCANNED = ["libs/**/*.ts", "src/**/*.ts", "tools/**/*.ts", "test/**/*.ts"];
+const SCANNED = ["lib/**/*.ts", "shared/**/*.ts", "scraper/**/*.ts", "web/**/*.ts", "tools/**/*.ts", "test/**/*.ts"];
 
 const sources = new Map<string, string>();
 for (const pattern of SCANNED) {

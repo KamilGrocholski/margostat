@@ -6,14 +6,14 @@
  * own task, never inside a round (design §6.3).
  */
 
-import { formatInteger } from "@/libs/number-text.ts";
-import { CommandUnreadable, parseScrapeCommand, SCRAPE_USAGE } from "@/src/core/parse-scrape-command.ts";
-import { initSystemClock } from "@/src/ports/clock.ts";
-import { STREAM } from "@/src/ports/console.ts";
-import { initMargonemLadder, MARGONEM_ORIGIN } from "@/src/ports/ladder.ts";
-import { initDiskSnapshotStore } from "@/src/ports/snapshot-store.ts";
-import { initSystemTimer } from "@/src/ports/timer.ts";
-import { walkWorld, WalkAbandoned, type WalkPorts, type WorldWalk } from "@/src/runtime/walk.ts";
+import { formatInteger } from "@/lib/number-text.ts";
+import { CommandUnreadable, parseScrapeCommand, SCRAPE_USAGE } from "@/scraper/parse-scrape-command.ts";
+import { initSystemClock } from "@/lib/ports/clock.ts";
+import { STREAM } from "@/lib/ports/console.ts";
+import { initMargonemLadder, MARGONEM_ORIGIN } from "@/scraper/ladder.ts";
+import { initDiskSnapshotStore } from "@/scraper/snapshot-store.ts";
+import { initSystemTimer } from "@/lib/ports/timer.ts";
+import { walkWorld, WalkAbandoned, type WalkPorts, type WorldWalk } from "@/scraper/walk.ts";
 
 export const EXIT_CODE = { done: 0, failed: 1, unreadable: 2 } as const;
 

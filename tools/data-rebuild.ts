@@ -7,10 +7,10 @@
  * it left out, and why.
  */
 
-import { formatInteger } from "@/libs/number-text.ts";
-import { encodeIsoTime } from "@/libs/timestamp.ts";
-import { composeManifestWorld, encodeManifest, type ManifestWorld } from "@/src/core/encode-manifest.ts";
-import { parseSnapshotFileName, SNAPSHOT_FILE_KIND, SNAPSHOT_FILE_SUFFIX } from "@/src/core/encode-snapshot-files.ts";
+import { formatInteger } from "@/lib/number-text.ts";
+import { encodeIsoTime } from "@/lib/timestamp.ts";
+import { composeManifestWorld, encodeManifest, type ManifestWorld } from "@/shared/encode-manifest.ts";
+import { parseSnapshotFileName, SNAPSHOT_FILE_KIND, SNAPSHOT_FILE_SUFFIX } from "@/shared/encode-snapshot-files.ts";
 import {
   encodeLevels,
   encodeWorldLevels,
@@ -20,15 +20,15 @@ import {
   type LevelSnapshot,
   type WorldLevelClasses,
   type WorldLevels,
-} from "@/src/core/fold-levels.ts";
-import { encodeTrends, foldWorldTrend, type WorldTrend } from "@/src/core/fold-trends.ts";
-import { MargoStatToolError } from "@/src/core/margostat-tool-error.ts";
-import { CommandUnreadable } from "@/src/core/parse-scrape-command.ts";
-import { parseFilterFile, PublishedFileUnreadable } from "@/src/core/parse-filter-file.ts";
-import { parseNamesFile } from "@/src/core/parse-names-file.ts";
-import { initSystemClock, type Clock } from "@/src/ports/clock.ts";
-import { STREAM, type Console } from "@/src/ports/console.ts";
-import { initDiskPublicDirectory, type PublicDirectory } from "@/src/ports/public-directory.ts";
+} from "@/shared/fold-levels.ts";
+import { encodeTrends, foldWorldTrend, type WorldTrend } from "@/shared/fold-trends.ts";
+import { MargoStatToolError } from "@/shared/margostat-tool-error.ts";
+import { CommandUnreadable } from "@/scraper/parse-scrape-command.ts";
+import { parseFilterFile, PublishedFileUnreadable } from "@/shared/parse-filter-file.ts";
+import { parseNamesFile } from "@/scraper/parse-names-file.ts";
+import { initSystemClock, type Clock } from "@/lib/ports/clock.ts";
+import { STREAM, type Console } from "@/lib/ports/console.ts";
+import { initDiskPublicDirectory, type PublicDirectory } from "@/scraper/public-directory.ts";
 
 export type DataRebuildIo = {
   readonly publicDirectory: PublicDirectory;

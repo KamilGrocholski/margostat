@@ -33,11 +33,11 @@ margonem.pl/ladder  ──scrape──►  public/worlds/<world>/<ts>.f.json   (
   list pushed onto the next page is kept once) and writes a snapshot as two files sharing one row order.
 - **The rebuild** (`tools/data-rebuild.ts`) folds every snapshot into the manifest, the history aggregate and the
   level files. It runs as its own task, never inside a round.
-- **The page** (`src/ui/`, entered through `src/runtime/browser-page.ts`) reads only what `public/` holds. It has
+- **The page** (`web/`, entered through `web/browser-page.ts`) reads only what `public/` holds. It has
   two tabs: **Wszystkie światy**, every world against its own comparison, and **Świat**, one world's professions,
   levels and history. A sticky bar holds the one filter every board counts under.
-- **The logic** (`src/core/`) does the parsing, folding, picking and counting, with no I/O and nothing
-  asynchronous, so it is tested without a browser or a network.
+- **The logic** (every file `docs/structure.md` marks core) does the parsing, folding, picking and counting, with
+  no I/O and nothing asynchronous, so it is tested without a browser or a network.
 
 The whole site is static: there is no application server, which makes it a perfect fit for Pages. `site:build`
 bundles the page into `dist/site/`, and `deploy.yml` lays it over `public/`. The level files are folded in CI by
@@ -63,7 +63,7 @@ bun install
 
 ## Scraping
 
-The tracked worlds are `TRACKED_WORLDS` in `src/core/tracked-worlds.ts`. Adding or removing one is the maintainer's
+The tracked worlds are `TRACKED_WORLDS` in `shared/tracked-worlds.ts`. Adding or removing one is the maintainer's
 call: one that leaves stops being scraped, and one that joins starts a history that cannot be backfilled.
 
 ```bash
@@ -155,7 +155,7 @@ answer, the new code is tested against what it answered, recorded in `test/trans
 ## Building and previewing the page
 
 ```bash
-bun run site:build   # src/ui/ and the browser bundle → dist/site/
+bun run site:build   # web/'s markup and stylesheet, and the browser bundle → dist/site/
 bun run site:serve   # dist/site/ served over public/, at http://localhost:3001
 bun run data:rebuild # once, so that the level files exist locally
 ```
@@ -184,16 +184,17 @@ from the **Actions** tab (`workflow_dispatch`).
 
 ## Project structure
 
-One row per file is [`docs/structure.md`](docs/structure.md). Which layer may import which is `AGENTS.md` **C6**.
+One row per file, with its layer, is [`docs/structure.md`](docs/structure.md). Which directory and which layer may
+import which is `AGENTS.md` **C6**.
 
 ```
-libs/          # the bottom layer: assert, errors, and the only way to read a number, a date or JSON
-src/core/      # the pure logic: parsing, stitching, folding, picking, counting (no I/O, synchronous)
-src/ports/     # what this program does not control: the ranking, the disk, the clock, fetch; simulated where tests replay it
-src/runtime/   # the walk of a world, and the page's event loop
-src/ui/        # the page: markup, stylesheet, and the code that writes the document
+lib/           # universal, nothing of Margonem: assert, errors, the only way to read a number, a date or JSON
+lib/ports/     # the ports every side shares: the clock, the timer, the terminal, settle
+shared/        # Margonem and the data contract: professions, worlds, every published file written and read
+scraper/       # fetching and processing: the ranking's parser, the walk, the store, the rebuild's reads
+web/           # the page: its state and folds, markup, stylesheet, and the code that writes the document
 tools/         # one file per task: scrape, data-rebuild, data-status, site-build, site-serve
-test/          # one directory per layer; fixtures/ and transcripts/ are evidence, never edited
+test/          # one directory per domain; fixtures/ and transcripts/ are evidence, never edited
 public/        # the data Pages serves: worlds/, the aggregates, vendor/, trends.html and 404.html
 docs/          # the design, and dated specs, audits and plans
 design/        # the mockups the page was built from
@@ -210,7 +211,7 @@ what you have rights to, and the ranking database belongs to the publisher of Ma
 
 | What | On what terms |
 |---|---|
-| `src/`, `libs/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT — [`LICENSE`](LICENSE) |
+| `lib/`, `shared/`, `scraper/`, `web/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT — [`LICENSE`](LICENSE) |
 | `public/worlds/`, `manifest.json`, `trends.json`, the level files, `test/fixtures/`, `test/transcripts/` | **not open source** |
 | `public/vendor/chart.umd.min.js` (Chart.js 4.4.7) | MIT — [`public/vendor/LICENSE.chartjs`](public/vendor/LICENSE.chartjs) |
 | `public/vendor/bmc-button.png` | Buy Me a Coffee's own button image, not ours and not MIT; vendored so the page fetches nothing from a CDN |

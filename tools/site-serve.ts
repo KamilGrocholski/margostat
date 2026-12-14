@@ -5,12 +5,12 @@
  */
 
 import path from "node:path";
-import { parseInteger } from "@/libs/number-text.ts";
-import { CommandUnreadable } from "@/src/core/parse-scrape-command.ts";
-import { STREAM, type Console } from "@/src/ports/console.ts";
-import { SITE_DIRECTORY } from "@/src/ports/page-bundle.ts";
-import { settle } from "@/src/ports/settle.ts";
-import { Caught } from "@/libs/errors.ts";
+import { parseInteger } from "@/lib/number-text.ts";
+import { CommandUnreadable } from "@/scraper/parse-scrape-command.ts";
+import { STREAM, type Console } from "@/lib/ports/console.ts";
+import { SITE_DIRECTORY } from "@/web/page-bundle.ts";
+import { settle } from "@/lib/ports/settle.ts";
+import { Caught } from "@/lib/errors.ts";
 
 export type SiteServeIo = {
   readonly console: Console;

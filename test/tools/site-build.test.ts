@@ -2,8 +2,8 @@ import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
-import { STREAM, type Stream } from "@/src/ports/console.ts";
-import { PageBundleFailed } from "@/src/ports/page-bundle.ts";
+import { STREAM, type Stream } from "@/lib/ports/console.ts";
+import { PageBundleFailed } from "@/web/page-bundle.ts";
 import { EXIT_CODE, initSiteBuildIo, runSiteBuild, type SiteBuildIo } from "@/tools/site-build.ts";
 
 const written = () => {
@@ -30,8 +30,8 @@ describe("the site built", () => {
   test("holds the markup and the stylesheet as they stand, and the bundle with its map", async () => {
     expect(exitCode).toBe(EXIT_CODE.done);
     expect((await readdir(path.join(directory, "site"))).sort()).toEqual(["index.html", "page.css", "page.js", "page.js.map"]);
-    expect(await Bun.file(path.join(directory, "site/index.html")).text()).toBe(await Bun.file("src/ui/index.html").text());
-    expect(await Bun.file(path.join(directory, "site/page.css")).text()).toBe(await Bun.file("src/ui/page.css").text());
+    expect(await Bun.file(path.join(directory, "site/index.html")).text()).toBe(await Bun.file("web/index.html").text());
+    expect(await Bun.file(path.join(directory, "site/page.css")).text()).toBe(await Bun.file("web/page.css").text());
     expect(output).toEqual([[STREAM.out, "dist/site/: page.js, page.js.map, index.html, page.css\n"]]);
   });
 
@@ -46,7 +46,7 @@ describe("the site built", () => {
   test("no package reaches the browser: cheerio is the scraper's, and the page bundles only our code", async () => {
     const map = JSON.parse(await Bun.file(path.join(directory, "site/page.js.map")).text()) as { sources: string[] };
     expect(map.sources.filter((source) => source.includes("node_modules"))).toEqual([]);
-    expect(map.sources.some((source) => source.endsWith("src/runtime/browser-page.ts"))).toBe(true);
+    expect(map.sources.some((source) => source.endsWith("web/browser-page.ts"))).toBe(true);
   });
 });
 
