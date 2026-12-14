@@ -4,6 +4,7 @@ import { THRESHOLD } from "@/libs/vocabulary.ts";
 import { HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, type HistoryBoard, type HistoryReading } from "@/src/core/fold-history-board.ts";
 import { VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
 import { composeHistoryCharts, composeHistoryMarkup, HISTORY_CHART } from "@/src/ui/history-board.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const START = Date.UTC(2026, 3, 17, 16);
@@ -33,7 +34,9 @@ const board = (patch: Partial<HistoryReading> = {}): HistoryBoard => ({ kind: HI
 
 function draw(drawn: HistoryBoard, shown: ViewState = view()) {
   const window = new Window();
-  window.document.body.innerHTML = composeHistoryMarkup(drawn, shown).html;
+  // The title and its line stand above the bar on the page; here they head the board as they did
+  const board = composeHistoryMarkup(drawn, shown);
+  window.document.body.innerHTML = composeMarkup`<h1>${board.title}</h1><p class="small">${board.line}</p>${board.body}`.html;
   const document = window.document;
   return {
     document,

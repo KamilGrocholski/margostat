@@ -20,7 +20,7 @@ import {
   type WorldLevelsReading,
 } from "@/src/core/fold-world-levels.ts";
 import type { ViewState } from "@/src/core/view-state.ts";
-import { composeBoardHeadingMarkup } from "@/src/ui/board-status.ts";
+import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/src/ui/count-text.ts";
 import { composeCountedWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
@@ -72,11 +72,10 @@ export function applyLevelsBoardIntent(state: Readonly<LevelsBoardState>, intent
   }
 }
 
-export function composeWorldLevelsMarkup(board: Readonly<WorldLevelsBoard>, view: Readonly<ViewState>, state: Readonly<LevelsBoardState>): Markup {
-  const heading = composeBoardHeadingMarkup(view);
+export function composeWorldLevelsMarkup(board: Readonly<WorldLevelsBoard>, view: Readonly<ViewState>, state: Readonly<LevelsBoardState>): BoardMarkup {
   switch (board.kind) {
     case WORLD_LEVELS_BOARD.gap: {
-      return composeMarkup`${heading}<p class="undrawn">${GAP_WORDS[board.gap]}</p>`;
+      return composeStandInBoard(view, composeMarkup`<p class="undrawn">${GAP_WORDS[board.gap]}</p>`);
     }
     case WORLD_LEVELS_BOARD.drawn: {
       const reading = board.reading;
@@ -84,7 +83,11 @@ export function composeWorldLevelsMarkup(board: Readonly<WorldLevelsBoard>, view
         reading.baseDay === null
           ? `migawka z ${formatLongDay(reading.atDay)}, bez porównania`
           : `${formatLongDay(reading.atDay)} wobec ${formatLongDay(reading.baseDay)}`;
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, poziom po poziomie · ${period}</p>${composeChipsMarkup(reading, state)}${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeRangeTablesMarkup(reading)}`;
+      return {
+        title: composeBoardTitle(view),
+        line: `${composeCountedWords(view)}, poziom po poziomie · ${period}`,
+        body: composeMarkup`${composeChipsMarkup(reading, state)}${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeRangeTablesMarkup(reading)}`,
+      };
     }
   }
 }

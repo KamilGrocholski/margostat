@@ -35,11 +35,12 @@ import {
   type AllWorldsBoardState,
 } from "@/src/ui/all-worlds-board.ts";
 import {
-  composeBoardHeadingMarkup,
   composeFrameFailedMarkup,
   composeLoadingMarkup,
+  composeStandInBoard,
   isLoadingMarkup,
   composeUndrawnMarkup,
+  type BoardMarkup,
 } from "@/src/ui/board-status.ts";
 import {
   DRAG_PHASE,
@@ -55,7 +56,7 @@ import {
   type DragPhase,
 } from "@/src/ui/document.ts";
 import { composeHistoryCharts, composeHistoryMarkup, type HistoryChart } from "@/src/ui/history-board.ts";
-import type { Markup } from "@/src/ui/markup.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
 import { composeBar, LEVEL_FILE_STATE } from "@/src/ui/sticky-bar.ts";
 import {
   applyLevelsBoardIntent,
@@ -490,15 +491,15 @@ function onFrame(page: Page): void {
 
   // The visible board, or what stands in its place; a throw undraws it and the next frame tries again
   let charts: readonly HistoryChart[] = [];
-  const board = attempt((): Markup => {
+  const board = attempt((): BoardMarkup => {
     if (manifest === null) {
-      return composeLoadingMarkup();
+      return composeStandInBoard(page.view, composeLoadingMarkup());
     }
     if (manifest.status === FILE_STATUS.reading) {
-      return composeLoadingMarkup();
+      return composeStandInBoard(page.view, composeLoadingMarkup());
     }
     if (manifest.status === FILE_STATUS.failed) {
-      return composeUndrawnMarkup({ file: PAGE_FILE.manifest, code: manifest.failure.code });
+      return composeStandInBoard(page.view, composeUndrawnMarkup({ file: PAGE_FILE.manifest, code: manifest.failure.code }));
     }
     if (page.view.tab === TAB.world) {
       if (page.view.section === SECTION.history) {
@@ -510,13 +511,13 @@ function onFrame(page: Page): void {
     const boardFile = composeBoardFile(page.view);
     const state = readFileState(page, boardFile);
     if (state === null) {
-      return composeLoadingMarkup();
+      return composeStandInBoard(page.view, composeLoadingMarkup());
     }
     if (state.status === FILE_STATUS.reading) {
-      return composeLoadingMarkup();
+      return composeStandInBoard(page.view, composeLoadingMarkup());
     }
     if (state.status === FILE_STATUS.failed) {
-      return composeUndrawnMarkup({ file: boardFile.file, code: state.failure.code });
+      return composeStandInBoard(page.view, composeUndrawnMarkup({ file: boardFile.file, code: state.failure.code }));
     }
     if (boardFile.file === PAGE_FILE.levels) {
       const levels = assertDefined(page.levels, "levels.json read is held");
@@ -545,7 +546,7 @@ function onFrame(page: Page): void {
       const levelsBoard = foldWorldLevelsBoard(manifest.value, file.value.levels, boardFile.world, page.view, page.levelsBoard.focus, NAMED_RANGES_ASKED);
       return composeWorldLevelsMarkup(levelsBoard, page.view, page.levelsBoard);
     }
-    return composeBoardHeadingMarkup(page.view);
+    return composeStandInBoard(page.view, composeMarkup``);
   });
   for (const chart of page.charts) {
     const destroyed = attempt(() => chart.destroy());
@@ -556,9 +557,9 @@ function onFrame(page: Page): void {
   page.charts = [];
   if (board instanceof Caught) {
     reportCaught(page, "board", board);
-    renderBoard(document, composeFrameFailedMarkup(), false);
+    renderBoard(document, composeStandInBoard(page.view, composeFrameFailedMarkup()), false);
   } else {
-    renderBoard(document, board, isLoadingMarkup(board));
+    renderBoard(document, board, isLoadingMarkup(board.body));
     page.charts = renderCharts(document, charts, page.io.chart, (caught) => reportCaught(page, "chart", caught));
   }
 
@@ -577,11 +578,11 @@ function onFrame(page: Page): void {
 }
 
 /** Historia on the path the view takes, or what stands in its place while a file it needs is on its way or failed. */
-function composeHistory(page: Readonly<Page>): { readonly markup: Markup; readonly charts: readonly HistoryChart[] } {
+function composeHistory(page: Readonly<Page>): { readonly markup: BoardMarkup; readonly charts: readonly HistoryChart[] } {
   const view = page.view;
   const world = assertDefined(view.world, "a world's section has its world");
   const trends = page.trends;
-  const waiting = { markup: composeLoadingMarkup(), charts: [] };
+  const waiting = { markup: composeStandInBoard(view, composeLoadingMarkup()), charts: [] };
   if (trends === null) {
     return waiting;
   }
@@ -589,7 +590,7 @@ function composeHistory(page: Readonly<Page>): { readonly markup: Markup; readon
     return waiting;
   }
   if (trends.status === FILE_STATUS.failed) {
-    return { markup: composeUndrawnMarkup({ file: PAGE_FILE.trends, code: trends.failure.code }), charts: [] };
+    return { markup: composeStandInBoard(view, composeUndrawnMarkup({ file: PAGE_FILE.trends, code: trends.failure.code })), charts: [] };
   }
   const trend = trends.value.worlds.get(world) ?? null;
 
@@ -610,7 +611,7 @@ function composeHistory(page: Readonly<Page>): { readonly markup: Markup; readon
         return waiting;
       }
       if (file.status === FILE_STATUS.failed) {
-        return { markup: composeUndrawnMarkup({ file: PAGE_FILE.worldLevels, code: file.failure.code }), charts: [] };
+        return { markup: composeStandInBoard(view, composeUndrawnMarkup({ file: PAGE_FILE.worldLevels, code: file.failure.code })), charts: [] };
       }
       source = { path, levels: file.value.levels };
       break;

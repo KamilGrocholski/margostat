@@ -38,6 +38,7 @@ import {
 import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
 import { composeCountedWords, composeProfessionNames, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
+import { composeBoardTitle, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { formatDaysWords, formatLongDay } from "@/src/ui/sticky-bar.ts";
 
 /** What the board keeps of its own between frames. */
@@ -119,19 +120,24 @@ function pickHueClass(world: string): string {
   return TRACKED_WORLDS.some((tracked) => tracked === world) ? `world-${world}` : "";
 }
 
-export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Readonly<ViewState>, state: Readonly<AllWorldsBoardState>): Markup {
-  const heading = composeMarkup`<h1>Wszystkie światy</h1><p class="small">${composeCountedWords(view)} · każdy świat porównany ze swoją migawką: ${composeBaseWords(view)}</p>`;
+export function composeAllWorldsMarkup(board: Readonly<AllWorldsBoard>, view: Readonly<ViewState>, state: Readonly<AllWorldsBoardState>): BoardMarkup {
+  const title = composeBoardTitle(view);
+  const line = `${composeCountedWords(view)} · każdy świat porównany ze swoją migawką: ${composeBaseWords(view)}`;
   switch (board.kind) {
     case ALL_WORLDS_BOARD.gap: {
-      return composeMarkup`${heading}<p class="undrawn">${GAP_WORDS[board.gap]}</p>`;
+      return { title, line, body: composeMarkup`<p class="undrawn">${GAP_WORDS[board.gap]}</p>` };
     }
     case ALL_WORLDS_BOARD.waiting: {
-      return composeMarkup`${heading}${composeFilesProgressMarkup(board.files)}`;
+      return { title, line, body: composeFilesProgressMarkup(board.files) };
     }
     case ALL_WORLDS_BOARD.drawn: {
       // A world picked on another day may have left the table: only the ones still in it count as picked
       const picked = state.picked.filter((world) => board.reading.rows.some((row) => row.world === world));
-      return composeMarkup`${heading}${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`;
+      return {
+        title,
+        line,
+        body: composeMarkup`${composeSummaryMarkup(board.reading, view)}<div class="columns">${composeTableMarkup(board.reading, picked)}${composeChartMarkup(board.chart, view, picked)}</div>${composeProfessionsMarkup(board.reading, board.files, view)}`,
+      };
     }
   }
 }

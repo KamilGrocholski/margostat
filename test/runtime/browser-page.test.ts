@@ -48,7 +48,7 @@ async function open(hash: string, hasChart: boolean) {
   const board = () => window.document.getElementById("board")!;
   // The files arrive and a frame draws them; poll rather than guess how many turns that takes.
   for (let turn = 0; turn < 200; turn += 1) {
-    if (board().querySelector("h1") !== null) {
+    if (window.document.getElementById("boardTitle")!.textContent !== "") {
       if (board().querySelector("table") !== null) break;
     }
     await new Promise((resolve) => setTimeout(resolve, 10));
@@ -58,14 +58,14 @@ async function open(hash: string, hasChart: boolean) {
 
 describe("the page started in a browser", () => {
   test("reads its files from its own origin, beside index.html, draws Historia with Chart.js, and keeps the address", async () => {
-    const { started, fetched, drawn, errors, board, window } = await open("#swiat/brutal/historia", true);
+    const { started, fetched, drawn, errors, window } = await open("#swiat/brutal/historia", true);
     expect(started).toBeNull();
     expect(fetched.sort()).toEqual([
       "https://example.org/chary/levels/brutal.json",
       "https://example.org/chary/manifest.json",
       "https://example.org/chary/trends.json",
     ]);
-    expect(board().querySelector("h1")!.textContent).toBe("brutal · Historia");
+    expect(window.document.getElementById("boardTitle")!.textContent).toBe("brutal · Historia");
     expect(drawn).toEqual(["population", "active", "professions"]);
     expect(window.location.hash).toBe("#swiat/brutal/historia");
     expect(errors).toEqual([]);

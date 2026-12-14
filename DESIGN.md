@@ -155,15 +155,17 @@ columns need and the chart takes the rest, so no column of the table is scrolled
 
 ## Typography
 
-The system font stack at 13 px, as MargoMeter. The boards also spell 11, 12, 16 and 26 px. Each becomes a token with
-its first use in `src/ui/`, named for its role, and not before (`AGENTS.md` **C7**).
+The system font stack at 13 px, as MargoMeter. The boards also spell 11 px, and it becomes a token with its first use
+in `src/ui/`, named for its role, and not before (`AGENTS.md` **C7**).
 
 | Token | Value | Use |
 | --- | --- | --- |
 | `--font-family` | `ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` | Everything. |
 | `--text-size` | `13px` | Body text, figures, controls. |
 | `--text-size-small` | `12px` | Labels over a field, notes under a board. |
-| `--text-size-title` | `16px` | A board's heading. |
+| `--text-size-title` | `16px` | A part's heading inside a board, the brand. |
+| `--text-size-heading` | `26px` | The view's title above the sticky bar: "Wszystkie światy", "aether · Poziomy". |
+| `--text-size-link` | `14px` | The author's links, in the top bar and the footer, as the local preview sets them. |
 | `--line-height` | `1.45` | Everything. |
 
 Figures use tabular numerals, so a column of counts lines up digit by digit.
@@ -171,14 +173,16 @@ Figures use tabular numerals, so a column of counts lines up digit by digit.
 ## Shape
 
 - A card's radius is 8 px, and anything inside one is 3 px.
-- No shadows. A surface stands apart by its colour and its border.
+- One shadow: the sticky level bar's, because it stands over the board scrolling under it, as the mockups draw it.
+  Every other surface stands apart by its colour and its border.
 
 | Token | Value | Use |
 | --- | --- | --- |
 | `--radius-card` | `8px` | A card, the sticky bar. |
 | `--radius-control` | `3px` | Anything inside a card: a field, a button, a marker. |
 | `--line` | `1px` | Every border. |
-| `--focus-ring` | `2px` | The focus outline, and its offset. |
+| `--focus-ring` | `2px` | The focus outline, and its offset; the underline of the view's tab. |
+| `--shadow-sticky` | `0 6px 20px rgb(0 0 0 / 55%)` | The sticky level bar, over the board under it. |
 
 ## Spacing
 
@@ -191,11 +195,25 @@ Five steps, so a gap is chosen rather than measured by eye.
 | `--space-m` | `12px` | Inside a card. |
 | `--space-l` | `16px` | Between cards. |
 | `--space-xl` | `24px` | Around the page. |
+| `--page-gutter` | `20px` | The page column's sides and the footer's, the mockups' `main` padding. |
+| `--page-width` | `1320px` | The page column, the mockups' `main`. The charts' text is set in viewBox units, so a wider column would grow it. |
+| `--top-height` | `48px` | The sticky top bar, and where the sticky level bar stops under it. |
+| `--control-height` | `32px` | A field, a list, a button; a checkbox keeps its own size. |
 
 ## Components
 
-**The sticky bar** (design §3.2) holds every control that decides what is counted, in one copy. On a phone it stops
-being sticky, because a bar that covers half of a 390 px screen hides what it controls.
+**The top bar** stays on screen at every width. It holds the brand, the views as tabs underlined in `--accent`
+("Wszystkie światy", "Świat"), the world's list, and a world's sections (Profesje, Poziomy, Historia) as the mockups'
+sub-tabs, so a view, a world and a section are one reach away however far down the page is scrolled. "Świat" opens
+the world last open, or the first on the list before any was.
+
+**The view's title** and the line under it stand above the sticky bar, as the mockups place them, at
+`--text-size-heading`. The board under the bar starts with its first card.
+
+**The sticky bar** (design §3.2) holds every control that decides what is counted, in one copy, and sticks under the
+top bar. Its rows follow the local preview: the level range, then the day and the comparison under a rule, then the
+professions, then the histogram. On a phone it stops being sticky, because a bar that covers half of a 390 px screen
+hides what it controls.
 
 **The level picker.**
 - It holds the from and to fields, a single level, the named ranges, and a square-root histogram of counted players
@@ -229,11 +247,15 @@ they take a line of their own there.
 
 **Native controls stay native**, styled: `color-scheme: dark`, and a 2 px focus ring in `--accent`.
 
-**The author's links** sit in the top bar on the right, and in the footer on a phone. The Buy Me a Coffee image is
-the vendored copy (`NOTICE.md`).
+**The author's links**, as the local preview places them: the source (with GitHub's mark) and Buy Me a Coffee on the
+right of the top bar, hidden on a phone; and in the footer, on every width, the same two and "Też ode mnie:
+MargoMeter — licznik obrażeń do Margonem.", with the source of the data on the right. The Buy Me a Coffee image is the
+vendored copy (`NOTICE.md`).
 
 ## Layout
 
+- The title, the sticky bar and the board stand in one centred column, `--page-width` wide at most. The top bar and
+  the footer run the full width.
 - At 390 px no board scrolls sideways.
 
 ## Open

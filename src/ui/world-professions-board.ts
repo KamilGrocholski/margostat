@@ -20,7 +20,7 @@ import {
   type WorldProfessionsReading,
 } from "@/src/core/fold-world-professions.ts";
 import type { ViewState } from "@/src/core/view-state.ts";
-import { composeBoardHeadingMarkup } from "@/src/ui/board-status.ts";
+import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { calculateLabelHeights, calculateValueAxis } from "@/src/ui/chart-layout.ts";
 import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/src/ui/count-text.ts";
 import { composeCountedWords, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
@@ -52,15 +52,15 @@ const AXIS_TEXT_TOP = 322;
 const CHART_TEXT_SIZE = 15;
 const SWATCH_SIZE = 10;
 
-export function composeWorldProfessionsMarkup(board: Readonly<WorldProfessionsBoard>, view: Readonly<ViewState>): Markup {
-  const heading = composeBoardHeadingMarkup(view);
+export function composeWorldProfessionsMarkup(board: Readonly<WorldProfessionsBoard>, view: Readonly<ViewState>): BoardMarkup {
   switch (board.kind) {
     case WORLD_PROFESSIONS_BOARD.gap: {
-      return composeMarkup`${heading}<p class="undrawn">${GAP_WORDS[board.gap]}</p>`;
+      return composeStandInBoard(view, composeMarkup`<p class="undrawn">${GAP_WORDS[board.gap]}</p>`);
     }
     case WORLD_PROFESSIONS_BOARD.drawn: {
       const reading = board.reading;
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · ${composePeriodWords(reading)}</p>${composeTableMarkup(reading, view)}<div class="columns">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>`;
+      const line = `${composeCountedWords(view)}, ${composeRangeWords(view)} · ${composePeriodWords(reading)}`;
+      return { title: composeBoardTitle(view), line, body: composeMarkup`${composeTableMarkup(reading, view)}<div class="columns">${composeChartMarkup(reading.shares, view)}${composeNewCharactersMarkup(reading, view)}</div>` };
     }
   }
 }

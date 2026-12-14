@@ -12,7 +12,7 @@ import { encodeIsoDay } from "@/libs/timestamp.ts";
 import { ACTIVITY_THRESHOLDS, PROFESSIONS, THRESHOLD, type Threshold } from "@/libs/vocabulary.ts";
 import { HISTORY_BOARD, HISTORY_GAP, HISTORY_PATH, type HistoryBoard, type HistoryGap, type HistoryReading } from "@/src/core/fold-history-board.ts";
 import type { ViewState } from "@/src/core/view-state.ts";
-import { composeBoardHeadingMarkup } from "@/src/ui/board-status.ts";
+import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { formatBytes, formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/src/ui/count-text.ts";
 import { composeCountedWords, composeRangeWords, PROFESSION_LETTER } from "@/src/ui/counted-words.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
@@ -58,18 +58,21 @@ const GAP_WORDS: Readonly<Record<HistoryGap, string>> = {
   [HISTORY_GAP.filesOutOfStep]: "Pliki strony są właśnie aktualizowane; odśwież stronę za chwilę.",
 };
 
-export function composeHistoryMarkup(board: Readonly<HistoryBoard>, view: Readonly<ViewState>): Markup {
-  const heading = composeBoardHeadingMarkup(view);
+export function composeHistoryMarkup(board: Readonly<HistoryBoard>, view: Readonly<ViewState>): BoardMarkup {
   switch (board.kind) {
     case HISTORY_BOARD.gap: {
-      return composeMarkup`${heading}<p class="undrawn">${GAP_WORDS[board.gap]}</p>`;
+      return composeStandInBoard(view, composeMarkup`<p class="undrawn">${GAP_WORDS[board.gap]}</p>`);
     }
     case HISTORY_BOARD.drawn: {
       const reading = board.reading;
       const charts = composeHistoryCharts(reading, view).map(
         ({ key }) => composeMarkup`<div class="chart-box"><canvas data-chart="${key}"></canvas></div>`,
       );
-      return composeMarkup`${heading}<p class="small">${composeCountedWords(view)}, ${composeRangeWords(view)} · cała historia świata</p>${composeStatusMarkup(reading)}${composeSummaryMarkup(reading)}${composeThresholdMarkup(reading)}<div class="charts">${charts}</div>${composeChangeTableMarkup(reading)}`;
+      return {
+        title: composeBoardTitle(view),
+        line: `${composeCountedWords(view)}, ${composeRangeWords(view)} · cała historia świata`,
+        body: composeMarkup`${composeStatusMarkup(reading)}${composeSummaryMarkup(reading)}${composeThresholdMarkup(reading)}<div class="charts">${charts}</div>${composeChangeTableMarkup(reading)}`,
+      };
     }
   }
 }

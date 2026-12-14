@@ -12,6 +12,7 @@ import {
   NAMED_RANGES_ASKED,
   type LevelsBoardState,
 } from "@/src/ui/world-levels-board.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
 
 const view = (patch: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, tab: "swiat", world: "aether", section: "poziomy", range: { from: 10, to: 12 }, ...patch });
 
@@ -45,7 +46,9 @@ const board = (patch: Partial<WorldLevelsReading> = {}): WorldLevelsBoard => ({ 
 
 function draw(drawn: WorldLevelsBoard, shown: ViewState = view(), state: LevelsBoardState = LEVELS_BOARD_STATE_DEFAULT) {
   const window = new Window();
-  window.document.body.innerHTML = composeWorldLevelsMarkup(drawn, shown, state).html;
+  // The title and its line stand above the bar on the page; here they head the board as they did
+  const board = composeWorldLevelsMarkup(drawn, shown, state);
+  window.document.body.innerHTML = composeMarkup`<h1>${board.title}</h1><p class="small">${board.line}</p>${board.body}`.html;
   const document = window.document;
   const tables = [...document.querySelectorAll("table")];
   const cellsOf = (row: HappyElement) => [...row.querySelectorAll("td")].map((cell) => `${cell.className}|${cell.textContent!.trim().replace(/ /g, " ")}`);

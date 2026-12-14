@@ -26,6 +26,8 @@
   --text-size: 13px;
   --text-size-small: 12px;
   --text-size-title: 16px;
+  --text-size-heading: 26px;
+  --text-size-link: 14px;
   --line-height: 1.45;
   --radius-card: 8px;
   --radius-control: 3px;
@@ -36,6 +38,11 @@
   --space-m: 12px;
   --space-l: 16px;
   --space-xl: 24px;
+  --page-width: 1320px;
+  --page-gutter: 20px;
+  --top-height: 48px;
+  --control-height: 32px;
+  --shadow-sticky: 0 6px 20px rgb(0 0 0 / 55%);
   --histogram-height: 60px;
   --range-mark: #ed9c00;
   --world-aether: #e96767;
@@ -95,6 +102,11 @@ body {
   padding: var(--space-xs) var(--space-s);
 }
 
+/* The mockups' controls stand 32 px high; a checkbox keeps its own size, and a range's name in a table reads as text. */
+:where(input:not([type="checkbox"]), select, button:not(.link)) {
+  min-height: var(--control-height);
+}
+
 button {
   cursor: pointer;
 }
@@ -103,31 +115,106 @@ a {
   color: var(--accent);
 }
 
+/* The top bar stays on screen: the views, the world and its sections are one reach away while scrolling. */
 .top {
+  position: sticky;
+  top: 0;
+  z-index: 3;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-s) var(--space-l);
-  padding: var(--space-m) var(--space-xl);
+  gap: 0 var(--space-l);
+  min-height: var(--top-height);
+  padding: 0 var(--space-l);
+  background: var(--surface-raised);
   border-bottom: var(--line) solid var(--border);
 }
 
 .brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-s);
+  margin-right: var(--space-s);
+  letter-spacing: 0.04em;
+}
+
+.brand strong {
   font-size: var(--text-size-title);
 }
 
-.tabs,
+.brand-tile {
+  fill: var(--track);
+}
+
+.brand-bar-m {
+  fill: var(--profession-m);
+}
+
+.brand-bar-b {
+  fill: var(--profession-b);
+}
+
+.brand-bar-suspect {
+  fill: var(--suspect);
+}
+
+.brand-bar-p {
+  fill: var(--profession-p);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-self: stretch;
+  gap: 0 var(--space-xs);
+}
+
+/* A view is a tab underlined in the accent, as the mockups draw it. */
+.tab {
+  align-self: stretch;
+  min-height: var(--top-height);
+  padding: 0 var(--space-m);
+  border: 0;
+  border-bottom: var(--focus-ring) solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: var(--text-quiet);
+}
+
+.tab:hover,
+.section:hover {
+  color: var(--text);
+}
+
+.tab[aria-pressed="true"] {
+  color: var(--text);
+  border-bottom-color: var(--accent);
+}
+
+.tab:disabled {
+  cursor: default;
+}
+
+/* A world's sections, beside its list in the top bar, as the mockups' sub-tabs. */
 .sections {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-s);
+  gap: var(--space-xs);
+  margin-left: var(--space-s);
 }
 
-.tabs [aria-pressed="true"],
-.sections [aria-pressed="true"] {
-  background: var(--surface-raised);
-  border-color: var(--accent);
+.section {
+  border-color: transparent;
+  background: transparent;
+  color: var(--text-quiet);
+}
+
+.section[aria-pressed="true"] {
+  background: var(--track);
+  border-color: var(--border-control);
+  color: var(--text);
 }
 
 .field {
@@ -146,17 +233,32 @@ a {
   display: flex;
   flex-direction: column;
   gap: var(--space-l);
-  margin: var(--space-l) var(--space-xl) var(--space-xl);
 }
 
-.board > h1 {
+/* The page's column: the title, the sticky bar and the board, as wide as the mockups draw them. */
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-l);
+  max-width: var(--page-width);
+  margin: 0 auto;
+  padding: var(--space-xl) var(--page-gutter);
+}
+
+.page-head h1 {
   margin: 0;
-  font-size: var(--text-size-title);
+  font-size: var(--text-size-heading);
+  line-height: 1.2;
 }
 
-/* The line under a board's title belongs to it, closer than the gap between parts. */
-.board > h1 + .small {
-  margin-top: calc(-1 * var(--space-m));
+.lead {
+  margin: var(--space-xs) 0 0;
+  color: var(--text-quiet);
+}
+
+/* An empty line keeps its height, so the bar does not move while a board's file is on the way. */
+.lead:empty::before {
+  content: "\a0";
 }
 
 .board h2 {
@@ -369,15 +471,10 @@ a {
   stroke-width: var(--focus-ring);
 }
 
-/* A name under the hand or picked is knocked out of its own hue: the stroke behind the glyphs is the highlight. */
+/* A name under the hand or picked is only set in bold, in its own hue: no frame around it. */
 .index-line:hover text,
 .index-line.is-hovered text,
 .index-line-picked text {
-  fill: var(--surface);
-  stroke: currentColor;
-  stroke-width: var(--space-s);
-  stroke-linejoin: round;
-  paint-order: stroke;
   font-weight: bold;
 }
 
@@ -653,16 +750,16 @@ a {
 /* The sticky bar: everything that decides what is counted, in one copy (U16). */
 .bar {
   position: sticky;
-  top: 0;
-  z-index: 1;
+  top: var(--top-height);
+  z-index: 2;
   display: flex;
   flex-direction: column;
   gap: var(--space-s);
-  margin: var(--space-l) var(--space-xl) 0;
   padding: var(--space-m) var(--space-m) var(--space-xs);
   background: var(--surface-raised);
   border: var(--line) solid var(--border);
   border-radius: var(--radius-card);
+  box-shadow: var(--shadow-sticky);
 }
 
 /* On a phone a bar that covers half the screen hides what it controls. */
@@ -703,7 +800,19 @@ a {
 }
 
 .period-line {
-  flex: 1 1 100%;
+  flex: 1 1 16em;
+}
+
+/* The day and the comparison under a rule, as the mockups' bar has them. */
+.bar-period {
+  align-items: center;
+  padding-top: var(--space-s);
+  border-top: var(--line) solid var(--border);
+}
+
+#professions,
+.bar-professions {
+  align-items: center;
 }
 
 .stacked {
@@ -919,29 +1028,67 @@ select {
   fill: var(--range-mark);
 }
 
-/* The author's links: in the top bar, and in the footer on a phone (DESIGN.md). */
+/* The author's links: the source and the coffee in the top bar, all three in the footer (DESIGN.md). */
 .author {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: var(--space-s) var(--space-m);
+  gap: var(--space-s) var(--space-l);
   margin-left: auto;
-  font-size: var(--text-size-small);
 }
 
-.author a {
+.source {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-s);
+  color: var(--text);
+  font-size: var(--text-size-link);
+  text-decoration: none;
+}
+
+.source:hover {
   color: var(--accent);
 }
 
+.coffee {
+  display: inline-flex;
+}
+
 .footer {
-  display: none;
-  margin: 0 var(--space-xl) var(--space-xl);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-m) var(--space-xl);
+  margin-top: var(--space-xl);
+  padding: var(--space-l) var(--page-gutter) var(--space-xl);
+  border-top: var(--line) solid var(--border);
+  color: var(--text-quiet);
+  font-size: var(--text-size-link);
+}
+
+.footer .author {
+  gap: var(--space-m) var(--space-xl);
+  margin-left: 0;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.sibling {
+  font-weight: bold;
+  text-decoration: none;
+}
+
+.footer .data-note {
+  margin-left: auto;
+  font-size: var(--text-size-small);
 }
 
 /* A tooltip written straight into the document: hovering redraws nothing (design §5.2). */
 .tooltip {
   position: fixed;
-  z-index: 2;
+  z-index: 4;
   max-width: 26em;
   padding: var(--space-s) var(--space-m);
   background: var(--surface);
@@ -1007,20 +1154,20 @@ select {
     display: none;
   }
 
-  .footer {
-    display: flex;
-  }
-
-  .top,
-  .board,
-  .bar {
-    margin-left: var(--space-s);
-    margin-right: var(--space-s);
-  }
-
   .top {
-    padding-left: var(--space-s);
-    padding-right: var(--space-s);
+    padding: 0 var(--space-s);
+  }
+
+  .tab {
+    min-height: var(--control-height);
+  }
+
+  .sections {
+    margin-left: 0;
+  }
+
+  .page {
+    padding: var(--space-l) var(--space-s);
   }
 
   .level-bars {

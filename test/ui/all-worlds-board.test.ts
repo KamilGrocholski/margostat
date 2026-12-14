@@ -10,6 +10,7 @@ import {
   composeAllWorldsMarkup,
   type AllWorldsBoardState,
 } from "@/src/ui/all-worlds-board.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
 
 const row = (patch: Partial<WorldRow>): WorldRow => ({
   world: "aether",
@@ -60,7 +61,9 @@ const board = (rows: WorldRow[], chart: IndexChart | null = null): AllWorldsBoar
 
 function draw(drawn: AllWorldsBoard, state: AllWorldsBoardState = ALL_WORLDS_BOARD_STATE_DEFAULT) {
   const window = new Window();
-  window.document.body.innerHTML = composeAllWorldsMarkup(drawn, VIEW_STATE_DEFAULT, state).html;
+  // The title and its line stand above the bar on the page; here they head the board as they did
+  const board = composeAllWorldsMarkup(drawn, VIEW_STATE_DEFAULT, state);
+  window.document.body.innerHTML = composeMarkup`<h1>${board.title}</h1><p class="small">${board.line}</p>${board.body}`.html;
   const document = window.document;
   const cells = [...document.querySelectorAll("tbody tr")].map((tableRow) => [...tableRow.querySelectorAll("td")].map((cell) => `${cell.className}|${cell.textContent}`));
   // Each line as drawn, in drawing order: its world and its classes

@@ -14,8 +14,8 @@ import { ABYSS_LEVEL_MINIMUM } from "@/src/core/fold-world-levels.ts";
 import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/src/core/page-address.ts";
 import { LEVEL_MAXIMUM } from "@/src/core/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/src/core/view-state.ts";
-import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
-import { composeChartFailedMarkup } from "@/src/ui/board-status.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
+import { composeChartFailedMarkup, type BoardMarkup } from "@/src/ui/board-status.ts";
 import { formatCount, formatShortDay } from "@/src/ui/count-text.ts";
 import type { HistoryChart } from "@/src/ui/history-board.ts";
 import { ALL_WORLDS_BOARD_INTENT, INDEX_CHART, type AllWorldsBoardIntent } from "@/src/ui/all-worlds-board.ts";
@@ -34,9 +34,12 @@ import {
 /** Every element the page writes into or listens on; the markup must hold each one. */
 export const ELEMENT_ID = {
   tabAllWorlds: "tabAllWorlds",
+  tabWorld: "tabWorld",
   worldSelect: "worldSelect",
   sections: "sections",
   board: "board",
+  boardTitle: "boardTitle",
+  boardLine: "boardLine",
   levelPicker: "levelPicker",
   rangeTitle: "rangeTitle",
   rangeSummary: "rangeSummary",
@@ -111,12 +114,21 @@ export function readMissingElementIds(document: Document): readonly string[] {
 }
 
 /**
- * The board as composed. While it only waits for its file it keeps the height of what stood there,
+ * The board as composed: its title and line above the bar, its body under it. While it only waits
+ * for its file it keeps the height of what stood there, and the line of a board with the same title,
  * so the page under it and the scroll do not jump for the moment the file takes to arrive.
  */
-export function renderBoard(document: Document, markup: Markup, isWaiting: boolean): void {
+export function renderBoard(document: Document, markup: Readonly<BoardMarkup>, isWaiting: boolean): void {
   const board = document.getElementById(ELEMENT_ID.board);
+  const title = document.getElementById(ELEMENT_ID.boardTitle);
+  const line = document.getElementById(ELEMENT_ID.boardLine);
   if (board === null) {
+    return;
+  }
+  if (title === null) {
+    return;
+  }
+  if (line === null) {
     return;
   }
   if (isWaiting) {
@@ -125,16 +137,32 @@ export function renderBoard(document: Document, markup: Markup, isWaiting: boole
     } else {
       // A wait already holds the height it started from
     }
+    if (title.textContent !== markup.title) {
+      line.textContent = markup.line;
+    } else {
+      // The same board on its way again keeps the line it had
+    }
   } else {
     board.style.minHeight = "";
+    line.textContent = markup.line;
   }
-  board.innerHTML = markup.html;
+  title.textContent = markup.title;
+  board.innerHTML = markup.body.html;
 }
 
 /** The tabs as the view stands: which is pressed, the worlds to choose from, the sections of a world. */
 export function renderTabs(document: Document, view: Readonly<ViewState>, worlds: readonly string[]): void {
   const isWorld = view.tab === TAB.world;
   document.getElementById(ELEMENT_ID.tabAllWorlds)?.setAttribute("aria-pressed", isWorld ? "false" : "true");
+
+  // "Świat" opens the world last open, or the first one on the list before any was
+  const worldTab = document.getElementById(ELEMENT_ID.tabWorld);
+  if (worldTab !== null) {
+    const world = view.world ?? worlds[0] ?? "";
+    worldTab.setAttribute("aria-pressed", isWorld ? "true" : "false");
+    worldTab.setAttribute("data-world", world);
+    worldTab.toggleAttribute("disabled", world === "");
+  }
 
   const sections = document.getElementById(ELEMENT_ID.sections);
   if (sections !== null) {
@@ -464,6 +492,16 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     }
     if (target.closest(`#${ELEMENT_ID.tabAllWorlds}`) !== null) {
       listeners.onIntent({ kind: INTENT.openAllWorlds });
+      return;
+    }
+    const worldTab = target.closest(`#${ELEMENT_ID.tabWorld}`);
+    if (worldTab !== null) {
+      const world = worldTab.getAttribute("data-world") ?? "";
+      if (world !== "") {
+        listeners.onIntent({ kind: INTENT.openWorld, world });
+      } else {
+        // No world is on the list yet: the manifest has not been read
+      }
       return;
     }
     if (target.closest(`#${ELEMENT_ID.allLevels}`) !== null) {

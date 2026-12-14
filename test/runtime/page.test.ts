@@ -136,7 +136,7 @@ function openPage(
 }
 
 const boardText = (harness: Harness) => harness.window.document.getElementById("board")!.textContent!.trim();
-const boardHeading = (harness: Harness) => harness.window.document.querySelector("#board h1")?.textContent ?? null;
+const boardHeading = (harness: Harness) => harness.window.document.querySelector("#boardTitle")?.textContent ?? null;
 const element = (harness: Harness, selector: string) => harness.window.document.querySelector(selector)!;
 
 describe("a first visit", () => {
@@ -183,6 +183,31 @@ describe("a first visit", () => {
     (element(harness, '#tabAllWorlds') as unknown as HTMLElement).click();
     harness.flushFrames();
     expect(select.options[1] === first).toBe(true);
+  });
+
+  test("\"Świat\" opens the first world before any was open, and the world last open after", async () => {
+    const harness = openPage("");
+    startPage(harness.page);
+    await harness.settle();
+    const worldTab = element(harness, "#tabWorld") as unknown as HTMLElement;
+    const first = JSON.parse(published.get("manifest.json")!).worlds[0].name;
+    expect(worldTab.getAttribute("aria-pressed")).toBe("false");
+    worldTab.click();
+    await harness.settle();
+    expect(boardHeading(harness)).toBe(`${first} · Profesje`);
+    expect(worldTab.getAttribute("aria-pressed")).toBe("true");
+    expect(element(harness, "#tabAllWorlds").getAttribute("aria-pressed")).toBe("false");
+    const select = element(harness, "#worldSelect") as unknown as HTMLSelectElement;
+    select.value = "perkun";
+    select.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
+    await harness.settle();
+    (element(harness, "#tabAllWorlds") as unknown as HTMLElement).click();
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("Wszystkie światy");
+    expect(select.value).toBe("");
+    worldTab.click();
+    await harness.settle();
+    expect(boardHeading(harness)).toBe("perkun · Profesje");
   });
 
   test("however often the view goes stale before a frame, one frame comes", async () => {
@@ -738,7 +763,7 @@ describe("a world's professions", () => {
     await harness.settle();
     expect(rowCells(harness).map(([name]) => name).sort()).toEqual(["Mag", "Tancerz ostrzy"]);
     expect(harness.window.document.querySelectorAll("#board .share-chart polyline")).toHaveLength(2);
-    expect(boardText(harness)).toContain("Gracze online ≤ 30 dni, Mag, Tancerz ostrzy");
+    expect(element(harness, "#boardLine").textContent).toContain("Gracze online ≤ 30 dni, Mag, Tancerz ostrzy");
   });
 
   test("a number of days between the presets is said, not counted", async () => {
@@ -941,7 +966,7 @@ describe("tooltips, marks and the author's links", () => {
     expect(tooltip(harness).querySelector("strong")!.textContent).toBe("Poziom 64");
     expect(tooltip(harness).textContent).toContain("Razem:");
     expect(harness.frames).toHaveLength(0);
-    hover(harness, element(harness, "#board h1"));
+    hover(harness, element(harness, "#boardTitle"));
     expect(tooltip(harness).hidden).toBe(true);
     expect(harness.frames).toHaveLength(0);
   });
@@ -991,7 +1016,7 @@ describe("tooltips, marks and the author's links", () => {
     // A line hovered lights its own row the same way
     hover(harness, element(harness, '#board .index-line[data-world-pick="brutal"] .index-leader'));
     expect(lit()).toEqual(["tr|brutal", "g|brutal"]);
-    hover(harness, element(harness, "#board h1"));
+    hover(harness, element(harness, "#boardTitle"));
     expect(element(harness, "#board .index-chart").getAttribute("data-hovered")).toBe("");
     expect(lit()).toEqual([]);
     expect(harness.frames).toHaveLength(0);
@@ -1025,7 +1050,7 @@ describe("tooltips, marks and the author's links", () => {
     expect(tooltip(harness).hidden).toBe(true);
     expect(guide.getAttribute("visibility")).toBe("hidden");
     hover(harness, chart, xs[0]! + 1);
-    hover(harness, element(harness, "#board h1"));
+    hover(harness, element(harness, "#boardTitle"));
     expect(guide.getAttribute("visibility")).toBe("hidden");
     expect(harness.frames).toHaveLength(0);
   });
@@ -1052,12 +1077,15 @@ describe("tooltips, marks and the author's links", () => {
     expect(harness.errors[0]).toContain("MargoStat/Caught in the chart");
   });
 
-  test("the author's links stand in the top bar and in the footer", () => {
+  test("the source and the coffee stand in the top bar, and the footer adds MargoMeter", () => {
     const harness = openPage("");
     const hrefs = (selector: string) => [...harness.window.document.querySelectorAll(`${selector} a`)].map((link) => link.getAttribute("href"));
-    const expected = ["https://github.com/KamilGrocholski/chary", "https://kamilgrocholski.github.io/margometer/", "https://www.buymeacoffee.com/KamilGrocholski"];
-    expect(hrefs(".top .author")).toEqual(expected);
-    expect(hrefs(".footer .author")).toEqual(expected);
-    expect(element(harness, ".author img").getAttribute("src")).toBe("vendor/bmc-button.png");
+    const source = "https://github.com/KamilGrocholski/chary";
+    const coffee = "https://www.buymeacoffee.com/KamilGrocholski";
+    expect(hrefs(".top .author")).toEqual([source, coffee]);
+    expect(hrefs(".footer .author")).toEqual([source, coffee, "https://kamilgrocholski.github.io/margometer/"]);
+    expect(element(harness, ".top .source").textContent).toBe("Kod źródłowy");
+    expect(element(harness, ".top .source svg")).not.toBeNull();
+    expect([...harness.window.document.querySelectorAll(".author img")].map((image) => image.getAttribute("src"))).toEqual(["vendor/bmc-button.png", "vendor/bmc-button.png"]);
   });
 });

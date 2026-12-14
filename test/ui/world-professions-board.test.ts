@@ -5,6 +5,7 @@ import { foldProfessionShares } from "@/src/core/fold-comparison.ts";
 import { WORLD_PROFESSIONS_BOARD, type WorldProfessionsBoard, type WorldProfessionsReading } from "@/src/core/fold-world-professions.ts";
 import { VIEW_STATE_DEFAULT, type ViewState } from "@/src/core/view-state.ts";
 import { composeWorldProfessionsMarkup } from "@/src/ui/world-professions-board.ts";
+import { composeMarkup } from "@/src/ui/markup.ts";
 
 const DAY = 24 * 60 * 60 * 1000;
 const view = (patch: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, tab: "swiat", world: "aether", ...patch });
@@ -28,7 +29,9 @@ const board = (patch: Partial<WorldProfessionsReading> = {}): WorldProfessionsBo
 
 function draw(drawn: WorldProfessionsBoard, shown: ViewState = view()) {
   const window = new Window();
-  window.document.body.innerHTML = composeWorldProfessionsMarkup(drawn, shown).html;
+  // The title and its line stand above the bar on the page; here they head the board as they did
+  const board = composeWorldProfessionsMarkup(drawn, shown);
+  window.document.body.innerHTML = composeMarkup`<h1>${board.title}</h1><p class="small">${board.line}</p>${board.body}`.html;
   const document = window.document;
   return {
     text: document.body.textContent!.replace(/ /g, " "),

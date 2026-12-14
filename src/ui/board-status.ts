@@ -9,6 +9,12 @@ import { PAGE_FILE, type PageFile } from "@/src/core/page-files.ts";
 import { SECTION, TAB, type Section, type ViewState } from "@/src/core/view-state.ts";
 import { composeMarkup, type Markup } from "@/src/ui/markup.ts";
 
+/**
+ * A board as the document writes it: the title and the line under it stand above the sticky bar,
+ * as the mockups place them, and the body under the bar.
+ */
+export type BoardMarkup = { readonly title: string; readonly line: string; readonly body: Markup };
+
 /** Why a file did not arrive, as the runtime read it. */
 export type FileFailureReading = { readonly file: PageFile; readonly code: PageFailureCode };
 
@@ -56,9 +62,15 @@ export function composeChartFailedMarkup(): Markup {
   return composeMarkup`<p class="undrawn">Nie udało się narysować tego wykresu. Reszta działa.</p>`;
 }
 
-export function composeBoardHeadingMarkup(view: Readonly<ViewState>): Markup {
+/** A board's title, which stands above the sticky bar, and its line under the title. */
+export function composeBoardTitle(view: Readonly<ViewState>): string {
   if (view.tab === TAB.allWorlds) {
-    return composeMarkup`<h1>Wszystkie światy</h1>`;
+    return "Wszystkie światy";
   }
-  return composeMarkup`<h1>${view.world ?? ""} · ${SECTION_WORDS[view.section]}</h1>`;
+  return `${view.world ?? ""} · ${SECTION_WORDS[view.section]}`;
+}
+
+/** The view's title over what stands in a board's place, with no line under it yet. */
+export function composeStandInBoard(view: Readonly<ViewState>, body: Markup): BoardMarkup {
+  return { title: composeBoardTitle(view), line: "", body };
 }
