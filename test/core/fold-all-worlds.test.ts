@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { parseTimestamp } from "@/libs/timestamp.ts";
-import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries } from "@/src/core/fold-all-worlds.ts";
+import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, foldIndexChart, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries } from "@/src/core/fold-all-worlds.ts";
 import { LEVEL_BAR_GAP } from "@/src/core/fold-level-bar.ts";
 import { foldLevelClasses, type PublishedLevelClasses, type WorldLevels } from "@/src/core/fold-levels.ts";
 import { parseManifest, type Manifest } from "@/src/core/parse-manifest.ts";
@@ -63,6 +63,13 @@ describe("the sums take only the worlds on the common day", () => {
       ["brutal", false],
     ]);
     expect(reading.professions!.map(({ count, baseCount }) => [count, baseCount])).toEqual([[166, 160], [134, 140], [0, 0], [0, 0], [0, 0], [0, 0]]);
+  });
+
+  test("the chart names the world that gained the most players and the one that lost the most, and a world over another period is no peer", () => {
+    // cyber gained the most, +30, but over 2026-11-20 → 2026-12-02; aether +10 and brutal −10 stand on the common day.
+    const chart = foldIndexChart(worlds, reading.rows)!;
+    expect([chart.gainer, chart.loser]).toEqual(["aether", "brutal"]);
+    expect([chart.riser, chart.faller]).toEqual(["aether", "brutal"]);
   });
 
   test("a world with no snapshot yet, and one with nothing to compare with, are named apart", () => {
@@ -197,6 +204,12 @@ describe("the board, from levels.json or from every world's own file", () => {
     const [first, last] = [board.reading.rows[0]!, board.reading.rows.at(-1)!];
     expect(chart.riser).toBe(first.percentPerWeek! > 0 ? first.world : null);
     expect(chart.faller).toBe(last.percentPerWeek! < 0 ? last.world : null);
+    // Read 2026-12-14 over the published snapshots: on 2026-12-02 perkun lost 192 and brutal 249, and neither gained.
+    expect(board.reading.rows.map(({ world, change }) => [world, change])).toEqual([
+      ["perkun", -192],
+      ["brutal", -249],
+    ]);
+    expect([chart.gainer, chart.loser]).toEqual([null, "brutal"]);
   });
 
   test("a range of a few players names no riser and no faller, and a first snapshot of nobody draws no line", () => {
@@ -209,6 +222,8 @@ describe("the board, from levels.json or from every world's own file", () => {
     ]);
     expect(few.chart!.riser).toBeNull();
     expect(few.chart!.faller).toBeNull();
+    // A change of nobody is no gain, and one player lost is the most anyone lost
+    expect([few.chart!.gainer, few.chart!.loser]).toEqual([null, "perkun"]);
     // At 499–500 brutal holds nobody in any snapshot, and perkun two at first.
     const top = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range: { from: 499, to: 500 } })));
     expect(top.chart!.lines.map(({ world, indexes }) => [world, indexes === null])).toEqual([

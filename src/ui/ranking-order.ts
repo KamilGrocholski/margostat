@@ -1,6 +1,6 @@
 /**
  * What a ranking is ordered by: its size, its growth in percent, or its growth in players. The table
- * of worlds on "Wszystkie światy" takes one by a switch over it; the professions draw all three side
+ * of worlds on "Wszystkie światy" takes one by a switch over it, and its chart draws the same; the professions draw all three side
  * by side (`profession-bars.ts`). A growth is drawn as a bar either side of zero on one scale for the
  * whole ranking, so one that grows and one that shrinks read apart at a glance.
  */

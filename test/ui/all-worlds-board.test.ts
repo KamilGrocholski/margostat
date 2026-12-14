@@ -43,6 +43,8 @@ const CHART: IndexChart = {
   ],
   riser: "aether",
   faller: "brutal",
+  gainer: "aether",
+  loser: "brutal",
 };
 
 const board = (rows: WorldRow[], chart: IndexChart | null = null): AllWorldsBoard => ({
@@ -283,5 +285,70 @@ describe("the index chart read as a change", () => {
       ["1 listopada 2026", "Aether|55|+10,0%", "Brutal|50|±0,0%"],
       ["21 listopada 2026", "Aether|60|+20,0%", "Brutal|40|−20,0%"],
     ]);
+  });
+});
+
+describe("the index chart in the table's order", () => {
+  const rows = [row({}), row({ world: "brutal", change: -20 }), row({ world: "stara" })];
+  const ordered = (worldOrder: (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER], picked: string[] = []) => ({ ...ALL_WORLDS_BOARD_STATE_DEFAULT, worldOrder, picked });
+  const axis = (document: ReturnType<typeof draw>["document"]) => [...document.querySelectorAll(".index-chart > .chart-text")].map((label) => label.textContent).filter((text) => !/^[a-ząćęłńóśźż]+$/.test(text!));
+  const names = (document: ReturnType<typeof draw>["document"]) => [...document.querySelectorAll(".index-line text")].map((label) => label.textContent);
+  const lastRound = (document: ReturnType<typeof draw>["document"]) =>
+    [...document.querySelectorAll('[data-index-round="2"] .tip-row')].map((tipRow) => [...tipRow.querySelectorAll("span")].map((cell) => cell.textContent).slice(1).join("|"));
+
+  test("by size each line is the world's count, with no zero to read against and no world named", () => {
+    const { document, text } = draw(board(rows, CHART), ordered(RANKING_ORDER.size));
+    expect(axis(document)).toEqual(["40", "45", "50", "55", "60"]);
+    expect(document.querySelectorAll(".chart-grid-base")).toHaveLength(0);
+    expect(names(document)).toEqual(["Aether", "Brutal", "Stara"]);
+    // The tooltip says the count alone, the largest first
+    expect(lastRound(document)).toEqual(["Aether|60", "Brutal|40"]);
+    expect(document.querySelector(".chart-head h2")!.textContent).toContain("liczba graczy");
+    expect(document.querySelector(".index-chart")!.getAttribute("aria-label")).toStartWith("Liczba graczy każdego świata");
+    expect(text).not.toContain("najszybciej");
+  });
+
+  test("by growth in players each line is the change since the world's first snapshot, and the leaders in players are named", () => {
+    // stara gained the most players, though aether rose the fastest per week
+    const { document, text } = draw(board(rows, { ...CHART, gainer: "stara", loser: "brutal" }), ordered(RANKING_ORDER.count));
+    expect(axis(document)).toEqual(["−10", "−5", "0", "+5", "+10"]);
+    expect(document.querySelectorAll(".chart-grid-base")).toHaveLength(1);
+    expect(document.querySelectorAll(".chart-grid-base")[0]).toBe(document.querySelectorAll(".chart-grid")[2]!);
+    expect(names(document)).toEqual(["Aether", "▼ Brutal", "▲ Stara"]);
+    expect(lastRound(document)).toEqual(["Aether|60|+10", "Brutal|40|−10"]);
+    expect(document.querySelector('[data-index-round="2"] [data-tip-world="brutal"] span:last-child')!.getAttribute("class")).toBe("fall");
+    expect(text).toContain("▲ najwięcej graczy przybyło: Stara.");
+    expect(text).toContain("▼ najwięcej graczy ubyło: Brutal.");
+    expect(text).not.toContain("najszybciej");
+    expect(document.querySelector(".chart-head h2")!.textContent).toContain("zmiana w graczach");
+  });
+
+  test("a world whose first snapshot counted nobody has no line in percent, and has one in players and by size", () => {
+    const chart: IndexChart = {
+      ...CHART,
+      lines: [...CHART.lines, { world: "zorza", startedAt: [START, START + 20 * DAY], counts: [0, 5], indexes: null, isOtherPeriod: false }],
+    };
+    const lines = (order: (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER]) => draw(board(rows, chart), ordered(order)).lines.map((line) => line.split("|")[0]);
+    expect(lines(RANKING_ORDER.percent)).toEqual(["aether", "brutal", "stara"]);
+    expect(draw(board(rows, chart)).text).toContain("Bez linii (0 graczy w pierwszej migawce): zorza.");
+    expect(lines(RANKING_ORDER.count)).toEqual(["aether", "brutal", "stara", "zorza"]);
+    expect(lines(RANKING_ORDER.size)).toEqual(["aether", "brutal", "stara", "zorza"]);
+    expect(draw(board(rows, chart), ordered(RANKING_ORDER.count)).text).not.toContain("Bez linii");
+  });
+
+  test("with worlds picked the axis holds only them, and a line past it is cut at the plot, its name at the plot's edge", () => {
+    const { document, text } = draw(board(rows, CHART), ordered(RANKING_ORDER.percent, ["brutal"]));
+    expect(axis(document)).toEqual(["−20%", "−15%", "−10%", "−5%", "0%"]);
+    expect(text).toContain("Oś mieści tylko wybrane światy.");
+    expect(draw(board(rows, CHART)).text).not.toContain("Oś mieści");
+    // aether ends at +20%, above the axis: its line is clipped to the plot, and its leader starts at the plot's top
+    const aether = document.querySelector('.index-line[data-world-pick="aether"]')!;
+    expect(aether.querySelector(".index-visible")!.getAttribute("clip-path")).toBe("url(#index-plot)");
+    expect(aether.querySelector(".index-leader")!.getAttribute("y1")).toBe("12.0");
+    expect(document.querySelector("#index-plot rect")!.getAttribute("y")).toBe("6");
+    // aether picked, brutal ends at −20% far below its axis: its name stands at the bottom, and pushes no other name off its line
+    const below = draw(board(rows, CHART), ordered(RANKING_ORDER.percent, ["aether"])).document;
+    const nameY = (world: string) => below.querySelector(`.index-line[data-world-pick="${world}"] text`)!.getAttribute("y");
+    expect([nameY("aether"), nameY("brutal"), nameY("stara")]).toEqual(["15.0", "431.0", "451.0"]);
   });
 });

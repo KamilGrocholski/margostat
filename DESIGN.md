@@ -149,8 +149,9 @@ over: the line thickens, the leader from its end to its name is drawn whole, and
 to a quarter of its opacity (the maintainer's choice, 2026-12-14). A world that joins the tracked list gets its hue in
 the commit that adds it; a test holds the list and the tokens equal.
 
-The index chart's axis reads as **the change since each world's first snapshot**, 0% where its index is 100, and the 0%
-line is drawn in `--border-control` as the one the others are read against. The table beside it takes the width its
+The index chart's axis reads as what the table is ordered by: **the change since each world's first snapshot** in
+percent (0% where its index is 100) or in players, or the count itself. A change's zero is drawn in `--border-control`
+as the line the others are read against; a count has none. The table beside it takes the width its
 columns need and the chart takes the rest, so no column of the table is scrolled out of sight on a wide screen.
 
 ## Typography
@@ -237,8 +238,8 @@ hides what it controls.
 total under a rule. A dashed guide marks the column the tooltip describes. The box is written straight into the
 document, so hovering redraws nothing. It stands beside the hand, 8 px from every edge. Over the board it also stays
 below the sticky bar; over the bar's own histogram it covers the bar's controls rather than leave the hand. On the
-index chart it tells the round nearest the hand: its day, then every world shown with its count and its change since
-its first snapshot, the highest first as the lines stand there, and the world under the hand in bold.
+index chart it tells the round nearest the hand: its day, then every world shown with its count and, in a growth, its
+change since its first snapshot as the axis reads it, the highest first as the lines stand there, and the world under the hand in bold.
 
 **Nothing jumps while a file is on the way.** The board keeps the height of what stood there until its file arrives,
 the histogram stands empty rather than going, and the sub-tabs of "Świat" stand in the top bar beside the world's

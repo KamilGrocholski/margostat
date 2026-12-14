@@ -80,9 +80,10 @@ One page, `index.html`. Two tabs: **Wszystkie światy** and **Świat**. "Świat"
 2026-12-13 by the maintainer).
 
 - **Wszystkie światy:**
-  - every world against its own comparison snapshot, ranked by its change per week over the real time between the
-    two;
-  - an index chart of every world over time;
+  - every world against its own comparison snapshot, ranked by a switch over the table: its size, its change per
+    week over the real time between the two (the default), or its change in players;
+  - a chart of every world over time that draws what the switch ranks by: its count, its change in percent or its
+    change in players since its first snapshot (asked by the maintainer on 2026-12-14);
   - the professions across the worlds that share the most common day.
 - **Świat → Profesje:** each profession among the counted players: count, change, share and the change of share, plus
   new characters since the previous snapshot, dated by it, whatever the comparison: the board's `renderVals` draws them
@@ -533,7 +534,10 @@ Where core departs from the mockups, by decision:
 - **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
   **U10**). Shares of the kept ones alone would sum to 100%.
 - **The index chart names one riser and one faller, the fastest per week among the worlds counting `SMALL_COUNT` or
-  more** (step 8c), by ▲ and ▼ at their line's end. Each world draws in its own hue, as the mockups do: the hues
+  more** (step 8c), by ▲ and ▼ at their line's end. Drawn in players it names instead the world that gained the most
+  and the one that lost the most, among those on the common day: a world over another period changed over another
+  length of time. Drawn by size it names none. With worlds picked, its axis holds only them, and a line past it is cut
+  at the plot with its name at the plot's edge. Each world draws in its own hue, as the mockups do: the hues
   became tokens on 2026-12-14 by the maintainer's call (`DESIGN.md`, The worlds), so that a world clicked on the chart
   can be found in the table and along its line. Every line is named at its end. A world under `SMALL_COUNT` is marked `*` in the
   table, and a percentage of a few players does not make a trend.

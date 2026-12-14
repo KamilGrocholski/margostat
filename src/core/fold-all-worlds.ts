@@ -82,6 +82,9 @@ export type IndexChart = {
   /** The fastest riser and faller per week, among the worlds counting `SMALL_COUNT` or more. */
   readonly riser: string | null;
   readonly faller: string | null;
+  /** The world that gained the most players and the one that lost the most, among those on the common day. */
+  readonly gainer: string | null;
+  readonly loser: string | null;
 };
 
 /** The world files a split board stands on: how many it needs, how many came, which failed, and the price of the rest. */
@@ -180,7 +183,7 @@ export function foldAllWorldsBoard(
   return { kind: ALL_WORLDS_BOARD.drawn, reading, chart: foldIndexChart(series, reading.rows), files };
 }
 
-function foldIndexChart(series: readonly WorldSeries[], rows: readonly WorldRow[]): IndexChart | null {
+export function foldIndexChart(series: readonly WorldSeries[], rows: readonly WorldRow[]): IndexChart | null {
   if (rows.length === 0) {
     return null;
   }
@@ -201,12 +204,18 @@ function foldIndexChart(series: readonly WorldSeries[], rows: readonly WorldRow[
   const ranked = rows.filter(({ isSmall, percentPerWeek }) => (isSmall ? false : percentPerWeek !== null));
   const riser = ranked.find(({ percentPerWeek }) => assertDefined(percentPerWeek, "a ranked world has a rate") > 0) ?? null;
   const faller = ranked.findLast(({ percentPerWeek }) => assertDefined(percentPerWeek, "a ranked world has a rate") < 0) ?? null;
+  // A world over another period changed over another length of time, and is no peer in players; a tie keeps the table's order
+  const peers = rows.filter(({ isOtherPeriod }) => !isOtherPeriod);
+  const gainer = peers.reduce<WorldRow | null>((best, row) => (row.change > (best?.change ?? 0) ? row : best), null);
+  const loser = peers.reduce<WorldRow | null>((worst, row) => (row.change < (worst?.change ?? 0) ? row : worst), null);
   return {
     start: Math.min(...series.map(({ startedAt }) => assertDefined(startedAt[0], "a world in levels.json has a snapshot"))),
     end: Math.max(...lines.map(({ startedAt }) => assertDefined(startedAt.at(-1), "a line has a point"))),
     lines,
     riser: riser?.world ?? null,
     faller: faller?.world ?? null,
+    gainer: gainer?.world ?? null,
+    loser: loser?.world ?? null,
   };
 }
 
