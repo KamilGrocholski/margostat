@@ -264,6 +264,29 @@ describe("an address changed by hand", () => {
 });
 
 describe("gestures", () => {
+  test("a click is listened for on the body, where WebKit sends one for a tap on a level bar or a world's line", async () => {
+    // happy-dom sends a click wherever it is asked to, so this holds the place, not the browser's rule
+    const harness = openPage("#swiat/brutal/poziomy?od=60&do=70");
+    const heard = (target: { addEventListener: (type: string, ...rest: never[]) => void }) => {
+      const types: string[] = [];
+      const listen = target.addEventListener.bind(target);
+      target.addEventListener = (type: string, ...rest: never[]) => {
+        types.push(type);
+        listen(type, ...rest);
+      };
+      return types;
+    };
+    const onDocument = heard(harness.window.document as never);
+    const onBody = heard(harness.window.document.body as never);
+    startPage(harness.page);
+    await harness.settle();
+    expect(onDocument).not.toContain("click");
+    expect(onBody).toEqual(["click"]);
+    (element(harness, '#board .level-bar[data-level-focus="64"]') as unknown as HTMLElement).click();
+    harness.flushFrames();
+    expect(element(harness, '#board .level-bar[aria-pressed="true"]').getAttribute("data-level-focus")).toBe("64");
+  });
+
   test("while the next board's file is on the way the board keeps its height and the histogram its place, so nothing jumps", async () => {
     const harness = openPage("#swiat/brutal/profesje");
     startPage(harness.page);

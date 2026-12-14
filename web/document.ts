@@ -831,7 +831,10 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
     placeTooltip(document, tooltip, event.clientX, event.clientY);
   };
 
-  document.addEventListener("click", guard(onClick));
+  // On the body, not the document: WebKit sends no `click` for a tap on an element nothing below the
+  // document listens on, so a level bar never focused and a world's line was never picked (WebKit 27.2
+  // through Playwright 1.66, 390 px, 2026-12-14). `role="button"` did not help; `tabindex` did, at 395 stops.
+  document.body.addEventListener("click", guard(onClick));
   document.addEventListener("pointerdown", guard(onHover));
   document.addEventListener("pointermove", guard(onHover));
   document.addEventListener("pointercancel", guard(onHover));
