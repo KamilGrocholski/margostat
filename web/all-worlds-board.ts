@@ -7,24 +7,26 @@
  * one by one and greying the rest. The worlds picked are the board's own, not the address's.
  */
 
-import { assert, assertDefined } from "@/lib/assert.ts";
-import { formatDecimal, formatInteger, parseInteger } from "@/lib/number-text.ts";
-import { encodeIsoDay, parseTimestamp } from "@/lib/timestamp.ts";
+import { formatDecimal, formatInteger } from "@/lib/number-text.ts";
+import { encodeIsoDay } from "@/lib/timestamp.ts";
 import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import {
   ALL_WORLDS_BOARD,
+  foldIndexRounds,
   MISSING_REASON,
   SMALL_COUNT,
   type AllWorldsBoard,
   type AllWorldsReading,
   type IndexChart,
   type IndexLine,
+  type IndexSeries,
   type MissingReason,
   type WorldFilesProgress,
   type WorldRow,
 } from "@/web/fold-all-worlds.ts";
+import { RANKING_ORDER, type AllWorldsBoardState, type RankingOrder } from "@/web/all-worlds-board-state.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/web/fold-level-bar.ts";
-import { TRACKED_WORLDS, WORLDS_MAXIMUM } from "@/shared/tracked-worlds.ts";
+import { TRACKED_WORLDS } from "@/shared/tracked-worlds.ts";
 import { BASE_KIND, type ViewState } from "@/web/view-state.ts";
 import { formatWorldName } from "@/shared/world-name.ts";
 import {
@@ -37,30 +39,13 @@ import {
   formatWorldCount,
   pickToneClass,
 } from "@/web/count-text.ts";
-import { calculateLabelHeights, calculateValueAxis } from "@/web/chart-layout.ts";
+import { calculateLabelPlaces, calculateMonthTicks, calculateValueAxis } from "@/web/chart-layout.ts";
 import { composeCountedWords, composeProfessionNames, composeRangeWords } from "@/web/counted-words.ts";
 import { composeMarkup, type Markup } from "@/web/markup.ts";
 import { composeBoardTitle, type BoardMarkup } from "@/web/board-status.ts";
 import { composeProfessionRankingsMarkup } from "@/web/profession-bars.ts";
-import { composeGrowthBarMarkup, composeOrderSwitchMarkup, RANKING_ORDER, type RankingOrder } from "@/web/ranking-order.ts";
+import { composeGrowthBarMarkup, composeOrderSwitchMarkup } from "@/web/ranking-order.ts";
 import { formatDaysWords, formatLongDay } from "@/web/sticky-bar.ts";
-
-/** What the board keeps of its own between frames. */
-export type AllWorldsBoardState = {
-  /** The worlds a click put on the chart, in the order they were picked; none means every world. */
-  readonly picked: readonly string[];
-  /** What the table of worlds is ordered by: a growth per week, as the table always ranked. */
-  readonly worldOrder: RankingOrder;
-};
-
-export const ALL_WORLDS_BOARD_STATE_DEFAULT: AllWorldsBoardState = { picked: [], worldOrder: RANKING_ORDER.percent };
-
-export const ALL_WORLDS_BOARD_INTENT = { toggle: "toggle", clear: "clear", order: "order" } as const;
-
-export type AllWorldsBoardIntent =
-  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.toggle; readonly world: string }
-  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.clear }
-  | { readonly kind: typeof ALL_WORLDS_BOARD_INTENT.order; readonly order: RankingOrder };
 
 const GAP_WORDS: Readonly<Record<LevelBarGap, string>> = {
   [LEVEL_BAR_GAP.daysBetweenPresets]:
@@ -91,7 +76,7 @@ const WORLD_FIGURE_BY_ORDER: Readonly<Record<RankingOrder, (row: Readonly<WorldR
 /** What the index chart draws in each order of the table: a line's values, how one reads, and the words around them. */
 type ChartFigure = {
   /** `null` where the line has nothing to draw in this order. */
-  readonly calculateValues: (line: Readonly<IndexLine>) => readonly number[] | null;
+  readonly pickSeries: (line: Readonly<IndexLine>) => IndexSeries | null;
   readonly formatValue: (value: number) => string;
   /** A growth is read against its zero, the world's first snapshot; a size has no such line. */
   readonly isGrowth: boolean;
@@ -109,7 +94,7 @@ type ChartFigure = {
 
 const CHART_FIGURE_BY_ORDER: Readonly<Record<RankingOrder, ChartFigure>> = {
   [RANKING_ORDER.size]: {
-    calculateValues: ({ counts }) => counts,
+    pickSeries: ({ sizes }) => sizes,
     formatValue: (value) => (Number.isInteger(value) ? formatCount(value) : formatFraction(value, 1)),
     isGrowth: false,
     formatTip: null,
@@ -122,7 +107,7 @@ const CHART_FIGURE_BY_ORDER: Readonly<Record<RankingOrder, ChartFigure>> = {
     label: "Liczba graczy każdego świata",
   },
   [RANKING_ORDER.percent]: {
-    calculateValues: ({ indexes }) => (indexes === null ? null : indexes.map((index) => index - 100)),
+    pickSeries: ({ percents }) => percents,
     formatValue: (value) => (value === 0 ? "0%" : `${Number.isInteger(value) ? formatSignedCount(value) : formatSignedFraction(value, 1)}%`),
     isGrowth: true,
     // Toned as written: a percent that rounds to ±0,0% is no rise, whatever its sign.
@@ -136,10 +121,7 @@ const CHART_FIGURE_BY_ORDER: Readonly<Record<RankingOrder, ChartFigure>> = {
     label: "Zmiana liczby graczy każdego świata w procentach od jego pierwszej migawki",
   },
   [RANKING_ORDER.count]: {
-    calculateValues: ({ counts }) => {
-      const first = assertDefined(counts[0], "a line has a point");
-      return counts.map((count) => count - first);
-    },
+    pickSeries: ({ changes }) => changes,
     formatValue: (value) => (value === 0 ? "0" : Number.isInteger(value) ? formatSignedCount(value) : formatSignedFraction(value, 1)),
     isGrowth: true,
     formatTip: (value) => ({ text: formatSignedCount(value), tone: value }),
@@ -172,38 +154,9 @@ const CLIP_MARGIN = 6;
 const AXIS_TEXT_TOP = 474;
 // In viewBox units, so the text scales with the chart: at 1440 px the chart is about 0.7 of its viewBox.
 const CHART_TEXT_SIZE = 15;
-// A chart that runs over more months than this is one this program did not draw: the data starts in 2026.
-const MONTHS_MAXIMUM = 240;
-// A round walks every world in a little over an hour, and two rounds stood two days apart at the
-// closest (2026-09-12 and 2026-09-14, measured 2026-12-14 over manifest.json): a gap this long
-// between two snapshots starts a new round.
-const ROUND_SPAN_MILLISECONDS = 12 * 60 * 60 * 1000;
 
 /** What the document needs of the index chart's geometry to find the round under the hand. */
 export const INDEX_CHART = { width: CHART_WIDTH, plotLeft: PLOT_LEFT, plotRight: PLOT_RIGHT } as const;
-
-/** One round on the index chart: when it started, and each drawn world's snapshot in it. */
-type IndexRound = {
-  readonly startedAt: number;
-  readonly points: readonly { readonly world: string; readonly count: number; readonly value: number }[];
-};
-
-export function applyAllWorldsBoardIntent(state: Readonly<AllWorldsBoardState>, intent: Readonly<AllWorldsBoardIntent>): AllWorldsBoardState {
-  switch (intent.kind) {
-    case ALL_WORLDS_BOARD_INTENT.toggle: {
-      // A second click on a picked world takes it off again, as the mockup's `toggle` does.
-      const picked = state.picked.includes(intent.world) ? state.picked.filter((world) => world !== intent.world) : [...state.picked, intent.world];
-      assert(picked.length <= WORLDS_MAXIMUM, "no more worlds picked than are tracked");
-      return { ...state, picked };
-    }
-    case ALL_WORLDS_BOARD_INTENT.clear: {
-      return { ...state, picked: [] };
-    }
-    case ALL_WORLDS_BOARD_INTENT.order: {
-      return { ...state, worldOrder: intent.order };
-    }
-  }
-}
 
 /** A tracked world's hue is a token of its own (DESIGN.md, The worlds); one that is not tracked stays quiet. */
 function pickHueClass(world: string): string {
@@ -324,14 +277,14 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     return composeMarkup`<section class="column column-wide">${title}<p class="quiet">Nie ma czego narysować.</p></section>`;
   }
   const drawn = chart.lines.flatMap((line) => {
-    const values = figure.calculateValues(line);
-    return values === null ? [] : [{ world: line.world, startedAt: line.startedAt, counts: line.counts, values }];
+    const series = figure.pickSeries(line);
+    return series === null ? [] : [{ world: line.world, series }];
   });
-  const undrawn = chart.lines.filter((line) => figure.calculateValues(line) === null).map(({ world }) => world);
+  const undrawn = chart.lines.filter((line) => figure.pickSeries(line) === null).map(({ world }) => world);
   const shown = picked.length === 0 ? drawn : drawn.filter(({ world }) => picked.includes(world));
 
   // The value axis over the lines shown, so a few worlds picked are read on their own scale: a round step leaving about six lines
-  const { floor, ceiling, step, lineCount } = calculateValueAxis(shown.flatMap(({ values }) => values));
+  const { floor, ceiling, step, lineCount } = calculateValueAxis(shown.flatMap(({ series }) => series.points.map(({ value }) => value)));
   const calculateY = (value: number) => PLOT_TOP + ((ceiling - value) / (ceiling - floor)) * (PLOT_BOTTOM - PLOT_TOP);
   const span = Math.max(chart.end - chart.start, 1);
   const calculateX = (milliseconds: number) => PLOT_LEFT + ((milliseconds - chart.start) / span) * (PLOT_RIGHT - PLOT_LEFT);
@@ -345,36 +298,23 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   });
 
   // The months under the axis, each at its first day
-  const months = [];
-  const startDay = encodeIsoDay(chart.start);
-  let year = assertDefined(parseInteger(startDay.slice(0, 4)), "a day's year");
-  let month = assertDefined(parseInteger(startDay.slice(5, 7)), "a day's month");
-  for (let index = 0; index < MONTHS_MAXIMUM; index += 1) {
-    month += 1;
-    if (month > MONTH_ABBREVIATIONS.length) {
-      month = 1;
-      year += 1;
-    }
-    const first = assertDefined(parseTimestamp(`${formatInteger(year)}-${formatInteger(month).padStart(2, "0")}-01T00:00:00.000Z`), "the first of a month is a time");
-    if (first > chart.end) {
-      break;
-    }
-    months.push(
-      composeMarkup`<text class="chart-text" x="${formatDecimal(calculateX(first) - 10, 1)}" y="${formatInteger(AXIS_TEXT_TOP)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${assertDefined(MONTH_ABBREVIATIONS[month - 1], "twelve months")}</text>`,
-    );
-  }
+  const months = calculateMonthTicks(chart.start, chart.end, MONTH_ABBREVIATIONS).map(
+    ({ startedAt, name }) =>
+      composeMarkup`<text class="chart-text" x="${formatDecimal(calculateX(startedAt) - 10, 1)}" y="${formatInteger(AXIS_TEXT_TOP)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${name}</text>`,
+  );
 
   // Each line, its end, and its name right of the plot, pushed apart so no two names overlap. A
   // line past a picked world's axis is cut at the plot, and its name stands at the plot's edge.
-  const ends = drawn.map(({ world, startedAt, values }) => ({
-    world,
-    points: startedAt.map((milliseconds, index) => `${formatDecimal(calculateX(milliseconds), 1)},${formatDecimal(calculateY(assertDefined(values[index], "a value per point")), 1)}`).join(" "),
-    endX: calculateX(assertDefined(startedAt.at(-1), "a line has a point")),
-    endY: calculateY(assertDefined(values.at(-1), "a line has a point")),
-  }));
   const calculateEdgeY = (y: number) => Math.min(Math.max(y, PLOT_TOP), PLOT_BOTTOM);
-  const labelHeights = calculateLabelHeights(
-    ends.map(({ endY }) => calculateEdgeY(endY)),
+  const ends = calculateLabelPlaces(
+    drawn.map(({ world, series }) => ({
+      world,
+      points: series.points.map(({ startedAt, value }) => `${formatDecimal(calculateX(startedAt), 1)},${formatDecimal(calculateY(value), 1)}`).join(" "),
+      endX: calculateX(series.last.startedAt),
+      pointY: calculateY(series.last.value),
+      // The name is placed by where its line meets the plot's edge.
+      endY: calculateEdgeY(calculateY(series.last.value)),
+    })),
     LABEL_SPACING,
     LABEL_TOP,
     LABEL_BOTTOM,
@@ -382,16 +322,16 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
   const rise = figure.pickRise(chart);
   const fall = figure.pickFall(chart);
   const lines = ends
-    .map((end, index) => {
+    .map((end) => {
       const isPicked = picked.includes(end.world);
       const isOn = picked.length === 0 ? true : isPicked;
       const sign = end.world === rise ? "▲ " : end.world === fall ? "▼ " : "";
-      const labelY = assertDefined(labelHeights[index], "a name per line");
+      const labelY = end.labelY;
       const state = isPicked ? "index-line-picked" : isOn ? "" : "index-line-off";
       return {
         // Greyed lines go first, then the shown ones, the picked last, so nothing crosses over a picked line
         order: isPicked ? 2 : isOn ? 1 : 0,
-        markup: composeMarkup`<g class="index-line ${state} ${isOn ? pickHueClass(end.world) : ""}" data-world-pick="${end.world}"><polyline class="index-hit" points="${end.points}" clip-path="url(#index-plot)"/><polyline class="index-visible" points="${end.points}" clip-path="url(#index-plot)"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.endY, 1)}" r="3" clip-path="url(#index-plot)"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(calculateEdgeY(end.endY), 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${formatWorldName(end.world)}</text></g>`,
+        markup: composeMarkup`<g class="index-line ${state} ${isOn ? pickHueClass(end.world) : ""}" data-world-pick="${end.world}"><polyline class="index-hit" points="${end.points}" clip-path="url(#index-plot)"/><polyline class="index-visible" points="${end.points}" clip-path="url(#index-plot)"/><circle cx="${formatDecimal(end.endX, 1)}" cy="${formatDecimal(end.pointY, 1)}" r="3" clip-path="url(#index-plot)"/><line class="index-leader" x1="${formatDecimal(end.endX, 1)}" y1="${formatDecimal(end.endY, 1)}" x2="${formatInteger(LABEL_LINE_LEFT)}" y2="${formatDecimal(labelY, 1)}"/><text x="${formatInteger(LABEL_LEFT)}" y="${formatDecimal(labelY + 5, 1)}" font-size="${formatInteger(CHART_TEXT_SIZE)}">${sign}${formatWorldName(end.world)}</text></g>`,
       };
     })
     .sort((left, right) => left.order - right.order)
@@ -419,28 +359,6 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
     undrawn.length === 0 ? "" : `Bez linii (0 graczy w pierwszej migawce): ${undrawn.join(", ")}.`,
   ].filter((sentence) => sentence !== "");
   return composeMarkup`<section class="column column-wide">${title}<svg class="index-chart" viewBox="0 0 ${formatInteger(CHART_WIDTH)} ${formatInteger(CHART_HEIGHT)}" role="img" aria-label="${label}" data-round-xs="${roundXs}" data-hovered="">${plot}${grid}${months}${guide}${lines}</svg><div class="index-tips">${tips}</div><p class="small">${figure.caption} ${named.join(" ")} Najedź na wykres, żeby zobaczyć liczby z jednego dnia; kliknij linię, podpis albo wiersz tabeli, kolejne kliknięcia dokładają światy.</p></section>`;
-}
-
-/**
- * The rounds among the lines shown, each with every world's snapshot in it, the highest first as
- * the lines stand at that round. A round runs on while no two snapshots stand more than
- * `ROUND_SPAN_MILLISECONDS` apart; a world walked twice in one is told by its later snapshot.
- */
-function foldIndexRounds(lines: readonly { readonly world: string; readonly startedAt: readonly number[]; readonly counts: readonly number[]; readonly values: readonly number[] }[]): readonly IndexRound[] {
-  const times = lines.flatMap(({ startedAt }) => startedAt).toSorted((left, right) => left - right);
-  const starts = times.filter((time, at) => (at === 0 ? true : time - assertDefined(times[at - 1], "a time before") > ROUND_SPAN_MILLISECONDS));
-  return starts.map((start, round) => {
-    const next = starts[round + 1] ?? Infinity;
-    const points = lines.flatMap(({ world, startedAt, counts, values }) => {
-      const at = startedAt.findLastIndex((time) => (time < start ? false : time < next));
-      if (at < 0) {
-        return [];
-      }
-      return [{ world, count: assertDefined(counts[at], "a count per point"), value: assertDefined(values[at], "a value per point") }];
-    });
-    assert(points.length > 0, "a round holds the snapshot that started it");
-    return { startedAt: start, points: points.toSorted((left, right) => right.value - left.value) };
-  });
 }
 
 function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {

@@ -64,14 +64,33 @@ export type AllWorldsReading = {
 };
 
 /** One world's counts over time, up to its picked snapshot. */
+/** One snapshot of a world on the index chart: when it began, its count, and the figure drawn. */
+export type IndexPoint = { readonly startedAt: number; readonly count: number; readonly value: number };
+
+/** A world's points from its first snapshot to the picked one, and the last of them, where its name stands. */
+export type IndexSeries = { readonly points: readonly IndexPoint[]; readonly last: IndexPoint };
+
 export type IndexLine = {
   readonly world: string;
-  readonly startedAt: readonly number[];
-  readonly counts: readonly number[];
-  /** 100 at the world's first snapshot; `null` where that one counted nobody, which no index starts from. */
-  readonly indexes: readonly number[] | null;
+  /** The count itself. */
+  readonly sizes: IndexSeries;
+  /** The players gained since the world's first snapshot, 0 at it. */
+  readonly changes: IndexSeries;
+  /** The change in percent of the world's first snapshot, 0 at it; `null` where that one counted nobody, which no percent starts from. */
+  readonly percents: IndexSeries | null;
   readonly isOtherPeriod: boolean;
 };
+
+/** One round on the index chart: when it started, and each drawn world's snapshot in it, the highest value first. */
+export type IndexRound = {
+  readonly startedAt: number;
+  readonly points: readonly { readonly world: string; readonly count: number; readonly value: number }[];
+};
+
+// A round walks every world in a little over an hour, and two rounds stood two days apart at the
+// closest (2026-09-12 and 2026-09-14, measured 2026-12-14 over manifest.json): a gap this long
+// between two snapshots starts a new round.
+export const ROUND_SPAN_MILLISECONDS = 12 * 60 * 60 * 1000;
 
 export type IndexChart = {
   /** The axis runs from the first walk of any world to the newest picked one, whatever is drawn (AGENTS.md U8). */
@@ -192,11 +211,16 @@ export function foldIndexChart(series: readonly WorldSeries[], rows: readonly Wo
     const world = assertDefined(seriesByWorld.get(row.world), "a row is a world's series");
     const counts = world.counts.counts.slice(0, row.atIndex + 1);
     const first = assertDefined(counts[0], "a picked world has a first snapshot");
+    assert(world.startedAt.length >= counts.length, "a time per count");
+    const composeSeries = (calculateValue: (count: number) => number) => {
+      const points = counts.map((count, index) => ({ startedAt: assertDefined(world.startedAt[index], "a time per count"), count, value: calculateValue(count) }));
+      return { points, last: assertDefined(points.at(-1), "a picked world has a first snapshot") };
+    };
     return {
       world: row.world,
-      startedAt: world.startedAt.slice(0, row.atIndex + 1),
-      counts,
-      indexes: first > 0 ? counts.map((count) => (100 * count) / first) : null,
+      sizes: composeSeries((count) => count),
+      changes: composeSeries((count) => count - first),
+      percents: first > 0 ? composeSeries((count) => (100 * count) / first - 100) : null,
       isOtherPeriod: row.isOtherPeriod,
     };
   });
@@ -210,7 +234,7 @@ export function foldIndexChart(series: readonly WorldSeries[], rows: readonly Wo
   const loser = peers.reduce<WorldRow | null>((worst, row) => (row.change < (worst?.change ?? 0) ? row : worst), null);
   return {
     start: Math.min(...series.map(({ startedAt }) => assertDefined(startedAt[0], "a world in levels.json has a snapshot"))),
-    end: Math.max(...lines.map(({ startedAt }) => assertDefined(startedAt.at(-1), "a line has a point"))),
+    end: Math.max(...lines.map(({ sizes }) => sizes.last.startedAt)),
     lines,
     riser: riser?.world ?? null,
     faller: faller?.world ?? null,
@@ -291,4 +315,23 @@ function compareWorldRows(left: Readonly<WorldRow>, right: Readonly<WorldRow>): 
     return right.count - left.count;
   }
   return compareText(left.world, right.world);
+}
+
+/**
+ * The rounds among the lines drawn, each with every world's snapshot in it, the highest first as
+ * the lines stand at that round. A round runs on while no two snapshots stand more than
+ * `ROUND_SPAN_MILLISECONDS` apart; a world walked twice in one is told by its later snapshot.
+ */
+export function foldIndexRounds(lines: readonly { readonly world: string; readonly series: Readonly<IndexSeries> }[]): readonly IndexRound[] {
+  const times = lines.flatMap(({ series }) => series.points.map(({ startedAt }) => startedAt)).toSorted((left, right) => left - right);
+  const starts = times.filter((time, at) => (at === 0 ? true : time - assertDefined(times[at - 1], "a time before") > ROUND_SPAN_MILLISECONDS));
+  return starts.map((start, round) => {
+    const next = starts[round + 1] ?? Infinity;
+    const points = lines.flatMap(({ world, series }) => {
+      const point = series.points.findLast(({ startedAt }) => (startedAt < start ? false : startedAt < next));
+      return point === undefined ? [] : [{ world, count: point.count, value: point.value }];
+    });
+    assert(points.length > 0, "a round holds the snapshot that started it");
+    return { startedAt: start, points: points.toSorted((left, right) => right.value - left.value) };
+  });
 }

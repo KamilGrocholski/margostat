@@ -13,7 +13,8 @@ import type { ProfessionShare } from "@/web/fold-comparison.ts";
 import { formatCount, formatFraction, formatSignedCount, formatSignedFraction, pickToneClass } from "@/web/count-text.ts";
 import { PROFESSION_LETTER } from "@/web/counted-words.ts";
 import { composeMarkup, type Markup } from "@/web/markup.ts";
-import { composeGrowthBarMarkup, ORDER_WORDS, RANKING_ORDER, type RankingOrder } from "@/web/ranking-order.ts";
+import { RANKING_ORDER, type RankingOrder } from "@/web/all-worlds-board-state.ts";
+import { composeGrowthBarMarkup, ORDER_WORDS } from "@/web/ranking-order.ts";
 
 type GrowthOrder = Exclude<RankingOrder, typeof RANKING_ORDER.size>;
 

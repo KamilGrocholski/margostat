@@ -30,10 +30,10 @@ import { PAGE_FAILURE_FATES, PAGE_FATE } from "@/web/page-failure-fates.ts";
 import {
   ALL_WORLDS_BOARD_STATE_DEFAULT,
   applyAllWorldsBoardIntent,
-  composeAllWorldsMarkup,
   type AllWorldsBoardIntent,
   type AllWorldsBoardState,
-} from "@/web/all-worlds-board.ts";
+} from "@/web/all-worlds-board-state.ts";
+import { composeAllWorldsMarkup } from "@/web/all-worlds-board.ts";
 import {
   composeFrameFailedMarkup,
   composeLoadingMarkup,

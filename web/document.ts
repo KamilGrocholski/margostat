@@ -19,8 +19,8 @@ import { composeMarkup } from "@/web/markup.ts";
 import { composeChartFailedMarkup, type BoardMarkup } from "@/web/board-status.ts";
 import { formatCount, formatShortDay } from "@/web/count-text.ts";
 import type { HistoryChart } from "@/web/history-board.ts";
-import { ALL_WORLDS_BOARD_INTENT, INDEX_CHART, type AllWorldsBoardIntent } from "@/web/all-worlds-board.ts";
-import { RANKING_ORDER } from "@/web/ranking-order.ts";
+import { ALL_WORLDS_BOARD_INTENT, RANKING_ORDER, type AllWorldsBoardIntent } from "@/web/all-worlds-board-state.ts";
+import { INDEX_CHART } from "@/web/all-worlds-board.ts";
 import { LEVELS_BOARD_INTENT, type LevelsBoardIntent } from "@/web/world-levels-board.ts";
 import { composeHistogramTip } from "@/web/histogram-tip.ts";
 import {

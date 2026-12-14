@@ -1,16 +1,14 @@
 /**
- * What a ranking is ordered by: its size, its growth in percent, or its growth in players. The table
- * of worlds on "Wszystkie światy" takes one by a switch over it, and its chart draws the same; the professions draw all three side
- * by side (`profession-bars.ts`). A growth is drawn as a bar either side of zero on one scale for the
- * whole ranking, so one that grows and one that shrinks read apart at a glance.
+ * A ranking's orders as a player reads them: its size, its growth in percent, or its growth in
+ * players (the orders themselves are `all-worlds-board-state.ts`'s). The table of worlds on "Wszystkie
+ * światy" takes one by a switch over it, and its chart draws the same; the professions draw all three
+ * side by side (`profession-bars.ts`). A growth is drawn as a bar either side of zero on one scale for
+ * the whole ranking, so one that grows and one that shrinks read apart at a glance.
  */
 
 import { formatDecimal } from "@/lib/number-text.ts";
+import { RANKING_ORDER, type RankingOrder } from "@/web/all-worlds-board-state.ts";
 import { composeMarkup, type Markup } from "@/web/markup.ts";
-
-export const RANKING_ORDER = { size: "size", percent: "percent", count: "count" } as const;
-
-export type RankingOrder = (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER];
 
 export const ORDER_WORDS: Readonly<Record<RankingOrder, string>> = {
   [RANKING_ORDER.size]: "Liczebność",

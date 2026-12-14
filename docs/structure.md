@@ -139,9 +139,10 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 
 | Path | Layer | For |
 | --- | --- | --- |
+| `web/all-worlds-board-state.ts` | core | what "Wszystkie światy" keeps of its own: the worlds a click put on the chart, what the table is ordered by, and what a ranking can be ordered by |
 | `web/apply-intent.ts` | core | a gesture's intent and the view state it leaves (design §5.2) |
-| `web/chart-layout.ts` | core | the geometry the boards' SVG charts share: a value axis in round steps, and the names right of a plot pushed apart |
-| `web/fold-all-worlds.ts` | core | "Wszystkie światy": every world against its comparison, ranked, the sums over the common day, and each world as an index over time, from `levels.json` or every world's own file |
+| `web/chart-layout.ts` | core | the geometry the boards' SVG charts share: a value axis in round steps, the names right of a plot pushed apart, and the first of each month under a time axis |
+| `web/fold-all-worlds.ts` | core | "Wszystkie światy": every world against its comparison, ranked, the sums over the common day, and each world as an index over time, from `levels.json` or every world's own file; each world's line as its counts, its change and its change in percent since its first snapshot, and the rounds the hand can point at |
 | `web/fold-comparison.ts` | core | a count against its comparison, per week over the real time, and the professions' shares |
 | `web/fold-history-board.ts` | core | "Świat → Historia": the path the bar's filter takes (`trends.json`, the world file, the filter files), the points on the aggregate's axis, the threshold still worth drawing, the change table, the summary, and what the filter files still on their way cost |
 | `web/fold-history.ts` | core | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
@@ -160,7 +161,7 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | `web/browser-page.ts` | runtime | the page in a browser: its io built from the window, Chart.js read off it, and the page started |
 | `web/page-failure-fates.ts` | runtime | what happens next after each failure the page can meet (**E7**) |
 | `web/page.ts` | runtime | the page: its state, the files it reads once each, and the one frame that draws it (design §5) |
-| `web/all-worlds-board.ts` | ui | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the chart of every world over time in each world's hue, drawing what the table is ordered by, and the professions; the worlds a click put on the chart, and what each ranking is ordered by |
+| `web/all-worlds-board.ts` | ui | "Wszystkie światy" drawn: the summary, the ranked table and its marks, the chart of every world over time in each world's hue, drawing what the table is ordered by, and the professions |
 | `web/board-status.ts` | ui | what stands in a board's place: the wait, and a marker saying what could not be drawn (**U2**) |
 | `web/count-text.ts` | ui | counts, changes and percentages as a Polish reader writes them, and a count of worlds with its plural |
 | `web/counted-words.ts` | ui | the words a board uses to say who it counts, and each profession's colour letter |
@@ -172,7 +173,7 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | `web/named-ranges.ts` | ui | the game's named level ranges the bar offers, each group with its source and the date it was read |
 | `web/page.css` | ui | the page's look, its `:root` exactly `DESIGN.md`'s tokens |
 | `web/profession-bars.ts` | ui | the professions as three rankings of bars side by side, by size (the comparison a mark), by growth in percent and in players: every board that shows professions draws them with it |
-| `web/ranking-order.ts` | ui | what a ranking is ordered by (size, growth in percent, growth in players), the switch over the table of worlds and its chart, and a growth drawn either side of zero |
+| `web/ranking-order.ts` | ui | the words of each order a ranking can take, the switch over the table of worlds, and a growth drawn either side of zero |
 | `web/sticky-bar.ts` | ui | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
 | `web/world-levels-board.ts` | ui | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |
 | `web/world-professions-board.ts` | ui | "Świat → Profesje" drawn: the bars of gains and losses, the share chart and the new characters |

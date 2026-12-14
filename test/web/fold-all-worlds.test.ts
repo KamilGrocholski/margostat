@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { parseTimestamp } from "@/lib/timestamp.ts";
-import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, foldIndexChart, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries } from "@/web/fold-all-worlds.ts";
+import { ALL_WORLDS_BOARD, foldAllWorlds, foldAllWorldsBoard, foldIndexChart, MISSING_REASON, SMALL_COUNT, type AllWorldsBoard, type WorldSeries, foldIndexRounds, ROUND_SPAN_MILLISECONDS } from "@/web/fold-all-worlds.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { foldLevelClasses, type PublishedLevelClasses, type WorldLevels } from "@/shared/fold-levels.ts";
 import { parseManifest, type Manifest } from "@/shared/parse-manifest.ts";
@@ -189,17 +189,25 @@ describe("the board, from levels.json or from every world's own file", () => {
     expect(foldAllWorldsBoard({ worlds: [] }, new Map(), new Map(), view())).toEqual({ kind: ALL_WORLDS_BOARD.gap, gap: LEVEL_BAR_GAP.notTrackedYet });
   });
 
-  test("the index chart: 100 at each world's first snapshot, on one axis from the first walk to the newest picked", () => {
+  test("the index chart: every figure from each world's first snapshot, on one axis from the first walk to the newest picked", () => {
     const board = drawn(foldAllWorldsBoard(manifest, levels, files, view({ day: "2026-12-02" })));
     const chart = board.chart!;
     for (const line of chart.lines) {
-      expect(line.indexes![0]).toBe(100);
-      expect(line.indexes!.at(-1)).toBeCloseTo((100 * line.counts.at(-1)!) / line.counts[0]!, 9);
-      expect(line.startedAt.at(-1)! <= chart.end).toBe(true);
+      const first = line.sizes.points[0]!.count;
+      // Each figure stands on the same snapshots, with the same counts, and ends on its last point
+      for (const series of [line.sizes, line.changes, line.percents!]) {
+        expect(series.points.map(({ startedAt, count }) => [startedAt, count])).toEqual(line.sizes.points.map(({ startedAt, count }) => [startedAt, count]));
+        expect(series.last).toBe(series.points.at(-1)!);
+      }
+      expect(line.sizes.points.map(({ count, value }) => value - count)).toEqual(line.sizes.points.map(() => 0));
+      expect(line.changes.points.map(({ value }) => value)).toEqual(line.sizes.points.map(({ count }) => count - first));
+      expect(line.percents!.points[0]!.value).toBe(0);
+      expect(line.percents!.last.value).toBeCloseTo((100 * line.sizes.last.count) / first - 100, 9);
+      expect(line.sizes.last.startedAt <= chart.end).toBe(true);
     }
     const startedAt = (world: string) => manifest.worlds.find(({ name }) => name === world)!.entries.map(({ startedAt }) => parseTimestamp(startedAt!)!);
     expect(chart.start).toBe(Math.min(startedAt("brutal")[0]!, startedAt("perkun")[0]!));
-    expect(chart.end).toBe(Math.max(...chart.lines.map(({ startedAt }) => startedAt.at(-1)!)));
+    expect(chart.end).toBe(Math.max(...chart.lines.map(({ sizes }) => sizes.last.startedAt)));
     expect(chart.end).toBeLessThan(parseTimestamp("2026-12-03T00:00:00.000Z")!);
     const [first, last] = [board.reading.rows[0]!, board.reading.rows.at(-1)!];
     expect(chart.riser).toBe(first.percentPerWeek! > 0 ? first.world : null);
@@ -226,9 +234,35 @@ describe("the board, from levels.json or from every world's own file", () => {
     expect([few.chart!.gainer, few.chart!.loser]).toEqual([null, "perkun"]);
     // At 499–500 brutal holds nobody in any snapshot, and perkun two at first.
     const top = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range: { from: 499, to: 500 } })));
-    expect(top.chart!.lines.map(({ world, indexes }) => [world, indexes === null])).toEqual([
+    expect(top.chart!.lines.map(({ world, percents }) => [world, percents === null])).toEqual([
       ["perkun", false],
       ["brutal", true],
     ]);
+  });
+});
+
+describe("the rounds under the hand", () => {
+  const HOUR = 3_600_000;
+  const series = (points: [number, number, number][]) => {
+    const all = points.map(([startedAt, count, value]) => ({ startedAt, count, value }));
+    return { points: all, last: all.at(-1)! };
+  };
+
+  test("snapshots closer than a round's span are one round, the later of a world's two told, the highest value first", () => {
+    const rounds = foldIndexRounds([
+      { world: "aether", series: series([[0, 50, 0], [2 * HOUR, 55, 10], [3 * 24 * HOUR, 60, 20]]) },
+      { world: "brutal", series: series([[3 * HOUR, 50, 0], [3 * 24 * HOUR + 11 * HOUR, 40, -20]]) },
+    ]);
+    expect(rounds).toEqual([
+      { startedAt: 0, points: [{ world: "aether", count: 55, value: 10 }, { world: "brutal", count: 50, value: 0 }] },
+      { startedAt: 3 * 24 * HOUR, points: [{ world: "aether", count: 60, value: 20 }, { world: "brutal", count: 40, value: -20 }] },
+    ]);
+  });
+
+  test("a gap of exactly the span stays one round, and one a millisecond longer starts the next", () => {
+    const at = (gap: number) => foldIndexRounds([{ world: "aether", series: series([[0, 1, 1], [gap, 2, 2]]) }]).map(({ startedAt }) => startedAt);
+    expect(at(ROUND_SPAN_MILLISECONDS)).toEqual([0]);
+    expect(at(ROUND_SPAN_MILLISECONDS + 1)).toEqual([0, ROUND_SPAN_MILLISECONDS + 1]);
+    expect(foldIndexRounds([])).toEqual([]);
   });
 });

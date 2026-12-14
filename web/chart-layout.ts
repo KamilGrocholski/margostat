@@ -1,10 +1,12 @@
 /**
  * The geometry the boards' SVG charts share: a value axis of round steps around what is drawn, and
  * the names standing right of a plot, each beside its line's end and pushed apart so no two
- * overlap. Both work in a chart's viewBox units and know nothing of what the values mean.
+ * overlap, and the first day of each month under a time axis. They know nothing of what the values mean.
  */
 
 import { assert, assertDefined } from "@/lib/assert.ts";
+import { formatInteger, parseInteger } from "@/lib/number-text.ts";
+import { encodeIsoDay, parseTimestamp } from "@/lib/timestamp.ts";
 
 export type ValueAxis = { readonly floor: number; readonly ceiling: number; readonly step: number; readonly lineCount: number };
 
@@ -71,4 +73,31 @@ export function calculateLabelPlaces<Item extends { readonly endY: number }>(
   );
   assert(heights.length === items.length, "a height per item");
   return items.map((item, index) => ({ ...item, labelY: assertDefined(heights[index], "a height per item") }));
+}
+
+// A chart that runs over more months than this is one this program did not draw: the data starts in 2026.
+const MONTHS_MAXIMUM = 240;
+
+/** The first day of every month after `start` up to `end`, each with its month's name out of `names`, January first. */
+export function calculateMonthTicks<Name>(start: number, end: number, names: readonly Name[]): readonly { readonly startedAt: number; readonly name: Name }[] {
+  assert(names.length === 12, "a name per month");
+  const startDay = encodeIsoDay(start);
+  let year = assertDefined(parseInteger(startDay.slice(0, 4)), "a day's year");
+  let month = assertDefined(parseInteger(startDay.slice(5, 7)), "a day's month");
+  const ticks: { readonly startedAt: number; readonly name: Name }[] = [];
+  // One past the bound: the month after the last allowed one is still read, to see whether it is past the end.
+  for (let index = 0; index <= MONTHS_MAXIMUM; index += 1) {
+    month += 1;
+    if (month > names.length) {
+      month = 1;
+      year += 1;
+    }
+    const first = assertDefined(parseTimestamp(`${formatInteger(year)}-${formatInteger(month).padStart(2, "0")}-01T00:00:00.000Z`), "the first of a month is a time");
+    if (first > end) {
+      return ticks;
+    }
+    assert(ticks.length < MONTHS_MAXIMUM, "a chart runs over no more months than the bound");
+    ticks.push({ startedAt: first, name: assertDefined(names[month - 1], "a name per month") });
+  }
+  return ticks;
 }

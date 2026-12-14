@@ -1,18 +1,14 @@
 import { describe, expect, test } from "bun:test";
 import { Window } from "happy-dom";
-import { ALL_WORLDS_BOARD, MISSING_REASON, type AllWorldsBoard, type IndexChart, type WorldRow } from "@/web/fold-all-worlds.ts";
+import { ALL_WORLDS_BOARD, MISSING_REASON, type AllWorldsBoard, type IndexChart, type IndexLine, type WorldRow } from "@/web/fold-all-worlds.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { VIEW_STATE_DEFAULT } from "@/web/view-state.ts";
 import {
-  ALL_WORLDS_BOARD_INTENT,
-  ALL_WORLDS_BOARD_STATE_DEFAULT,
-  applyAllWorldsBoardIntent,
   composeAllWorldsMarkup,
-  type AllWorldsBoardState,
 } from "@/web/all-worlds-board.ts";
+import { ALL_WORLDS_BOARD_STATE_DEFAULT, RANKING_ORDER, type AllWorldsBoardState } from "@/web/all-worlds-board-state.ts";
 import { composeMarkup } from "@/web/markup.ts";
 import { foldProfessionShares } from "@/web/fold-comparison.ts";
-import { RANKING_ORDER } from "@/web/ranking-order.ts";
 
 const row = (patch: Partial<WorldRow>): WorldRow => ({
   world: "aether",
@@ -31,15 +27,24 @@ const row = (patch: Partial<WorldRow>): WorldRow => ({
 });
 
 const DAY = 86_400_000;
+// A world's line as the fold hands it: its counts, their change since the first, and that change in percent of it.
+const indexLine = (world: string, startedAt: number[], counts: number[]): IndexLine => {
+  const first = counts[0]!;
+  const series = (calculateValue: (count: number) => number) => {
+    const points = counts.map((count, index) => ({ startedAt: startedAt[index]!, count, value: calculateValue(count) }));
+    return { points, last: points.at(-1)! };
+  };
+  return { world, sizes: series((count) => count), changes: series((count) => count - first), percents: first > 0 ? series((count) => (100 * count) / first - 100) : null, isOtherPeriod: false };
+};
 const START = Date.parse("2026-11-01T00:00:00.000Z");
 // Three worlds on the chart: aether rose, brutal fell, and "stara" is no tracked world.
 const CHART: IndexChart = {
   start: START,
   end: START + 20 * DAY,
   lines: [
-    { world: "aether", startedAt: [START, START + 20 * DAY], counts: [50, 60], indexes: [100, 120], isOtherPeriod: false },
-    { world: "brutal", startedAt: [START, START + 20 * DAY], counts: [50, 40], indexes: [100, 80], isOtherPeriod: false },
-    { world: "stara", startedAt: [START, START + 10 * DAY], counts: [50, 50], indexes: [100, 100], isOtherPeriod: false },
+    indexLine("aether", [START, START + 20 * DAY], [50, 60]),
+    indexLine("brutal", [START, START + 20 * DAY], [50, 40]),
+    indexLine("stara", [START, START + 10 * DAY], [50, 50]),
   ],
   riser: "aether",
   faller: "brutal",
@@ -130,14 +135,6 @@ describe("the worlds a click puts on the chart", () => {
     expect(lines.every((line) => !line.includes("index-line-off"))).toBe(true);
     expect(text).toContain("wszystkie światy");
   });
-
-  test("a click adds a world, a second takes it off, and clearing shows every world", () => {
-    const one = applyAllWorldsBoardIntent(ALL_WORLDS_BOARD_STATE_DEFAULT, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" });
-    const two = applyAllWorldsBoardIntent(one, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "brutal" });
-    expect(two.picked).toEqual(["aether", "brutal"]);
-    expect(applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" }).picked).toEqual(["brutal"]);
-    expect(applyAllWorldsBoardIntent(two, { kind: ALL_WORLDS_BOARD_INTENT.clear }).picked).toEqual([]);
-  });
 });
 
 describe("the switch over the worlds, and the professions in three rankings", () => {
@@ -223,13 +220,6 @@ describe("the switch over the worlds, and the professions in three rankings", ()
     // The professions have no switch: the only one on the board orders the worlds
     expect(document.querySelectorAll("[data-ranking-order]")).toHaveLength(3);
   });
-
-  test("the order switch orders the worlds, and clearing the picked worlds keeps it", () => {
-    const ordered = applyAllWorldsBoardIntent(ALL_WORLDS_BOARD_STATE_DEFAULT, { kind: ALL_WORLDS_BOARD_INTENT.order, order: RANKING_ORDER.count });
-    expect(ordered.worldOrder).toBe(RANKING_ORDER.count);
-    const picked = applyAllWorldsBoardIntent(ordered, { kind: ALL_WORLDS_BOARD_INTENT.toggle, world: "aether" });
-    expect(applyAllWorldsBoardIntent(picked, { kind: ALL_WORLDS_BOARD_INTENT.clear })).toEqual({ ...ordered, picked: [] });
-  });
 });
 
 describe("the index chart read as a change", () => {
@@ -276,8 +266,8 @@ describe("the index chart read as a change", () => {
     const chart: IndexChart = {
       ...CHART,
       lines: [
-        { world: "aether", startedAt: [START, START + 2 * HOUR, START + 20 * DAY], counts: [50, 55, 60], indexes: [100, 110, 120], isOtherPeriod: false },
-        { world: "brutal", startedAt: [START + 3 * HOUR, START + 20 * DAY + 11 * HOUR], counts: [50, 40], indexes: [100, 80], isOtherPeriod: false },
+        indexLine("aether", [START, START + 2 * HOUR, START + 20 * DAY], [50, 55, 60]),
+        indexLine("brutal", [START + 3 * HOUR, START + 20 * DAY + 11 * HOUR], [50, 40]),
       ],
     };
     const { document } = draw(board([row({}), row({ world: "brutal" })], chart));
@@ -326,7 +316,7 @@ describe("the index chart in the table's order", () => {
   test("a world whose first snapshot counted nobody has no line in percent, and has one in players and by size", () => {
     const chart: IndexChart = {
       ...CHART,
-      lines: [...CHART.lines, { world: "zorza", startedAt: [START, START + 20 * DAY], counts: [0, 5], indexes: null, isOtherPeriod: false }],
+      lines: [...CHART.lines, indexLine("zorza", [START, START + 20 * DAY], [0, 5])],
     };
     const lines = (order: (typeof RANKING_ORDER)[keyof typeof RANKING_ORDER]) => draw(board(rows, chart), ordered(order)).lines.map((line) => line.split("|")[0]);
     expect(lines(RANKING_ORDER.percent)).toEqual(["aether", "brutal", "stara"]);
