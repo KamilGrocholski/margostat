@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from "bun:test";
 import { AssertionFailure } from "@/lib/assert.ts";
+import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { calculateAbyssRange, foldWorldLevelsBoard, LEVEL_SMALL_COUNT, WORLD_LEVELS_BOARD, type WorldLevelsBoard } from "@/web/fold-world-levels.ts";
 import { parseManifest, type Manifest } from "@/shared/parse-manifest.ts";
@@ -29,6 +30,8 @@ describe("aether as the redesign README reads it: 2026-12-13 against its first s
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13" }), null, ranges));
     expect(reading.firstDay).toBe("2026-04-17");
     expect(reading.ranges.map(({ count, firstCount }) => percent(count, firstCount))).toEqual([-37.2, 8.6, -42, 3.6]);
+    // Each count comes back with the very range it was asked for, in the order asked.
+    expect(reading.ranges.every(({ range }, index) => range === ranges[index])).toBe(true);
   });
 
   test("a range is the kept professions summed, the same as tallyWorldLevels over the snapshots", () => {
@@ -37,9 +40,8 @@ describe("aether as the redesign README reads it: 2026-12-13 against its first s
     const counts = tallyWorldLevels(aether.levels, range, 3, VIEW_STATE_DEFAULT.professions).counts;
     expect(reading.series).toEqual(counts);
     expect([reading.count, reading.firstCount]).toEqual([counts.at(-1)!, counts[0]!]);
-    expect(reading.baseCount).toBe(counts.at(-2)!);
     expect(reading.ranges[0]!.count).toBe(reading.count);
-    expect([reading.atDay, reading.baseDay, reading.elapsedDays]).toEqual(["2026-12-13", "2026-12-02", 11]);
+    expect([reading.atDay, reading.comparison]).toEqual(["2026-12-13", { day: "2026-12-02", elapsedDays: 11, count: counts.at(-2)! }]);
   });
 });
 
@@ -47,22 +49,32 @@ describe("the levels of the range", () => {
   test("every level from the range's first to its last stands, one nobody stood on included", () => {
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ range: { from: 1, to: 10 } }), null, []));
     expect(reading.levels.map(({ level }) => level)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
-    expect(reading.levels.every(({ counts, baseCounts }) => counts.length === 6 && baseCounts!.length === 6)).toBe(true);
-    const sum = reading.levels.reduce((total, { counts }) => total + counts.reduce((a, b) => a + b, 0), 0);
-    expect(sum).toBe(reading.count);
+    expect(reading.levels.every(({ professions }) => professions.map(({ id }) => id).join() === PROFESSIONS.map(({ id }) => id).join())).toBe(true);
+    expect(reading.levels.every(({ professions }) => professions.every(({ baseCount }) => baseCount !== null))).toBe(true);
+    expect(reading.levels.every(({ total, professions }) => total === professions.reduce((sum, { count }) => sum + count, 0))).toBe(true);
+    expect(reading.levels.every(({ baseTotal, professions }) => baseTotal === professions.reduce((sum, { baseCount }) => sum + baseCount!, 0))).toBe(true);
+    expect(reading.levels.reduce((sum, { total }) => sum + total, 0)).toBe(reading.count);
   });
 
   test("a range past the data's top is cut to it, and an open asked range runs to it", () => {
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ range: { from: 300, to: 500 } }), null, [{ from: 300, to: null }, { from: 300, to: 500 }]));
     expect(reading.to).toBe(reading.top);
     expect(reading.top).toBe(Math.max(...aether.levels.level));
-    expect(reading.ranges[0]).toEqual(reading.ranges[1]!);
+    expect([reading.ranges[0]!.count, reading.ranges[0]!.baseCount, reading.ranges[0]!.firstCount]).toEqual([reading.ranges[1]!.count, reading.ranges[1]!.baseCount, reading.ranges[1]!.firstCount]);
     expect(reading.ranges[0]!.count).toBe(reading.count);
+  });
+
+  test("a range wholly above the data's top counts nobody, and still comes back as asked", () => {
+    const above = { from: 499, to: null };
+    const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view(), null, [{ from: 1, to: 10 }, above]));
+    expect(reading.top).toBeLessThan(above.from);
+    expect(reading.ranges[1]!.range).toBe(above);
+    expect([reading.ranges[1]!.count, reading.ranges[1]!.baseCount, reading.ranges[1]!.firstCount]).toEqual([0, 0, 0]);
   });
 
   test("the peak is the level with the most players, the lowest of a tie", () => {
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ range: { from: 100, to: 200 } }), null, []));
-    const totals = reading.levels.map(({ counts }) => counts.reduce((a, b) => a + b, 0));
+    const totals = reading.levels.map(({ total }) => total);
     expect(reading.peakLevel).toBe(100 + totals.indexOf(Math.max(...totals)));
   });
 });
@@ -72,7 +84,7 @@ describe("the professions of the range or of one level", () => {
     const range = { from: 60, to: 70 };
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ range }), 64, []));
     expect(reading.focus).toBe(64);
-    expect(reading.professions.map(({ count }) => count)).toEqual([...reading.levels.find(({ level }) => level === 64)!.counts]);
+    expect(reading.professions.map(({ count }) => count)).toEqual(reading.levels.find(({ level }) => level === 64)!.professions.map(({ count }) => count));
   });
 
   test("a focused level outside the range is let go", () => {
@@ -86,6 +98,9 @@ describe("the professions of the range or of one level", () => {
     const two = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ professions: [2, 5] }), null, []));
     expect(two.professions).toEqual(all.professions);
     expect(two.count).toBe(all.professions[1]!.count + all.professions[4]!.count);
+    // A level's total is the kept professions', and its rows stay all six.
+    expect(two.levels.map(({ total, professions }) => total - professions[1]!.count - professions[4]!.count).every((rest) => rest === 0)).toBe(true);
+    expect(two.levels.map(({ professions }) => professions)).toEqual(all.levels.map(({ professions }) => professions));
   });
 
   test("small is fewer than the bound, counted over all six", () => {
@@ -99,8 +114,8 @@ describe("the professions of the range or of one level", () => {
 describe("the comparison", () => {
   test("the world's first snapshot has none: no compared count, no compared levels", () => {
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ day: "2026-04-17" }), null, [{ from: 1, to: 50 }]));
-    expect([reading.baseDay, reading.baseCount, reading.elapsedDays]).toEqual([null, null, null]);
-    expect(reading.levels.every(({ baseCounts }) => baseCounts === null)).toBe(true);
+    expect(reading.comparison).toBeNull();
+    expect(reading.levels.every(({ baseTotal, professions }) => baseTotal === null && professions.every(({ baseCount }) => baseCount === null))).toBe(true);
     expect(reading.ranges[0]!.baseCount).toBeNull();
     expect(reading.ranges[0]!.firstCount).toBe(reading.ranges[0]!.count);
     expect(reading.series).toHaveLength(1);
@@ -108,8 +123,8 @@ describe("the comparison", () => {
 
   test("against the first, the compared count is the first count", () => {
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ base: { kind: BASE_KIND.first } }), null, []));
-    expect(reading.baseDay).toBe(reading.firstDay);
-    expect(reading.baseCount).toBe(reading.firstCount);
+    expect(reading.comparison!.day).toBe(reading.firstDay);
+    expect(reading.comparison!.count).toBe(reading.firstCount);
   });
 });
 

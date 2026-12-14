@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { Window, type Element as HappyElement } from "happy-dom";
+import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { foldProfessionShares } from "@/web/fold-comparison.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { WORLD_LEVELS_BOARD, type WorldLevelsBoard, type WorldLevelsReading } from "@/web/fold-world-levels.ts";
@@ -10,6 +11,7 @@ import {
   LEVELS_BOARD_INTENT,
   LEVELS_BOARD_STATE_DEFAULT,
   NAMED_RANGES_ASKED,
+  type NamedRangeAsked,
   type LevelsBoardState,
 } from "@/web/world-levels-board.ts";
 import { composeMarkup } from "@/web/markup.ts";
@@ -17,34 +19,43 @@ import { composeMarkup } from "@/web/markup.ts";
 const view = (patch: Partial<ViewState> = {}): ViewState => ({ ...VIEW_STATE_DEFAULT, tab: "swiat", world: "aether", section: "poziomy", range: { from: 10, to: 12 }, ...patch });
 
 // Level 10: Wojownik 5 → 3 and Mag 1 → 2. Level 11: nobody in either. Level 12: Wojownik 0 → 4.
-const levels = [
+const LEVELS = [
   { level: 10, counts: [3, 2, 0, 0, 0, 0], baseCounts: [5, 1, 0, 0, 0, 0] },
   { level: 11, counts: [0, 0, 0, 0, 0, 0], baseCounts: [0, 0, 0, 0, 0, 0] },
   { level: 12, counts: [4, 0, 0, 0, 0, 0], baseCounts: [0, 0, 0, 0, 0, 0] },
 ];
-const reading = (patch: Partial<WorldLevelsReading> = {}): WorldLevelsReading => ({
+// The levels as the fold hands them: the kept professions summed, every one of the six a row.
+const levelCounts = (kept: readonly number[] = VIEW_STATE_DEFAULT.professions, isCompared = true) =>
+  LEVELS.map(({ level, counts, baseCounts }) => {
+    const sumKept = (values: number[]) => values.reduce((sum, value, index) => (kept.includes(PROFESSIONS[index]!.id) ? sum + value : sum), 0);
+    return {
+      level,
+      total: sumKept(counts),
+      baseTotal: isCompared ? sumKept(baseCounts) : null,
+      professions: PROFESSIONS.map(({ id, name }, index) => ({ id, name, count: counts[index]!, baseCount: isCompared ? baseCounts[index]! : null })),
+    };
+  });
+const reading = (patch: Partial<WorldLevelsReading<NamedRangeAsked>> = {}): WorldLevelsReading<NamedRangeAsked> => ({
   atDay: "2026-12-13",
-  baseDay: "2026-12-02",
+  comparison: { day: "2026-12-02", elapsedDays: 11, count: 6 },
   firstDay: "2026-04-17",
-  elapsedDays: 11,
   top: 395,
   from: 10,
   to: 12,
   series: [4, 6, 9],
   count: 9,
-  baseCount: 6,
   firstCount: 4,
   peakLevel: 10,
-  levels,
+  levels: levelCounts(),
   focus: null,
   professions: foldProfessionShares([7, 2, 0, 0, 0, 0], [5, 1, 0, 0, 0, 0]),
   isSmall: true,
-  ranges: NAMED_RANGES_ASKED.map((_, index) => (index === 0 ? { count: 110, baseCount: 100, firstCount: 0 } : { count: 50, baseCount: 50, firstCount: 40 })),
+  ranges: NAMED_RANGES_ASKED.map((range, index) => (index === 0 ? { range, count: 110, baseCount: 100, firstCount: 0 } : { range, count: 50, baseCount: 50, firstCount: 40 })),
   ...patch,
 });
-const board = (patch: Partial<WorldLevelsReading> = {}): WorldLevelsBoard => ({ kind: WORLD_LEVELS_BOARD.drawn, reading: reading(patch) });
+const board = (patch: Partial<WorldLevelsReading<NamedRangeAsked>> = {}): WorldLevelsBoard<NamedRangeAsked> => ({ kind: WORLD_LEVELS_BOARD.drawn, reading: reading(patch) });
 
-function draw(drawn: WorldLevelsBoard, shown: ViewState = view(), state: LevelsBoardState = LEVELS_BOARD_STATE_DEFAULT) {
+function draw(drawn: WorldLevelsBoard<NamedRangeAsked>, shown: ViewState = view(), state: LevelsBoardState = LEVELS_BOARD_STATE_DEFAULT) {
   const window = new Window();
   // The title and its line stand above the bar on the page; here they head the board as they did
   const board = composeWorldLevelsMarkup(drawn, shown, state);
@@ -86,7 +97,7 @@ describe("the bars", () => {
   });
 
   test("only the kept professions are stacked, and with no comparison there is no mark", () => {
-    const { bars } = draw(board({ baseDay: null, baseCount: null, levels: levels.map(({ level, counts }) => ({ level, counts, baseCounts: null })) }), view({ professions: [2] }));
+    const { bars } = draw(board({ comparison: null, levels: levelCounts([2], false) }), view({ professions: [2] }));
     expect(bars.map(([, height, parts, mark]) => [height, parts, mark])).toEqual([
       ["height: 100.0%", 1, null],
       ["height: 0.0%", 0, null],
@@ -208,7 +219,7 @@ describe("a bar's tooltip", () => {
   });
 
   test("with no comparison, no change is told", () => {
-    const first = board({ baseDay: null, baseCount: null, levels: levels.map(({ level, counts }) => ({ level, counts, baseCounts: null })) });
+    const first = board({ comparison: null, levels: levelCounts(VIEW_STATE_DEFAULT.professions, false) });
     const tip = draw(first).document.querySelector('.level-bar[data-level-focus="10"] .tip-content')!;
     expect(tip.querySelector(".quiet")!.textContent).toBe("13 grudnia 2026");
     expect(tip.querySelector(".tip-total")!.textContent).toBe("Razem: 5");

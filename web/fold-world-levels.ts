@@ -9,7 +9,7 @@
 
 import { assert, assertDefined } from "@/lib/assert.ts";
 import { encodeIsoDay } from "@/lib/timestamp.ts";
-import { PROFESSIONS } from "@/shared/vocabulary.ts";
+import { PROFESSIONS, type ProfessionId } from "@/shared/vocabulary.ts";
 import { foldProfessionShares, type ProfessionShare } from "@/web/fold-comparison.ts";
 import { calculateTop, LEVEL_BAR_GAP, type LevelBarGap } from "@/web/fold-level-bar.ts";
 import type { WorldLevels } from "@/shared/fold-levels.ts";
@@ -22,29 +22,36 @@ import type { ViewState } from "@/web/view-state.ts";
 /** A range asked for by the board's table; `to` is `null` when it is open upwards, to the data's top. */
 export type AskedRange = { readonly from: number; readonly to: number | null };
 
-/** One level of the range: all six professions, in `PROFESSIONS`' order, at the picked snapshot and at the comparison. */
+/** One profession at one level, at the picked snapshot and at the comparison; `null` with no comparison. */
+export type LevelProfession = { readonly id: ProfessionId; readonly name: string; readonly count: number; readonly baseCount: number | null };
+
+/** One level of the range. */
 export type LevelCounts = {
   readonly level: number;
-  readonly counts: readonly number[];
-  /** `null` with no comparison. */
-  readonly baseCounts: readonly number[] | null;
+  /** The professions the bar keeps, summed, at the picked snapshot and at the comparison. */
+  readonly total: number;
+  readonly baseTotal: number | null;
+  /** All six, in `PROFESSIONS`' order. */
+  readonly professions: readonly LevelProfession[];
 };
 
-/** One asked range: the professions the bar keeps, summed. */
-export type RangeCounts = {
+/** One asked range, handed back with its counts: the professions the bar keeps, summed. */
+export type RangeCounts<Range extends AskedRange> = {
+  readonly range: Range;
   readonly count: number;
   readonly baseCount: number | null;
   /** At the world's first snapshot. */
   readonly firstCount: number;
 };
 
-export type WorldLevelsReading = {
+export type WorldLevelsReading<Range extends AskedRange = AskedRange> = {
   readonly atDay: string;
-  /** `null` at the world's first snapshot, or where no snapshot stands on or before a chosen day. */
-  readonly baseDay: string | null;
   readonly firstDay: string;
-  /** Whole days between the two snapshots' days; `null` with no comparison. */
-  readonly elapsedDays: number | null;
+  /**
+   * The compared snapshot's day, the whole days between the two snapshots' days, and the range's
+   * count there; `null` at the world's first snapshot, or where no snapshot stands on or before a chosen day.
+   */
+  readonly comparison: { readonly day: string; readonly elapsedDays: number; readonly count: number } | null;
   /** The board's highest level: an open range runs to it. */
   readonly top: number;
   /** The range, cut to the top. */
@@ -53,7 +60,6 @@ export type WorldLevelsReading = {
   /** The professions the bar keeps over the range, at every snapshot from the first to the picked one (AGENTS.md U8). */
   readonly series: readonly number[];
   readonly count: number;
-  readonly baseCount: number | null;
   readonly firstCount: number;
   /** The level of the range holding the most counted players at the picked snapshot, the lowest of a tie. */
   readonly peakLevel: number;
@@ -66,14 +72,14 @@ export type WorldLevelsReading = {
   /** All six count fewer than `LEVEL_SMALL_COUNT`: a share's change is a few players, not a trend. */
   readonly isSmall: boolean;
   /** One per asked range, in its order. */
-  readonly ranges: readonly RangeCounts[];
+  readonly ranges: readonly RangeCounts<Range>[];
 };
 
 export const WORLD_LEVELS_BOARD = { gap: "gap", drawn: "drawn" } as const;
 
-export type WorldLevelsBoard =
+export type WorldLevelsBoard<Range extends AskedRange = AskedRange> =
   | { readonly kind: typeof WORLD_LEVELS_BOARD.gap; readonly gap: LevelBarGap }
-  | { readonly kind: typeof WORLD_LEVELS_BOARD.drawn; readonly reading: WorldLevelsReading };
+  | { readonly kind: typeof WORLD_LEVELS_BOARD.drawn; readonly reading: WorldLevelsReading<Range> };
 
 /** The mockup's bound for a selection too small to read a share's change in. */
 export const LEVEL_SMALL_COUNT = 100;
@@ -87,14 +93,14 @@ export const ABYSS_LEVEL_CAP = 300;
 /** The mockup's level for "Otchłań" before a player types one. */
 export const ABYSS_LEVEL_DEFAULT = 100;
 
-export function foldWorldLevelsBoard(
+export function foldWorldLevelsBoard<Range extends AskedRange>(
   manifest: Readonly<Manifest>,
   levels: Readonly<WorldLevels>,
   world: string,
   view: Readonly<ViewState>,
   focus: number | null,
-  askedRanges: readonly AskedRange[],
-): WorldLevelsBoard {
+  askedRanges: readonly Range[],
+): WorldLevelsBoard<Range> {
   const startedAt = pickStartedAt(manifest, world, levels.id);
   if (startedAt === null) {
     return { kind: WORLD_LEVELS_BOARD.gap, gap: LEVEL_BAR_GAP.filesOutOfStep };
@@ -114,7 +120,6 @@ export function foldWorldLevelsBoard(
   const to = Math.min(top, view.range?.to ?? top);
   assert(from <= to, "a range runs upwards");
   const atDay = assertDefined(days[atIndex], "the picked snapshot has a day");
-  const baseDay = baseIndex === null ? null : assertDefined(days[baseIndex], "the comparison has a day");
 
   // The range over time: the professions the bar keeps
   const series = tallyWorldLevels(levels, { from, to }, classCount, view.professions).counts.slice(0, atIndex + 1);
@@ -166,14 +171,16 @@ export function foldWorldLevelsBoard(
         );
 
   // Every asked range, cut to the top
-  const ranges = askedRanges.map(({ from: low, to: high }) => {
+  const ranges = askedRanges.map((range) => {
+    const low = range.from;
     assert(Number.isSafeInteger(low), "a range starts at a level");
     assert(low >= 1, "from level 1");
-    const cutHigh = Math.min(top, high ?? top);
+    const cutHigh = Math.min(top, range.to ?? top);
     if (low > cutHigh) {
-      return { count: 0, baseCount: baseLevels === null ? null : 0, firstCount: 0 };
+      return { range, count: 0, baseCount: baseLevels === null ? null : 0, firstCount: 0 };
     }
     return {
+      range,
       count: sumRange(atLevels, low, cutHigh),
       baseCount: baseLevels === null ? null : sumRange(baseLevels, low, cutHigh),
       firstCount: sumRange(firstLevels, low, cutHigh),
@@ -181,23 +188,35 @@ export function foldWorldLevelsBoard(
   });
 
   const count = assertDefined(series.at(-1), "a count per snapshot");
+  const composeComparison = (index: number) => {
+    const day = assertDefined(days[index], "the comparison has a day");
+    return { day, elapsedDays: calculateDayNumber(atDay) - calculateDayNumber(day), count: assertDefined(series[index], "a count per snapshot") };
+  };
   assert(count === sumRange(atLevels, from, to), "the range over time ends on the levels summed");
   return {
     kind: WORLD_LEVELS_BOARD.drawn,
     reading: {
       atDay,
-      baseDay,
       firstDay: assertDefined(days[0], "a world file holds a snapshot"),
-      elapsedDays: baseDay === null ? null : calculateDayNumber(atDay) - calculateDayNumber(baseDay),
+      comparison: baseIndex === null ? null : composeComparison(baseIndex),
       top,
       from,
       to,
       series,
       count,
-      baseCount: baseIndex === null ? null : assertDefined(series[baseIndex], "a count per snapshot"),
       firstCount: assertDefined(series[0], "a count per snapshot"),
       peakLevel,
-      levels: rangeLevels,
+      levels: rangeLevels.map(({ level, counts, baseCounts }) => ({
+        level,
+        total: keptTotal(counts),
+        baseTotal: baseCounts === null ? null : keptTotal(baseCounts),
+        professions: PROFESSIONS.map(({ id, name }, profession) => ({
+          id,
+          name,
+          count: assertDefined(counts[profession], "a count per profession"),
+          baseCount: baseCounts === null ? null : assertDefined(baseCounts[profession], "a compared count per profession"),
+        })),
+      })),
       focus: focused,
       professions: foldProfessionShares(sixAt, sixBase),
       isSmall: sixAt.reduce((sum, value) => sum + value, 0) < LEVEL_SMALL_COUNT,
