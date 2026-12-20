@@ -173,6 +173,19 @@ describe("the named ranges", () => {
     expect(rangeRows[1]).toEqual(["|Regulus Mętnooki", "number|49–88", "number|50", "number quiet|±0 · +0,0%", "number rise|+25,0%"]);
   });
 
+  test("a table's range is its map's where the game limits every map in it, and only a range where it does not", () => {
+    const { document } = draw(board());
+    const headings = [...document.querySelectorAll(".range-tables thead tr")].map((row) => [...row.querySelectorAll("th")].slice(0, 2).map((cell) => cell.textContent));
+    // Of the Elity II, only nine limit their map; the other hundred have our level ± 13.
+    expect(headings).toEqual([
+      ["Kolosy", "Mapa"],
+      ["Tytani", "Mapa"],
+      ["Krwawa Łaźnia", "Mapa"],
+      ["Kopalnie", "Mapa"],
+      ["Elity II", "Przedział"],
+    ]);
+  });
+
   test("Otchłań: its opponents for the level kept, the lower side said to be ours", () => {
     const { document, text } = draw(board(), view(), { ...LEVELS_BOARD_STATE_DEFAULT, abyssLevel: 250 });
     expect((document.querySelector("input[data-abyss]") as unknown as HTMLInputElement).value).toBe("250");

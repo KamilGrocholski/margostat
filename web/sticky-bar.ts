@@ -275,7 +275,7 @@ function pickPreset(from: number, to: number, top: number): { value: string; tex
 function composePresetGroups(top: number): readonly BarOptionGroup[] {
   return NAMED_RANGE_GROUPS.map(({ label, ranges }) => ({
     label,
-    options: ranges.flatMap(({ name, from, to }) => {
+    options: ranges.flatMap(({ name, from, to, hasMapLimit }) => {
       if (from > top) {
         return [];
       }
@@ -285,7 +285,7 @@ function composePresetGroups(top: number): readonly BarOptionGroup[] {
         return [{ value, text: `${name} · ${formatInteger(from)}+` }];
       }
       const mapText = `${formatInteger(from)}–${formatInteger(to)}`;
-      const rangeText = to > top ? `${formatInteger(from)}–${formatInteger(shownTo)} (mapa ${mapText})` : mapText;
+      const rangeText = to > top ? `${formatInteger(from)}–${formatInteger(shownTo)} (${hasMapLimit ? "mapa" : "przedział"} ${mapText})` : mapText;
       return [{ value, text: `${name} · ${rangeText}` }];
     }),
   }));
@@ -326,7 +326,11 @@ function composeHistogram(levelBar: Readonly<LevelBar>, from: number, to: number
     counts,
     professionCounts: levelBar.professionCounts,
     who,
-    marks: (NAMED_RANGE_GROUPS.find(({ label }) => label === MARKED_GROUP_LABEL)?.ranges ?? []).flatMap(({ name, from: low, to: high }) => {
+    marks: (NAMED_RANGE_GROUPS.find(({ label }) => label === MARKED_GROUP_LABEL)?.ranges ?? []).flatMap(({ name, from: low, to: high, hasMapLimit }) => {
+      // Only the elites whose map is limited: all 109 ranges side by side cover 10–313 as one band
+      if (!hasMapLimit) {
+        return [];
+      }
       const cut = Math.min(high ?? top, top);
       if (low > cut) {
         return [];

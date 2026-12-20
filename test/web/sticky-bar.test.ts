@@ -33,6 +33,9 @@ describe("the range's title", () => {
     expect(composeRangeTitle(300, 395, 395)).toBe("Krwawej Pychy · 300–395 (mapa 300–500)");
     expect(composeRangeTitle(300, 500, 500)).toBe("Krwawej Pychy · 300–500");
     expect(composeRangeTitle(265, 395, 395)).toBe("Wernoradzki Drakolisz · 265+");
+    // An elite whose map is limited says "mapa"; one without a limit has only our level ± 13 to cut.
+    expect(composeRangeTitle(257, 270, 270)).toBe("Fovos · 257–270 (mapa 257–283)");
+    expect(composeRangeTitle(274, 290, 290)).toBe("Nymphemonia · 274–290 (przedział 274–300)");
     // A range reaching past the top is not the named range: 300–394 on a top of 395 is no map.
     expect(composeRangeTitle(300, 394, 395)).toBe("300–394");
   });
@@ -137,12 +140,13 @@ describe("the histogram's marks and tooltip", () => {
   test("each Elity II range marked under the axis, cut to the board's top, and one past it not marked", () => {
     const counts = new Array(200).fill(1);
     const marks = composeBar(view({}), levelBar({ top: 200, counts }), DAYS, []).histogram!.marks;
-    // Of the nine, Tolypeutes 232–258 and Fovos 257–283 start past 200.
+    // Only the nine whose map is limited, of 109: Mushita 10–36 is not among them. Of the nine,
+    // Tolypeutes 232–258 and Fovos 257–283 start past 200.
     expect(marks.map(({ title }) => title)).toEqual([
       "Elity II: Agar, 38–64",
       "Elity II: Morthen, 76–102",
       "Elity II: Goplana, 80–106",
-      "Elity II: Kambion, 92–118",
+      "Elity II: Kambion, 88–114",
       "Elity II: Wrzosera, 164–190",
       "Elity II: Cerasus, 180–206",
       "Elity II: Sataniel skrytobójca, 191–217",

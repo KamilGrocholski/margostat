@@ -206,7 +206,7 @@ function composeRangeTablesMarkup(reading: Readonly<WorldLevelsReading<NamedRang
           : composeMarkup`<td class="number quiet">—</td>`;
       return composeMarkup`<tr aria-selected="${isOn ? "true" : "false"}"><td><button class="link" type="button" ${composeRangeButtonAttributes(from, to)}>${name}</button></td><td class="number">${formatRangeText(from, to)}</td><td class="number">${formatCount(counts.count)}</td>${change}${first}</tr>`;
     });
-    return composeMarkup`<div class="column table-scroll"><table class="ranking"><thead><tr><th>${label}</th><th class="number">Mapa</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Od ${since}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    return composeMarkup`<div class="column table-scroll"><table class="ranking"><thead><tr><th>${label}</th><th class="number">${group.ranges.every(({ hasMapLimit }) => hasMapLimit) ? "Mapa" : "Przedział"}</th><th class="number">Gracze</th><th class="number">Zmiana</th><th class="number">Od ${since}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
   });
   const against = reading.comparison === null ? "" : `${formatLongDay(reading.atDay)} wobec ${formatLongDay(reading.comparison.day)} i `;
   return composeMarkup`<section class="part"><h2>Wszystkie przedziały naraz <span class="quiet">· ${against}od ${formatLongDay(reading.firstDay)}</span></h2><div class="range-tables">${tables}</div></section>`;

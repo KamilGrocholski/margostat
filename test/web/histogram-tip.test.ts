@@ -60,14 +60,27 @@ describe("a level's tooltip", () => {
       ["Zabójczy królik 57–83", "7,2%", "z 889"],
       // 57 + … + 64 = 484, and 64 of it is 13,22%
       ["Krwawego Szaleństwa 57–64", "13,2%", "z 484"],
+      // Every elite whose level is within 13 of 64, in margohelp's order; Owadzia Matka 45–71 cut to 70: 1 495
+      ["Razuglag Oklash 38–64", "4,6%", "z 1377"],
       ["Agar 38–64", "4,6%", "z 1377"],
+      ["Foverk Turrim 44–70", "4,2%", "z 1539"],
+      ["Owadzia Matka 45–71", "4,3%", "z 1495"],
+      ["Vari Kruger 53–79", "5,8%", "z 1107"],
+      ["Furruk Kozug 53–79", "5,8%", "z 1107"],
+      ["Jotun 57–83", "7,2%", "z 889"],
+      ["Tollok Atamatu 60–86", "9,0%", "z 715"],
+      ["Tollok Utumutu 60–86", "9,0%", "z 715"],
+      // 62 + … + 70 = 594, and 64 of it is 10,77%
+      ["Lisz 62–88", "10,8%", "z 594"],
     ]);
   });
 
-  test("a level in no named range has no such part", () => {
-    const { document, ranges } = draw({ level: 10 });
+  test("a level in no named range has no such part, and the lowest named level has one", () => {
+    const { document, ranges } = draw({ level: 9 });
     expect(ranges).toEqual([]);
     expect(document.querySelector(".tip-total")).toBeNull();
+    // Mushita, level 23, reaches down to 10: 10 + … + 36 = 621, and 10 of it is 1,61%
+    expect(draw({ level: 10 }).ranges).toEqual([["Mushita 10–36", "1,6%", "z 621"]]);
   });
 
   test("nobody on a level is zero players and no share, and a file without professions says where they are", () => {

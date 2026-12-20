@@ -290,3 +290,18 @@ Driven in Chrome, with no page errors:
 Krwawa Pycha is 300–500, and aether's data stops at 395. On the levels board the range set was 300–395 while its
 heading said 300–500. A preset that reaches past a board's `max` is now cut to it, and its label says so:
 "Krwawej Pychy · 300–395 (mapa 300–500)". The boards that run to 500 are unchanged.
+
+### Every Elite II, each its level ± 13 (2026-12-20)
+
+The maintainer widened Elity II from the nine with a limited map to all of them, and to one rule: the elite's level
+± 13, Morthen's stated 76–102 around its 89.
+- The list is https://margohelp.pl/elity-ii as read on 2026-12-20: 109 elites, each name and level as it spells them.
+  The overview states no map limit; the nine come from their own `/mob/<id>` pages (read 2026-12-13).
+- Kambion reads 88–114 by the rule, though its page limits entry "do 118 poziomu" on public worlds: the maintainer's
+  call, one rule for all.
+- The orange marks under the histogram stay on the nine. The 109 ranges side by side cover 10–313 as one band, which
+  marks nothing.
+- The tooltip, the chips and the table take all 109. At levels 118 and 137 the tooltip lists 17 of them, the most. The table heads its
+  range "Przedział" rather than "Mapa", and a cut elite reads "(przedział …)", because a hundred of them limit no map.
+- Open: names that share a range share a value. A ready range of 38–64 is Dziewicza Orlica's, Razuglag Oklash's and
+  Agar's: the title and the list's selection name the first, and every one of their chips is pressed.
