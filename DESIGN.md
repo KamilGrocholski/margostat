@@ -255,10 +255,10 @@ they take a line of their own there.
 
 **Native controls stay native**, styled: `color-scheme: dark`, and a 2 px focus ring in `--accent`.
 
-**The author's links**, as the local preview places them: the source (with GitHub's mark) and Buy Me a Coffee on the
+**The author's links**, as the local preview places them: the source (with GitHub's mark) and the coffee on the
 right of the top bar, hidden on a phone; and in the footer, on every width, the same two and "Też ode mnie:
-MargoMeter — licznik obrażeń do Margonem.", with the source of the data on the right. The Buy Me a Coffee image is the
-vendored copy (`NOTICE.md`).
+MargoMeter — licznik obrażeń do Margonem.", with the source of the data on the right. The coffee is buycoffee.to's
+button, the vendored copy (`NOTICE.md`), where the local preview still shows Buy Me a Coffee's.
 
 ## Layout
 

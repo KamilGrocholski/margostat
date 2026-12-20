@@ -580,7 +580,7 @@ read.
   is wrong.
 - **Invent data the ranking does not carry** (**D6**).
 - **Fetch anything the repository does not publish.** The page reads only what this repository publishes, from its
-  own origin. No CDN, no analytics, no font host. Chart.js and the Buy Me a Coffee image are vendored for this
+  own origin. No CDN, no analytics, no font host. Chart.js and the buycoffee.to button are vendored for this
   reason.
 - **Put `public/worlds/`, `test/fixtures/` or `test/transcripts/` under an open-source licence.** `LICENSE` is
   plain MIT and covers the code only, with not a word about the data: GitHub detects a licence by similarity to a

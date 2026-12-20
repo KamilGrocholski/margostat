@@ -1212,12 +1212,12 @@ describe("tooltips, marks and the author's links", () => {
     const harness = openPage("");
     const hrefs = (selector: string) => [...harness.window.document.querySelectorAll(`${selector} a`)].map((link) => link.getAttribute("href"));
     const source = "https://github.com/KamilGrocholski/margostat";
-    const coffee = "https://www.buymeacoffee.com/KamilGrocholski";
+    const coffee = "https://buycoffee.to/kamil-grocholski";
     expect(hrefs(".top .author")).toEqual([source, coffee]);
     expect(hrefs(".footer .author")).toEqual([source, coffee, "https://kamilgrocholski.github.io/margometer/"]);
     expect(element(harness, ".top .source").textContent).toBe("Kod źródłowy");
     expect(element(harness, ".top .source svg")).not.toBeNull();
-    expect([...harness.window.document.querySelectorAll(".author img")].map((image) => image.getAttribute("src"))).toEqual(["vendor/bmc-button.png", "vendor/bmc-button.png"]);
+    expect([...harness.window.document.querySelectorAll(".author img")].map((image) => image.getAttribute("src"))).toEqual(["vendor/buycoffee-button.png", "vendor/buycoffee-button.png"]);
   });
 
   test("every link off the page opens in a new tab, and the page it leaves stays out of its reach", () => {

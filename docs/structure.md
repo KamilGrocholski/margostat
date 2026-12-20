@@ -13,7 +13,7 @@ hold.
 
 | Path | For |
 | --- | --- |
-| `.github/FUNDING.yml` | the Sponsor button GitHub shows: the author's Buy Me a Coffee |
+| `.github/FUNDING.yml` | the Sponsor button GitHub shows: the author's buycoffee.to |
 | `.github/workflows/ci.yml` | the gate and `site:build`, on a push and a pull request |
 | `.github/workflows/deploy.yml` | the gate, then `data:rebuild` and `site:build`, and `dist/site/` laid over `public/` published to Pages, on a push to `main` |
 | `.gitignore` | what git never carries: `dist/`, the level files `data:rebuild` writes, logs, installs |
@@ -204,7 +204,7 @@ which `data:rebuild` writes, is committed.
 | `public/trends.json` | the aggregate: every world's history, one row per snapshot |
 | `public/vendor/chart.umd.min.js` | Chart.js, vendored (`NOTICE.md`) |
 | `public/vendor/LICENSE.chartjs` | Chart.js's licence |
-| `public/vendor/bmc-button.png` | Buy Me a Coffee's button, vendored (`NOTICE.md`) |
+| `public/vendor/buycoffee-button.png` | buycoffee.to's button, vendored (`NOTICE.md`) |
 | `public/worlds/` | the snapshots, one directory per world: evidence, never edited (**D1**) |
 
 ## `test/`

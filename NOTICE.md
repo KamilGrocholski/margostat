@@ -12,7 +12,8 @@ reader on GitHub.
 | `lib/`, `shared/`, `scraper/`, `web/`, `tools/`, the `.ts` files under `test/`, `public/*.html`, `docs/`, `design/` | MIT, `LICENSE` |
 | `public/worlds/`, `public/manifest.json`, `public/trends.json`, the level files, `test/fixtures/`, `test/transcripts/` | **not open source**: Margonem's ranking, below |
 | `public/vendor/chart.umd.min.js` | Chart.js, MIT, below |
-| `public/vendor/bmc-button.png`, `design/2026-12-13-redesign/local-preview/bmc-button.png` | Buy Me a Coffee's, below |
+| `public/vendor/buycoffee-button.png` | buycoffee.to's, below |
+| `design/2026-12-13-redesign/local-preview/bmc-button.png` | Buy Me a Coffee's, below |
 
 ## Margonem
 
@@ -47,11 +48,16 @@ the address `README.md` gives.
 licence is `public/vendor/LICENSE.chartjs`. It is vendored rather than fetched from a CDN so the page fetches nothing
 from elsewhere (`PRODUCT.md`, pillar 3).
 
+## buycoffee.to
+
+`public/vendor/buycoffee-button.png` is buycoffee.to's own button image, the `share-button-primary--pl.png` its share
+snippet points at, fetched on 2026-12-20. It is not ours and not MIT. It is vendored so that the author's link costs a visitor no
+request to another host.
+
 ## Buy Me a Coffee
 
-`public/vendor/bmc-button.png` is Buy Me a Coffee's own button image. It is not ours and not MIT. It is vendored
-(`b94cb93`) so that the author's link costs a visitor no request to another host. `design/` holds a copy for the
-mockups' local preview.
+`design/2026-12-13-redesign/local-preview/bmc-button.png` is Buy Me a Coffee's own button image, not ours and not MIT,
+kept for the mockups' local preview. The page itself links to buycoffee.to instead.
 
 ## MargoMeter
 
