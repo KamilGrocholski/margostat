@@ -147,7 +147,7 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | `web/fold-history-board.ts` | core | "Świat → Historia": the path the bar's filter takes (`trends.json`, the world file, the filter files), the points on the aggregate's axis, the threshold still worth drawing, the change table, the summary, and what the filter files still on their way cost |
 | `web/fold-history.ts` | core | Historia: the counts over time on the default and the filtered paths, the thresholds, the change table and the summary |
 | `web/fold-level-bar.ts` | core | the sticky bar's readings: the days a snapshot stands on, the board's top level and its histogram of counted players per level |
-| `web/fold-world-levels.ts` | core | "Świat → Poziomy": the range level by level against the comparison and the first snapshot, the professions of the range or of one level, every named range counted, and Otchłań's opponents |
+| `web/fold-world-levels.ts` | core | "Świat → Poziomy": the range level by level against the comparison and the first snapshot, the professions of the range or of one level, and every named range counted |
 | `web/fold-world-professions.ts` | core | "Świat → Profesje": each profession's count, change and share against the comparison, the shares over time, and the new characters since the previous snapshot, from `levels/<world>.json` |
 | `web/margostat-error.ts` | core | the base of the page's failures, and their codes (**E3**) |
 | `web/page-address.ts` | core | the page's address read into a view state and written back, and an old link translated (design §3.3) |
@@ -175,7 +175,7 @@ The page: its state, its folds, the document and the files it fetches. Never imp
 | `web/profession-bars.ts` | ui | the professions as three rankings of bars side by side, by size (the comparison a mark), by growth in percent and in players: every board that shows professions draws them with it |
 | `web/ranking-order.ts` | ui | the words of each order a ranking can take, the switch over the table of worlds, and a growth drawn either side of zero |
 | `web/sticky-bar.ts` | ui | the sticky bar's words and shapes: the range's title and fields, the histogram, the days, "Ostatnio online", and what an old link lost |
-| `web/world-levels-board.ts` | ui | "Świat → Poziomy" drawn: the named ranges and Otchłań, the tiles, the bars, the professions, and every named range in one table; the board's own focus and Otchłań level |
+| `web/world-levels-board.ts` | ui | "Świat → Poziomy" drawn: the tiles, the bars, the professions, and every named range in one table; the board's own focus |
 | `web/world-professions-board.ts` | ui | "Świat → Profesje" drawn: the bars of gains and losses, the share chart and the new characters |
 
 ## `tools/`

@@ -1,21 +1,15 @@
 /**
- * "Świat → Poziomy" drawn (design §3.1): the named ranges to pick from, "Otchłań", the range against
- * the comparison and the first snapshot, its levels as bars, the professions of the range or of
- * one level, and every named range in one table. The behaviour is the board's `renderVals`
- * (`design/2026-12-13-redesign/Swiat-poziomy.dc.html`), without its table of professions level by
- * level, dropped by the maintainer on 2026-12-14 as too long. The level the board focuses and
- * "Otchłań"'s level are the board's own, not the address's, as the mockup keeps them.
+ * "Świat → Poziomy" drawn (design §3.1): the range against the comparison and the first snapshot,
+ * its levels as bars, the professions of the range or of one level, and every named range in one
+ * table. The behaviour is the board's `renderVals` (`design/2026-12-13-redesign/Swiat-poziomy.dc.html`),
+ * without its table of professions level by level, dropped by the maintainer on 2026-12-14 as too
+ * long, and without its named ranges as chips and "Otchłań", dropped on 2026-12-20: the bar's list
+ * offers the ranges. The level the board focuses is the board's own, not the address's.
  */
 
 import { formatDecimal, formatInteger } from "@/lib/number-text.ts";
 import { LEVEL_BAR_GAP, type LevelBarGap } from "@/web/fold-level-bar.ts";
-import {
-  ABYSS_LEVEL_DEFAULT,
-  calculateAbyssRange,
-  WORLD_LEVELS_BOARD,
-  type WorldLevelsBoard,
-  type WorldLevelsReading,
-} from "@/web/fold-world-levels.ts";
+import { WORLD_LEVELS_BOARD, type WorldLevelsBoard, type WorldLevelsReading } from "@/web/fold-world-levels.ts";
 import type { ViewState } from "@/web/view-state.ts";
 import { composeBoardTitle, composeStandInBoard, type BoardMarkup } from "@/web/board-status.ts";
 import { formatCount, formatFraction, formatShortDay, formatSignedCount, formatSignedFraction, pickToneClass } from "@/web/count-text.ts";
@@ -29,17 +23,13 @@ import { formatLongDay } from "@/web/sticky-bar.ts";
 export type LevelsBoardState = {
   /** The level whose professions the board shows; `null` for the whole range. */
   readonly focus: number | null;
-  /** The level "Otchłań"'s opponents are worked out for. */
-  readonly abyssLevel: number;
 };
 
-export const LEVELS_BOARD_STATE_DEFAULT: LevelsBoardState = { focus: null, abyssLevel: ABYSS_LEVEL_DEFAULT };
+export const LEVELS_BOARD_STATE_DEFAULT: LevelsBoardState = { focus: null };
 
-export const LEVELS_BOARD_INTENT = { focus: "focus", abyss: "abyss" } as const;
+export const LEVELS_BOARD_INTENT = { focus: "focus" } as const;
 
-export type LevelsBoardIntent =
-  | { readonly kind: typeof LEVELS_BOARD_INTENT.focus; readonly level: number | null }
-  | { readonly kind: typeof LEVELS_BOARD_INTENT.abyss; readonly level: number };
+export type LevelsBoardIntent = { readonly kind: typeof LEVELS_BOARD_INTENT.focus; readonly level: number | null };
 
 /** Every named range, in the order the table draws them, as core takes them. */
 /** A named range asked of the fold, carrying the group its table stands in. */
@@ -66,9 +56,6 @@ export function applyLevelsBoardIntent(state: Readonly<LevelsBoardState>, intent
       // A second press on the focused level lets it go, as the mockup's `pick` does.
       return { ...state, focus: intent.level === state.focus ? null : intent.level };
     }
-    case LEVELS_BOARD_INTENT.abyss: {
-      return { ...state, abyssLevel: intent.level };
-    }
   }
 }
 
@@ -86,7 +73,7 @@ export function composeWorldLevelsMarkup(board: Readonly<WorldLevelsBoard<NamedR
       return {
         title: composeBoardTitle(view),
         line: `${composeCountedWords(view)}, poziom po poziomie · ${period}`,
-        body: composeMarkup`${composeChipsMarkup(reading, state)}${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeRangeTablesMarkup(reading)}`,
+        body: composeMarkup`${composeTilesMarkup(reading)}${composeBarsMarkup(reading, view, state)}${composeProfessionsMarkup(reading, view)}${composeRangeTablesMarkup(reading)}`,
       };
     }
   }
@@ -105,20 +92,6 @@ function formatChangeText(change: number, against: number): string {
   const arrow = change > 0 ? "▲ " : change < 0 ? "▼ " : "";
   const percent = against > 0 ? ` · ${change >= 0 ? "+" : "−"}${formatFraction(Math.abs((100 * change) / against), 1)}%` : "";
   return `${arrow}${formatSignedCount(change)}${percent}`;
-}
-
-function composeChipsMarkup(reading: Readonly<WorldLevelsReading<NamedRangeAsked>>, state: Readonly<LevelsBoardState>): Markup {
-  const groups = NAMED_RANGE_GROUPS.map(
-    ({ label, ranges }) =>
-      composeMarkup`<div class="chips" role="group" aria-label="${label}"><span class="quiet">${label}</span>${ranges.map(({ name, from, to }) => {
-        const isOn = from === reading.from ? Math.min(to ?? reading.top, reading.top) === reading.to : false;
-        return composeMarkup`<button class="chip" type="button" ${composeRangeButtonAttributes(from, to)} aria-pressed="${isOn ? "true" : "false"}">${name} <span class="quiet">${formatRangeText(from, to)}</span></button>`;
-      })}</div>`,
-  );
-  // "Otchłań": the upper side is the game's rule, the lower side our derivation from it, and the board says so.
-  const abyss = calculateAbyssRange(state.abyssLevel);
-  const abyssText = `Przeciwnicy możliwi dla poziomu ${formatInteger(state.abyssLevel)}: ${formatInteger(abyss.from)}–${abyss.isOpen ? "300+" : formatInteger(abyss.to)}`;
-  return composeMarkup`<section class="part"><h2>Gotowe przedziały <span class="quiet">· ustawiają poziomy na całej stronie</span></h2>${groups}<div class="chips"><span class="quiet">Otchłań</span><label class="stacked">Twój poziom<input class="level" type="text" inputmode="numeric" autocomplete="off" data-abyss value="${formatInteger(state.abyssLevel)}"></label><button class="chip" type="button" data-abyss-range ${composeRangeButtonAttributes(abyss.from, abyss.to)}>${abyssText}</button></div><p class="small">Otchłań: górna granica według pomocy gry (do 110% poziomu, od 5 do 15 poziomów, powyżej 300 liczy się jak 300); dolną wyliczamy sami z tej samej zasady.</p></section>`;
 }
 
 function composeTilesMarkup(reading: Readonly<WorldLevelsReading<NamedRangeAsked>>): Markup {

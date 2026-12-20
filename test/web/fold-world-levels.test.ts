@@ -1,8 +1,7 @@
 import { beforeAll, describe, expect, test } from "bun:test";
-import { AssertionFailure } from "@/lib/assert.ts";
 import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
-import { calculateAbyssRange, foldWorldLevelsBoard, LEVEL_SMALL_COUNT, WORLD_LEVELS_BOARD, type WorldLevelsBoard } from "@/web/fold-world-levels.ts";
+import { foldWorldLevelsBoard, LEVEL_SMALL_COUNT, WORLD_LEVELS_BOARD, type WorldLevelsBoard } from "@/web/fold-world-levels.ts";
 import { parseManifest, type Manifest } from "@/shared/parse-manifest.ts";
 import { tallyWorldLevels } from "@/web/tally-levels.ts";
 import { BASE_KIND, VIEW_STATE_DEFAULT, type ViewState } from "@/web/view-state.ts";
@@ -133,32 +132,5 @@ describe("gaps", () => {
     expect(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ days: 14 }), null, [])).toEqual({ kind: WORLD_LEVELS_BOARD.gap, gap: LEVEL_BAR_GAP.daysBetweenPresets });
     expect(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ day: "2026-01-01" }), null, [])).toEqual({ kind: WORLD_LEVELS_BOARD.gap, gap: LEVEL_BAR_GAP.notTrackedYet });
     expect(foldWorldLevelsBoard(manifest, aether.levels, "brutal", view(), null, [])).toEqual({ kind: WORLD_LEVELS_BOARD.gap, gap: LEVEL_BAR_GAP.filesOutOfStep });
-  });
-});
-
-describe("Otchłań", () => {
-  test("its upper side matches the four examples of the game's help", () => {
-    expect([40, 75, 100, 250].map((level) => calculateAbyssRange(level).to)).toEqual([45, 83, 110, 265]);
-  });
-
-  test("its lower side is every level whose own upper side reaches this one", () => {
-    expect(calculateAbyssRange(100)).toEqual({ from: 91, to: 110, isOpen: false });
-    expect(calculateAbyssRange(40).from).toBe(40);
-    expect(calculateAbyssRange(41).from).toBe(40);
-    // 90's upper side is 99, one short of 100; 91's is 100.
-    expect(calculateAbyssRange(90).to).toBe(99);
-  });
-
-  test("an upper side reaching 300 is open, and above 300 counts as 300", () => {
-    expect(calculateAbyssRange(300)).toEqual(calculateAbyssRange(395));
-    expect(calculateAbyssRange(300).isOpen).toBe(true);
-    expect(calculateAbyssRange(284).isOpen).toBe(false);
-    expect(calculateAbyssRange(285).isOpen).toBe(true);
-  });
-
-  test("below its minimum or past the game's cap is a bug of ours", () => {
-    expect(() => calculateAbyssRange(39)).toThrow(AssertionFailure);
-    expect(() => calculateAbyssRange(501)).toThrow(AssertionFailure);
-    expect(() => calculateAbyssRange(100.5)).toThrow(AssertionFailure);
   });
 });

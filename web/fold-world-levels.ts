@@ -14,7 +14,6 @@ import { foldProfessionShares, type ProfessionShare } from "@/web/fold-compariso
 import { calculateTop, LEVEL_BAR_GAP, type LevelBarGap } from "@/web/fold-level-bar.ts";
 import type { WorldLevels } from "@/shared/fold-levels.ts";
 import { pickStartedAt, type Manifest } from "@/shared/parse-manifest.ts";
-import { LEVEL_MAXIMUM } from "@/shared/parse-level-files.ts";
 import { calculateDayNumber, pickBase, pickSnapshot } from "@/web/pick-snapshot.ts";
 import { pickClassCount, tallyLevelRows, tallyWorldLevels } from "@/web/tally-levels.ts";
 import type { ViewState } from "@/web/view-state.ts";
@@ -83,15 +82,6 @@ export type WorldLevelsBoard<Range extends AskedRange = AskedRange> =
 
 /** The mockup's bound for a selection too small to read a share's change in. */
 export const LEVEL_SMALL_COUNT = 100;
-
-/** "Otchłań" lets in nobody below level 40 (https://pomoc.margonem.pl/index/view,372, section 4.1, read 2026-12-13). */
-export const ABYSS_LEVEL_MINIMUM = 40;
-
-/** Above this level "Otchłań" counts a character as this level (the same section). */
-export const ABYSS_LEVEL_CAP = 300;
-
-/** The mockup's level for "Otchłań" before a player types one. */
-export const ABYSS_LEVEL_DEFAULT = 100;
 
 export function foldWorldLevelsBoard<Range extends AskedRange>(
   manifest: Readonly<Manifest>,
@@ -223,30 +213,4 @@ export function foldWorldLevelsBoard<Range extends AskedRange>(
       ranges,
     },
   };
-}
-
-/**
- * The opponents "Otchłań" can pair a level with: the page states the upper side, at most 110% of the
- * level, the gap never under 5 nor over 15, and above 300 counted as 300. The lower side is ours,
- * derived from the same rule: every level whose own upper side reaches this one. Its upper side
- * matches all four of the page's examples (40→45, 75→83, 100→110, 250→265).
- */
-export function calculateAbyssRange(level: number): { readonly from: number; readonly to: number; readonly isOpen: boolean } {
-  assert(Number.isSafeInteger(level), "a level is whole");
-  assert(level >= ABYSS_LEVEL_MINIMUM, "the abyss lets in nobody below its minimum");
-  assert(level <= LEVEL_MAXIMUM, "and nobody past the game's cap");
-  const calculateGap = (of: number) => Math.min(15, Math.max(5, Math.round(0.1 * Math.min(of, ABYSS_LEVEL_CAP))));
-  const counted = Math.min(level, ABYSS_LEVEL_CAP);
-  let from = level;
-  for (let step = 0; step < LEVEL_MAXIMUM; step += 1) {
-    if (from <= ABYSS_LEVEL_MINIMUM) {
-      break;
-    }
-    if (from - 1 + calculateGap(from - 1) < counted) {
-      break;
-    }
-    from -= 1;
-  }
-  const upper = counted + calculateGap(level);
-  return upper >= ABYSS_LEVEL_CAP ? { from, to: LEVEL_MAXIMUM, isOpen: true } : { from, to: upper, isOpen: false };
 }

@@ -47,7 +47,6 @@ const SPEAKS_POLISH: Array<{ file: string; phrase?: string }> = [
   // itself would be the first thing to go stale.
   { file: "test/tools/language.test.ts" },
   { file: "test/scraper/check-population.test.ts" },
-  { file: "test/web/fold-world-levels.test.ts" },
   { file: "test/shared/parse-filter-file.test.ts" },
   { file: "test/scraper/parse-ladder-page.test.ts" },
   { file: "test/lib/text-order.test.ts" },

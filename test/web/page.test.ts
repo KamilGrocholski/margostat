@@ -883,10 +883,10 @@ describe("a world's levels", () => {
     const harness = openPage("#swiat/brutal/poziomy");
     startPage(harness.page);
     await harness.settle();
-    click(harness, '#board .chip[data-range-from="22"][data-range-to="61"]');
+    click(harness, '#board .range-tables button[data-range-from="22"][data-range-to="61"]');
     await harness.settle();
     expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=22&do=61");
-    expect(element(harness, '#board .chip[data-range-from="22"]').getAttribute("aria-pressed")).toBe("true");
+    expect(element(harness, '#board .range-tables button[data-range-from="22"]').closest("tr")!.getAttribute("aria-selected")).toBe("true");
     expect(harness.window.document.querySelectorAll("#board .level-bar")).toHaveLength(40);
     expect((element(harness, "#levelFrom") as unknown as HTMLInputElement).value).toBe("22");
   });
@@ -896,7 +896,7 @@ describe("a world's levels", () => {
     startPage(harness.page);
     await harness.settle();
     const top = element(harness, "#levelPicker").getAttribute("data-top")!;
-    click(harness, '#board .chip[data-range-from="287"]');
+    click(harness, '#board .range-tables button[data-range-from="287"][data-range-to=""]');
     await harness.settle();
     expect(harness.address.hash).toBe(`#swiat/brutal/poziomy?od=287&do=${top}`);
   });
@@ -914,22 +914,6 @@ describe("a world's levels", () => {
     expect(boardText(harness)).toContain("Profesje: przedział 60–70");
   });
 
-  test("Otchłań's level, typed and left, is cut to its minimum, and its chip sets the range", async () => {
-    const harness = openPage("#swiat/brutal/poziomy");
-    startPage(harness.page);
-    await harness.settle();
-    const field = element(harness, "#board input[data-abyss]") as unknown as HTMLInputElement;
-    field.value = "12";
-    field.dispatchEvent(new harness.window.Event("input", { bubbles: true }) as unknown as Event);
-    expect(harness.timers.size).toBe(0);
-    field.dispatchEvent(new harness.window.Event("change", { bubbles: true }) as unknown as Event);
-    await harness.settle();
-    expect((element(harness, "#board input[data-abyss]") as unknown as HTMLInputElement).value).toBe("40");
-    click(harness, "#board [data-abyss-range]");
-    await harness.settle();
-    expect(harness.address.hash).toBe("#swiat/brutal/poziomy?od=40&do=45");
-    expect(harness.errors).toEqual([]);
-  });
 });
 
 describe("a world's history", () => {

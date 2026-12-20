@@ -143,7 +143,7 @@ export type Page = {
   dragTimer: number | null;
   /** What "Wszystkie światy" keeps of its own: the worlds a click put on the chart. */
   allWorldsBoard: AllWorldsBoardState;
-  /** What Poziomy keeps of its own: the focused level and "Otchłań"'s level. */
+  /** What Poziomy keeps of its own: the focused level. */
   levelsBoard: LevelsBoardState;
   /** One console entry per kind of failure and file, never one per frame (AGENTS.md E9). */
   readonly reported: Set<string>;

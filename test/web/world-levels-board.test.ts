@@ -157,13 +157,15 @@ describe("the professions and the tiles", () => {
 });
 
 describe("the named ranges", () => {
-  test("a chip per range, pressed where it is the page's range, an open one to the top", () => {
-    const { document } = draw(board({ from: 22, to: 61 }));
-    const mamlambo = document.querySelector('.chip[data-range-from="22"][data-range-to="61"]')!;
-    expect(mamlambo.getAttribute("aria-pressed")).toBe("true");
-    expect(document.querySelectorAll('.chip[data-range-from][aria-pressed="true"]')).toHaveLength(1);
-    expect(document.querySelector('.chip[data-range-from="287"]')!.getAttribute("data-range-to")).toBe("");
-    expect(document.querySelectorAll(".chips .chip[data-range-from]").length).toBe(NAMED_RANGES_ASKED.length + 1);
+  test("no chips: the bar's list offers the ranges, and the table is where the board presses one", () => {
+    const { document, text } = draw(board({ from: 22, to: 61 }));
+    expect(text).not.toContain("Gotowe przedziały");
+    expect(document.querySelectorAll(".chip[data-range-from]")).toHaveLength(0);
+    // A row per range, selected where it is the page's range, an open one to the top
+    expect(document.querySelectorAll(".range-tables button[data-range-from]")).toHaveLength(NAMED_RANGES_ASKED.length);
+    const selected = [...document.querySelectorAll('.range-tables tr[aria-selected="true"]')];
+    expect(selected.map((row) => row.querySelector("button")!.textContent)).toEqual(["Mamlambo"]);
+    expect(document.querySelector('.range-tables button[data-range-from="287"]')!.getAttribute("data-range-to")).toBe("");
   });
 
   test("the table: count, change with its percentage, and since the first, which is a dash against nobody", () => {
@@ -186,15 +188,6 @@ describe("the named ranges", () => {
     ]);
   });
 
-  test("Otchłań: its opponents for the level kept, the lower side said to be ours", () => {
-    const { document, text } = draw(board(), view(), { ...LEVELS_BOARD_STATE_DEFAULT, abyssLevel: 250 });
-    expect((document.querySelector("input[data-abyss]") as unknown as HTMLInputElement).value).toBe("250");
-    const chip = document.querySelector("input[data-abyss]")!.closest(".chips")!.querySelector("button")!;
-    expect(chip.textContent).toBe("Przeciwnicy możliwi dla poziomu 250: 235–265");
-    expect(chip.getAttribute("data-range-to")).toBe("265");
-    expect(text).toContain("dolną wyliczamy sami");
-    expect(draw(board(), view(), { ...LEVELS_BOARD_STATE_DEFAULT, abyssLevel: 300 }).text).toContain("Przeciwnicy możliwi dla poziomu 300: 285–300+");
-  });
 });
 
 describe("the board's own state", () => {
@@ -203,7 +196,6 @@ describe("the board's own state", () => {
     expect(focused.focus).toBe(64);
     expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.focus, level: 64 }).focus).toBeNull();
     expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.focus, level: 65 }).focus).toBe(65);
-    expect(applyLevelsBoardIntent(focused, { kind: LEVELS_BOARD_INTENT.abyss, level: 120 }).abyssLevel).toBe(120);
   });
 });
 

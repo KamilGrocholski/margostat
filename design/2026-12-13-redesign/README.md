@@ -301,7 +301,7 @@ The maintainer widened Elity II from the nine with a limited map to all of them,
   call, one rule for all.
 - The orange marks under the histogram stay on the nine. The 109 ranges side by side cover 10–313 as one band, which
   marks nothing.
-- The tooltip, the chips and the table take all 109. At levels 118 and 137 the tooltip lists 17 of them, the most. The table heads its
+- The tooltip, the chips and the table take all 109 (the chips went on 2026-12-20, with "Otchłań"). At levels 118 and 137 the tooltip lists 17 of them, the most. The table heads its
   range "Przedział" rather than "Mapa", and a cut elite reads "(przedział …)", because a hundred of them limit no map.
 - Open: names that share a range share a value. A ready range of 38–64 is Dziewicza Orlica's, Razuglag Oklash's and
-  Agar's: the title and the list's selection name the first, and every one of their chips is pressed.
+  Agar's: the title and the list's selection name the first, and every one of their rows in the table is selected.

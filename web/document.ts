@@ -10,9 +10,7 @@ import { formatInteger, parseInteger } from "@/lib/number-text.ts";
 import { encodeIsoDay, parseIsoDay } from "@/lib/timestamp.ts";
 import { ACTIVITY_THRESHOLDS, PROFESSIONS } from "@/shared/vocabulary.ts";
 import { INTENT, type Intent } from "@/web/apply-intent.ts";
-import { ABYSS_LEVEL_MINIMUM } from "@/web/fold-world-levels.ts";
 import { DAYS_EVERYONE, DAYS_MAXIMUM, parseBase } from "@/web/page-address.ts";
-import { LEVEL_MAXIMUM } from "@/shared/parse-level-files.ts";
 import { SECTION, TAB, type ViewState } from "@/web/view-state.ts";
 import { formatWorldName } from "@/shared/world-name.ts";
 import { composeMarkup } from "@/web/markup.ts";
@@ -587,16 +585,6 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       return;
     }
     if (target instanceof window.HTMLInputElement) {
-      // "Otchłań"'s level, cut to where "Otchłań" lets anybody in; what reads as nothing draws the board again
-      if (target.hasAttribute("data-abyss")) {
-        const level = parseInteger(target.value.trim());
-        if (level === null) {
-          listeners.onRestore();
-        } else {
-          listeners.onLevelsBoard({ kind: LEVELS_BOARD_INTENT.abyss, level: Math.max(ABYSS_LEVEL_MINIMUM, Math.min(LEVEL_MAXIMUM, level)) });
-        }
-        return;
-      }
       // A field left or confirmed: what it holds now, or the view drawn again over what reads as nothing
       if (target.type === "checkbox") {
         const ids = PROFESSIONS.map(({ id }) => id).filter((id) => {
@@ -685,10 +673,7 @@ export function listenGestures(document: Document, listeners: Readonly<GestureLi
       if (target.type === "checkbox") {
         return;
       }
-      // "Otchłań"'s level applies when the field is left, as the mockup's does
-      if (!target.hasAttribute("data-abyss")) {
-        listeners.onTyping(readTypedIntent(document, target, false));
-      }
+      listeners.onTyping(readTypedIntent(document, target, false));
     }
   };
 
