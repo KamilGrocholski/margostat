@@ -121,7 +121,7 @@ describe("every world's histogram, held against the board's sums", () => {
   });
 
   test("a world standing on another day is left out of the sum", () => {
-    // perkun without its newest snapshot stands on 2026-12-02 while brutal stands on 2026-12-13.
+    // perkun without its newest snapshot stands a round behind brutal.
     const full = classes.get("perkun")!;
     const cut = (series: readonly number[]) => series.slice(0, -1);
     const behind: WorldLevelClasses = {
@@ -132,7 +132,7 @@ describe("every world's histogram, held against the board's sums", () => {
     };
     const bar = foldAllWorldsLevelBar(manifest, new Map([["brutal", classes.get("brutal")!], ["perkun", behind]]), view({}));
     const alone = foldAllWorldsLevelBar(manifest, new Map([["brutal", classes.get("brutal")!]]), view({}));
-    expect([bar.atDay, bar.worldCount]).toEqual(["2026-12-13", 1]);
+    expect([bar.atDay, bar.worldCount]).toEqual([encodeIsoDay(brutal.startedAt.at(-1)!), 1]);
     // The top is still both worlds', since the file holds both; perkun counts nowhere under it.
     expect(bar.counts!.slice(0, alone.top)).toEqual([...alone.counts!]);
     expect(bar.counts!.slice(alone.top).every((count) => count === 0)).toBe(true);

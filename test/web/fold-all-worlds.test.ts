@@ -176,7 +176,8 @@ describe("the board, from levels.json or from every world's own file", () => {
     });
     const board = drawn(foldAllWorldsBoard(manifest, levels, new Map([["brutal", files.get("brutal")!], ["perkun", null]]), mages));
     const brutal = tallyWorldLevels(files.get("brutal")!, null, 3, [2]).counts;
-    expect(figures(board)).toEqual([["brutal", brutal.at(-1)!, brutal.at(-2)!, "2026-12-13", "2026-12-02"]]);
+    const [baseDay, atDay] = manifest.worlds.find(({ name }) => name === "brutal")!.entries.slice(-2).map(({ startedAt }) => startedAt!.slice(0, 10));
+    expect(figures(board)).toEqual([["brutal", brutal.at(-1)!, brutal.at(-2)!, atDay!, baseDay!]]);
     expect(board.reading.missing).toEqual([{ world: "perkun", reason: MISSING_REASON.unread }]);
     // Shares are of all six professions, whatever the bar keeps (AGENTS.md U10).
     expect(board.reading.professions!.reduce((sum, { count }) => sum + count, 0)).toBeGreaterThan(board.reading.total.count);
@@ -221,9 +222,9 @@ describe("the board, from levels.json or from every world's own file", () => {
   });
 
   test("a range of a few players names no riser and no faller, and a first snapshot of nobody draws no line", () => {
-    // Read 2026-12-13 over the published snapshots: at level 200 alone perkun went 7 → 6 and brutal 1 → 1,
+    // Read 2026-12-13 over the published snapshots: at level 200 alone perkun went 7 → 6 and brutal 1 → 1 on 2026-12-13,
     // so a small world moves and still names nothing.
-    const few = drawn(foldAllWorldsBoard(manifest, levels, files, view({ range: { from: 200, to: 200 } })));
+    const few = drawn(foldAllWorldsBoard(manifest, levels, files, view({ day: "2026-12-13", range: { from: 200, to: 200 } })));
     expect(few.reading.rows.map(({ world, isSmall, change }) => [world, isSmall, change])).toEqual([
       ["brutal", true, 0],
       ["perkun", true, -1],

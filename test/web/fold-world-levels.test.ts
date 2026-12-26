@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, test } from "bun:test";
+import { encodeIsoDay } from "@/lib/timestamp.ts";
 import { PROFESSIONS } from "@/shared/vocabulary.ts";
 import { LEVEL_BAR_GAP } from "@/web/fold-level-bar.ts";
 import { foldWorldLevelsBoard, LEVEL_SMALL_COUNT, WORLD_LEVELS_BOARD, type WorldLevelsBoard } from "@/web/fold-world-levels.ts";
@@ -36,7 +37,9 @@ describe("aether as the redesign README reads it: 2026-12-13 against its first s
   test("a range is the kept professions summed, the same as tallyWorldLevels over the snapshots", () => {
     const range = { from: 49, to: 88 };
     const reading = drawn(foldWorldLevelsBoard(manifest, aether.levels, "aether", view({ day: "2026-12-13", range }), null, [range]));
-    const counts = tallyWorldLevels(aether.levels, range, 3, VIEW_STATE_DEFAULT.professions).counts;
+    // The series ends on the day asked for, whatever rounds came after it.
+    const snapshotCount = aether.startedAt.map(encodeIsoDay).lastIndexOf("2026-12-13") + 1;
+    const counts = tallyWorldLevels(aether.levels, range, 3, VIEW_STATE_DEFAULT.professions).counts.slice(0, snapshotCount);
     expect(reading.series).toEqual(counts);
     expect([reading.count, reading.firstCount]).toEqual([counts.at(-1)!, counts[0]!]);
     expect(reading.ranges[0]!.count).toBe(reading.count);

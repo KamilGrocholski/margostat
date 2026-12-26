@@ -33,6 +33,10 @@ beforeAll(async () => {
   }
 });
 
+/** The days of a world's snapshots, oldest first, as trends.json carries them: a new round moves the newest. */
+const snapshotDays = (world: string): string[] =>
+  JSON.parse(published.get("trends.json")!).worlds[world].startedAt.map((startedAt: string) => startedAt.slice(0, 10));
+
 type Harness = {
   window: Window;
   page: Page;
@@ -477,9 +481,9 @@ describe("the sticky bar", () => {
     expect(element(harness, "#levelHistogram").hasAttribute("hidden")).toBe(false);
     expect(element(harness, '#levelHistogram [data-part="bars"]').getAttribute("d")).toStartWith("M");
     expect((element(harness, "#histogramNote") as unknown as HTMLElement).hidden).toBe(true);
-    const brutalDays = new Set(JSON.parse(published.get("manifest.json")!).worlds.find(({ name }: { name: string }) => name === "brutal").files.map(({ startedAt }: { startedAt: string }) => startedAt.slice(0, 10)));
+    const brutalDays = new Set(snapshotDays("brutal"));
     expect(select(harness, "daySelect").options.length).toBe(brutalDays.size);
-    expect(select(harness, "daySelect").value).toBe("2026-12-13");
+    expect(select(harness, "daySelect").value).toBe(snapshotDays("brutal").at(-1)!);
     expect([...harness.window.document.querySelectorAll("#professions [data-profession]")].every((box) => (box as unknown as HTMLInputElement).checked)).toBe(true);
     expect((element(harness, "#droppedLine") as unknown as HTMLElement).hidden).toBe(true);
   });
@@ -633,7 +637,7 @@ describe("the sticky bar", () => {
     harness.flushFrames();
     expect(harness.address.hash).toBe("#swiat/brutal/poziomy?dni=7&na=2026-12-02&wobec=first");
     expect(element(harness, "#periodLine").textContent).toBe("Migawka z 2 grudnia 2026 wobec 17 kwietnia 2026.");
-    choose(harness, "daySelect", "2026-12-13");
+    choose(harness, "daySelect", snapshotDays("brutal").at(-1)!);
     choose(harness, "daysSelect", "wszyscy");
     harness.flushFrames();
     expect(harness.address.hash).toBe("#swiat/brutal/poziomy?dni=wszyscy&wobec=first");
@@ -708,7 +712,8 @@ describe("every world's board", () => {
     expect(rows.map(([, count]) => Number(count))).toEqual([trendCount("brutal", 1), trendCount("perkun", 1)]);
     const change = trendCount("perkun", 1) - trendCount("perkun", 2);
     expect(rows[1]![2]).toBe(`${change < 0 ? "▼ −" : "▲ +"}${Math.abs(change)}`);
-    expect(rows[1]![4]).toBe("02.12 → 13.12");
+    const [baseDay, atDay] = snapshotDays("perkun").slice(-2).map((day) => `${day.slice(8)}.${day.slice(5, 7)}`);
+    expect(rows[1]![4]).toBe(`${baseDay} → ${atDay}`);
     expect(professionNames(harness)).toHaveLength(6);
     expect(harness.window.document.querySelectorAll("#board .index-chart .index-visible")).toHaveLength(2);
     expect([...harness.files.readsByPath.keys()].filter((path) => path.startsWith("levels/"))).toEqual([]);
