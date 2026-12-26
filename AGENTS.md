@@ -1,12 +1,14 @@
-# AGENTS.md — the rules of the rewrite
+# AGENTS.md — the rules of MargoStat
 
-This is MargoStat rebuilt on `rewrite/2026-12`, branched from `main` @ `3712ecb`. Its architecture is
-[`docs/design.md`](docs/design.md), accepted by the maintainer on 2026-12-13. Its rules are `main:AGENTS.md`'s,
+This is MargoStat as rebuilt in December 2026 from `3712ecb`, the last commit of the old tree. The rebuilt tree is
+`main`, and work lands there (**G6**). **Where these documents cite `main` for old code or old rules, `main:<path>`
+included, they mean `3712ecb`.** The architecture is
+[`docs/design.md`](docs/design.md), accepted by the maintainer on 2026-12-13. The rules are the old `AGENTS.md`'s,
 restated in the shape of MargoMeter's (`~/Projects/margometer/AGENTS.md`): TigerBeetle's limits and assertions,
 Carmack's inlining and purity, Mat Ryer's `run(arguments, io)`. `CLAUDE.md` only imports this file.
 
 **A rule carried over keeps its evidence where it already stands**: `main:AGENTS.md §N`, read with
-`git show main:AGENTS.md`; a dated note under `docs/`; or a commit. MargoStat keeps no decision records. A decision's
+`git show 3712ecb:AGENTS.md`; a dated note under `docs/`; or a commit. MargoStat keeps no decision records. A decision's
 reasoning is its commit body (**G3**) or a dated note in `docs/`, and a rule cites whichever holds it.
 
 ## The project
@@ -69,7 +71,7 @@ main:<path>` at `3712ecb`. A `§N` cited by a transcript is read against `main:A
 
 - **A transcript is the expectation** (**W8**). A test reads it as it reads a captured page: material, not a sample.
 - **It is evidence like `test/fixtures/`** (**D1**), and it holds nicknames read out of them (`NOTICE.md`). The
-  code that could write it again is gone from this branch.
+  code that could write it again is gone from this tree.
 
 ## Safety
 
@@ -519,7 +521,7 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
 - **W7. Read back the result of a scripted edit**, and the whole unit around it. A pattern that no longer matches
   does nothing and says nothing.
 - **W8. What `main`'s code computed is the expectation**, as `test/transcripts/` holds it, and a difference is a
-  finding in one of the two. The branch may replace `main` only on design §11's conditions. `[NEVER]` update an
+  finding in one of the two. `[NEVER]` update an
   expectation merely to make a change pass.
 - **W9. What a round teaches goes to one of three places, in order**: a guard, if a machine can check it; a rule
   here, if it needs judgment, naming the cost that produced it; the commit message, if it is neither. There is no
@@ -541,9 +543,8 @@ What a player sees is design §3; its tokens are `DESIGN.md`'s.
   `manifest.json` and `trends.json` and adds tens of megabytes, and a code change hiding in that diff is one nobody
   will read.
 - **G5.** Every commit leaves the gate green on its own, including when one change is split across several.
-- **G6. The rewrite lands on `rewrite/2026-12`, and `main` keeps scraping and publishing.** A push to `main`
-  publishes: `deploy.yml` runs the gate first and does not publish without it. Replacing `main` with this branch is
-  `[ASK]`, even once design §11's conditions hold.
+- **G6. Work lands on `main`, and a push to `main` publishes.** `deploy.yml` runs the gate first and does not publish
+  without it.
 - **G7.** Never bypass a hook.
 
 ## Audits
@@ -563,7 +564,7 @@ read.
 
 ## Ask first
 
-- Committing or pushing (**G1**), and replacing `main` with this branch (**G6**).
+- Committing or pushing (**G1**).
 - Anything under `public/worlds/`, `test/fixtures/` or `test/transcripts/` (**D1**).
 - The data contract (**D7**), and anything that changes what a round costs (**D9**).
 - Adding or removing a world. One that leaves stops being scraped; one that joins starts a history that cannot be
