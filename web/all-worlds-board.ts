@@ -212,9 +212,10 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
   if (commonDay === null) {
     return composeMarkup`<p class="undrawn">Żaden świat nie ma z tego dnia migawki do porównania.</p>`;
   }
-  const others = reading.rows.filter(({ isOtherPeriod }) => isOtherPeriod);
-  const { count, baseCount, worldCount } = reading.total;
-  const change = count - baseCount;
+  const others = reading.rows.filter(({ atDay }) => atDay !== commonDay);
+  const otherBases = reading.rows.filter(({ atDay, baseDay }) => (atDay === commonDay ? baseDay !== reading.commonBaseDay : false));
+  const { count, comparedCount, baseCount, worldCount } = reading.total;
+  const change = comparedCount - baseCount;
   const percent = baseCount > 0 ? ` · ${formatSignedFraction((100 * change) / baseCount, 1)}%` : "";
   const scope = `${formatWorldCount(worldCount)} z ${formatShortDay(commonDay)}`;
   const otherNote =
@@ -223,11 +224,17 @@ function composeSummaryMarkup(reading: Readonly<AllWorldsReading>, view: Readonl
       : composeMarkup`<p class="notice"><strong>Nie wszystkie światy są z tego samego dnia.</strong> Z innego dnia: ${others
           .map(({ world, atDay }) => `${formatWorldName(world)} (${formatShortDay(atDay)})`)
           .join(", ")}. W tabeli mają własny okres i są poza sumą.</p>`;
+  const otherBaseNote =
+    otherBases.length === 0
+      ? composeMarkup``
+      : composeMarkup`<p class="notice"><strong>Nie wszystkie światy są porównane z tym samym dniem.</strong> Zmiana nie obejmuje: ${otherBases
+          .map(({ world, baseDay }) => `${formatWorldName(world)} (od ${formatShortDay(baseDay)})`)
+          .join(", ")}. W tabeli mają własny okres, a ich gracze są w liczbie wszystkich.</p>`;
   return composeMarkup`<div class="summary"><div><span class="small">Najnowsze migawki</span><strong>${scope}</strong>${
     others.length === 0 ? "" : ` · ${formatCount(others.length)} z innego dnia`
   }</div><div><span class="small">${composeCountedWords(view)}, ${composeRangeWords(view)}, ${scope}</span><strong>${formatCount(count)}</strong> <span class="${pickToneClass(change)}">${
     change > 0 ? "▲ " : change < 0 ? "▼ " : ""
-  }${formatSignedCount(change)}${percent}</span></div>${otherNote}</div>`;
+  }${formatSignedCount(change)}${percent}</span></div>${otherNote}${otherBaseNote}</div>`;
 }
 
 function composeTableMarkup(reading: Readonly<AllWorldsReading>, picked: readonly string[], order: RankingOrder): Markup {
@@ -363,7 +370,7 @@ function composeChartMarkup(chart: Readonly<IndexChart> | null, view: Readonly<V
 
 function composeProfessionsMarkup(reading: Readonly<AllWorldsReading>, files: Readonly<WorldFilesProgress>, view: Readonly<ViewState>): Markup {
   const kept = view.professions.length === PROFESSIONS.length ? "" : ` (${composeProfessionNames(view.professions)})`;
-  const scope = reading.commonDay === null ? "" : `, ${formatWorldCount(reading.total.worldCount)} z ${formatShortDay(reading.commonDay)}`;
+  const scope = reading.commonDay === null ? "" : `, ${formatWorldCount(reading.total.comparedWorldCount)} z ${formatShortDay(reading.commonDay)}`;
   const title = composeMarkup`<h2>Profesje${kept}, ${composeRangeWords(view)}${scope}</h2>`;
   const shares = reading.professions;
   if (shares === null) {

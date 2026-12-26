@@ -37,7 +37,7 @@ export type WorldRow = Comparison & {
   readonly baseDay: string;
   /** Fewer than `SMALL_COUNT` on either side: a percentage of a few players, not a trend. */
   readonly isSmall: boolean;
-  /** Stands on another day than the common one, and is in no sum. */
+  /** Stands on another day than the common one, or is compared with another: its change is in no sum. */
   readonly isOtherPeriod: boolean;
 };
 
@@ -54,12 +54,21 @@ export type MissingWorld = { readonly world: string; readonly reason: MissingRea
 
 export type AllWorldsReading = {
   readonly commonDay: string | null;
+  /** The day most of the worlds on the common day are compared with. */
+  readonly commonBaseDay: string | null;
   /** By change per week, the largest first; then by count. */
   readonly rows: readonly WorldRow[];
   readonly missing: readonly MissingWorld[];
-  /** Over the worlds on the common day. */
-  readonly total: { readonly count: number; readonly baseCount: number; readonly worldCount: number };
-  /** Over the same worlds; `null` where one of them cannot split the range by profession. */
+  readonly total: {
+    /** Over every world on the common day. */
+    readonly count: number;
+    readonly worldCount: number;
+    /** Over those of them compared with the common day too: the two sides of the summed change. */
+    readonly comparedCount: number;
+    readonly baseCount: number;
+    readonly comparedWorldCount: number;
+  };
+  /** Over the compared worlds; `null` where one of them cannot split the range by profession. */
   readonly professions: readonly ProfessionShare[] | null;
 };
 
@@ -101,7 +110,7 @@ export type IndexChart = {
   /** The fastest riser and faller per week, among the worlds counting `SMALL_COUNT` or more. */
   readonly riser: string | null;
   readonly faller: string | null;
-  /** The world that gained the most players and the one that lost the most, among those on the common day. */
+  /** The world that gained the most players and the one that lost the most, among those over the common period. */
   readonly gainer: string | null;
   readonly loser: string | null;
 };
@@ -247,7 +256,7 @@ export function foldAllWorlds(worlds: readonly WorldSeries[], at: string, base: 
   assert(worlds.length <= WORLDS_MAXIMUM, "no more worlds than are tracked");
 
   // Each world's snapshot on the day, and its comparison
-  const compared = worlds.map((series): { missing: MissingWorld | null; row: PickedRow | null } => {
+  const readings = worlds.map((series): { missing: MissingWorld | null; row: PickedRow | null } => {
     assert(series.counts.counts.length === series.startedAt.length, "a count per snapshot");
     const days = series.startedAt.map(encodeIsoDay);
     const atIndex = pickSnapshot(days, at);
@@ -271,29 +280,34 @@ export function foldAllWorlds(worlds: readonly WorldSeries[], at: string, base: 
     };
     return { missing: null, row };
   });
-  const missing = compared.flatMap(({ missing }) => (missing === null ? [] : [missing]));
-  const picked = compared.flatMap(({ row }) => (row === null ? [] : [row]));
+  const missing = readings.flatMap(({ missing }) => (missing === null ? [] : [missing]));
+  const picked = readings.flatMap(({ row }) => (row === null ? [] : [row]));
 
-  // The common day, and the sums over the worlds on it
+  // The common day, the day most worlds on it are compared with, and the sums. A world that joined
+  // later would add the growth of a shorter period, so it is counted and its change is not.
   const commonDay = pickCommonDay(picked.map(({ atDay }) => atDay));
   const common = picked.filter(({ atDay }) => atDay === commonDay);
+  const commonBaseDay = pickCommonDay(common.map(({ baseDay }) => baseDay));
+  const compared = common.filter(({ baseDay }) => baseDay === commonBaseDay);
   const total = {
     count: common.reduce((sum, row) => sum + row.count, 0),
-    baseCount: common.reduce((sum, row) => sum + row.baseCount, 0),
     worldCount: common.length,
+    comparedCount: compared.reduce((sum, row) => sum + row.count, 0),
+    baseCount: compared.reduce((sum, row) => sum + row.baseCount, 0),
+    comparedWorldCount: compared.length,
   };
-  const isSplit = common.every(({ professionCounts }) => professionCounts !== null);
+  const isSplit = compared.every(({ professionCounts }) => professionCounts !== null);
   const professions = isSplit
     ? foldProfessionShares(
-        PROFESSIONS.map((_, profession) => common.reduce((sum, row) => sum + tallyProfession(row, profession, row.atIndex), 0)),
-        PROFESSIONS.map((_, profession) => common.reduce((sum, row) => sum + tallyProfession(row, profession, row.baseIndex), 0)),
+        PROFESSIONS.map((_, profession) => compared.reduce((sum, row) => sum + tallyProfession(row, profession, row.atIndex), 0)),
+        PROFESSIONS.map((_, profession) => compared.reduce((sum, row) => sum + tallyProfession(row, profession, row.baseIndex), 0)),
       )
     : null;
 
   const rows = picked
-    .map(({ professionCounts: _, ...row }) => ({ ...row, isOtherPeriod: row.atDay !== commonDay }))
+    .map(({ professionCounts: _, ...row }) => ({ ...row, isOtherPeriod: row.atDay !== commonDay || row.baseDay !== commonBaseDay }))
     .sort(compareWorldRows);
-  return { commonDay, rows, missing, total, professions };
+  return { commonDay, commonBaseDay, rows, missing, total, professions };
 }
 
 function tallyProfession(

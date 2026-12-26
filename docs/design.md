@@ -548,11 +548,16 @@ Where core departs from the mockups, by decision:
   chose.
 - **"Inny okres" marks any day other than the common one, as the mockups do.** It is usually an older day. It is a
   newer one when most worlds' walks of the newest round are missing.
+- **A world compared with another day than most is "inny okres" too, and its change is in no sum** (decided 2026-12-26
+  by the maintainer). The mockups looked at the page's day alone. On 2026-12-25 against the first snapshot, every
+  player counted, luvia's growth since 2026-08-04 turned the other twenty worlds' −7 000 since 2026-04-17 into
+  +27 548. The summary still counts its players and names it beside the change; the professions leave it out whole,
+  because a share and its change must be of the same worlds.
 - **A profession's share is of all six professions' counted players, whatever the bar keeps** (`AGENTS.md`
   **U10**). Shares of the kept ones alone would sum to 100%.
 - **The index chart names one riser and one faller, the fastest per week among the worlds counting `SMALL_COUNT` or
   more** (step 8c), by ▲ and ▼ at their line's end. Drawn in players it names instead the world that gained the most
-  and the one that lost the most, among those on the common day: a world over another period changed over another
+  and the one that lost the most, among those over the common period: a world over another period changed over another
   length of time. Drawn by size it names none. With worlds picked, its axis holds only them, and a line past it is cut
   at the plot with its name at the plot's edge. Each world draws in its own hue, as the mockups do: the hues
   became tokens on 2026-12-14 by the maintainer's call (`DESIGN.md`, The worlds), so that a world clicked on the chart

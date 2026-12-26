@@ -56,12 +56,13 @@ const board = (rows: WorldRow[], chart: IndexChart | null = null): AllWorldsBoar
   kind: ALL_WORLDS_BOARD.drawn,
   reading: {
     commonDay: "2026-12-13",
+    commonBaseDay: "2026-12-02",
     rows,
     missing: [
       { world: "luvia", reason: MISSING_REASON.notTracked },
       { world: "perkun", reason: MISSING_REASON.unread },
     ],
-    total: { count: 110, baseCount: 100, worldCount: 1 },
+    total: { count: 110, worldCount: 1, comparedCount: 110, baseCount: 100, comparedWorldCount: 1 },
     professions: null,
   },
   chart,
@@ -98,6 +99,23 @@ describe("the table's marks", () => {
     expect(text).toContain("* Mniej niż 50 graczy");
     // The professions wait for the world files, counted as they come.
     expect(text).toContain("Wczytywanie poziomów każdego świata, żeby podzielić je na profesje: 1 z 2, zostało ~40 KB.");
+  });
+
+  test("a world on another day and one compared with another day are each named for what they are left out of", () => {
+    const both = board([
+      row({}),
+      row({ world: "gefion", isOtherPeriod: true, atDay: "2026-08-01", baseDay: "2026-07-21" }),
+      row({ world: "luvia", isOtherPeriod: true, baseDay: "2026-08-04" }),
+    ]) as Extract<AllWorldsBoard, { kind: "drawn" }>;
+    const total = { count: 810, worldCount: 2, comparedCount: 110, baseCount: 100, comparedWorldCount: 1 };
+    const { document } = draw({ ...both, reading: { ...both.reading, total } });
+    const summary = document.querySelector(".summary")!.textContent!;
+    expect(summary).toContain("1 z innego dnia");
+    expect(summary).toContain("Z innego dnia: Gefion (01.08).");
+    expect(summary).toContain("Zmiana nie obejmuje: Luvia (od 04.08).");
+    expect(summary).toContain("810 ▲ +10 · +10,0%");
+    expect(document.querySelector(".part h2")!.textContent).toContain("1 świat z 13.12");
+    expect(draw(board([row({})])).text).not.toContain("Zmiana nie obejmuje");
   });
 
   test("what cannot be counted is said in the board's place", () => {

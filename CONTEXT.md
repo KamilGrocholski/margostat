@@ -169,7 +169,8 @@ earlier. A world whose snapshot stands on another day than the most common one i
 out of every sum. _Avoid_: date (for the control), snapshot (a day is not one)
 
 **Comparison**: **"Porównaj z"** (`wobec`): the snapshot a change is measured against: the previous one, the one
-nearest 30 days back, the first, or a chosen day. _Avoid_: base (in prose), baseline
+nearest 30 days back, the first, or a chosen day. Each world is compared with its own snapshot. One compared with
+another day than most is marked **"inny okres"** too: its players are counted, its change is in no sum. _Avoid_: base (in prose), baseline
 
 **Change per week**: A change divided by the real time between the two snapshots, in weeks, from `startedAt`. Never
 per snapshot, because rounds are uneven. _Avoid_: growth, trend

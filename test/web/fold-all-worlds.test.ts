@@ -33,13 +33,51 @@ describe("every world, from the published trends", () => {
     }));
     const reading = foldAllWorlds(worlds, "2026-12-13", { kind: BASE_KIND.previous });
     expect(reading.commonDay).toBe("2026-12-13");
-    expect(reading.total).toEqual({ count: 180_009, baseCount: 180_009 + 3206, worldCount: 21 });
+    expect(reading.total).toEqual({ count: 180_009, worldCount: 21, comparedCount: 180_009, baseCount: 180_009 + 3206, comparedWorldCount: 21 });
     expect(reading.missing).toEqual([]);
     expect(reading.professions).toBeNull();
     const aether = reading.rows.find(({ world }) => world === "aether")!;
     expect([aether.count, aether.change, aether.atDay, aether.baseDay]).toEqual([8291, -308, "2026-12-13", "2026-12-02"]);
     const weeks = reading.rows.map(({ percentPerWeek }) => percentPerWeek!);
     expect(weeks).toEqual([...weeks].sort((left, right) => right - left));
+  });
+});
+
+describe("the summed change takes only the worlds compared with the common day", () => {
+  const split = (counts: number[]) => [counts, ...Array.from({ length: 5 }, () => counts.map(() => 0))];
+  const old = [
+    series("aether", ["2026-04-17", "2026-08-04", "2026-12-13"], [100, 105, 110], split([100, 105, 110])),
+    series("brutal", ["2026-04-17", "2026-08-04", "2026-12-13"], [200, 195, 190], split([200, 195, 190])),
+  ];
+
+  test("a world tracked since later is counted, and its change is in no sum", () => {
+    const worlds = [...old, series("luvia", ["2026-08-04", "2026-12-13"], [300, 700], split([300, 700]))];
+    const reading = foldAllWorlds(worlds, "2026-12-13", { kind: BASE_KIND.first });
+    expect([reading.commonDay, reading.commonBaseDay]).toEqual(["2026-12-13", "2026-04-17"]);
+    expect(reading.total).toEqual({ count: 1000, worldCount: 3, comparedCount: 300, baseCount: 300, comparedWorldCount: 2 });
+    expect([reading.professions![0]!.count, reading.professions![0]!.baseCount]).toEqual([300, 300]);
+    expect(reading.rows.filter(({ isOtherPeriod }) => isOtherPeriod).map(({ world }) => world)).toEqual(["luvia"]);
+    expect(foldIndexChart(worlds, reading.rows)!.gainer).toBe("aether");
+  });
+
+  test("the same world compared with the same day as the rest is in every sum", () => {
+    const worlds = [...old, series("luvia", ["2026-08-04", "2026-12-13"], [300, 700], split([300, 700]))];
+    const reading = foldAllWorlds(worlds, "2026-12-13", { kind: BASE_KIND.previous });
+    expect(reading.total).toEqual({ count: 1000, worldCount: 3, comparedCount: 1000, baseCount: 600, comparedWorldCount: 3 });
+    expect(reading.rows.some(({ isOtherPeriod }) => isOtherPeriod)).toBe(false);
+    expect(foldIndexChart(worlds, reading.rows)!.gainer).toBe("luvia");
+  });
+
+  test("the published worlds on 2026-12-25 against their first snapshots: luvia, tracked since 2026-08-04, does not turn the fall into a rise", () => {
+    const worlds = [...trends.worlds].map(([world, trend]) => ({
+      world,
+      startedAt: trend.startedAt.map((startedAt) => parseTimestamp(startedAt)!),
+      counts: { counts: trend.total, professionCounts: null },
+    }));
+    const { total, rows } = foldAllWorlds(worlds, "2026-12-25", { kind: BASE_KIND.first });
+    expect([total.count, total.worldCount, total.comparedWorldCount]).toEqual([624_392, 21, 20]);
+    expect(total.comparedCount - total.baseCount).toBe(-7000);
+    expect(rows.filter(({ isOtherPeriod }) => isOtherPeriod).map(({ world, baseDay }) => [world, baseDay])).toEqual([["luvia", "2026-08-04"]]);
   });
 });
 
@@ -55,7 +93,7 @@ describe("the sums take only the worlds on the common day", () => {
 
   test("a world on another day is in the table, marked, and in no sum", () => {
     expect(reading.commonDay).toBe("2026-12-13");
-    expect(reading.total).toEqual({ count: 300, baseCount: 300, worldCount: 2 });
+    expect(reading.total).toEqual({ count: 300, worldCount: 2, comparedCount: 300, baseCount: 300, comparedWorldCount: 2 });
     // aether +10% in 11 days, cyber +10% in 12, brutal −5% in 11.
     expect(reading.rows.map(({ world, isOtherPeriod }) => [world, isOtherPeriod])).toEqual([
       ["aether", false],
